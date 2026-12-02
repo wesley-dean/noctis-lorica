@@ -1,0 +1,5 @@
+source = "https://github.com/wesley-dean/coding_standards.git"
+version = "coding_standards@v3.2.2"
+sha256 = "f4e09cc804b254c79d1139a7413f2ec5311c05e44deca93965e36b9e85ae51c8"
+destination = "doc/standards"
+three_phase_development = true

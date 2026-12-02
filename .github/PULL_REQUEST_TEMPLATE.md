@@ -1,24 +1,75 @@
-<!-- Please ensure your PR title is brief and descriptive for a good changelog entry -->
-<!-- Link to issue if there is one -->
-<!-- markdownlint-disable -->
+<!-- Keep the pull request title brief, descriptive, and compliant with the
+repository's Conventional Commit and release-classification governance. -->
 
-Fixes #
+<!-- Reference the authorized issue without premature closure.  Remove
+this section only when no tracked issue applies. -->
 
-<!-- markdownlint-restore -->
+<!-- Refs #123; use a closing keyword only when the applicable Definition of Done is met. -->
 
-<!-- Describe what the changes are -->
+## Purpose
+
+<!-- Explain the problem or need addressed by this change and why the change is
+being made.  Keep this focused on the pull request's declared scope. -->
 
 ## Proposed Changes
 
-1. …
-2. …
-3. …
+<!-- Summarize the material changes.  Prefer a short list of reviewable outcomes
+over a file-by-file inventory. -->
+
+- ...
+- ...
+
+## Assumptions
+
+<!-- Identify assumptions that materially affect correctness, compatibility,
+security, or architecture.  Remove this section when there are no material
+assumptions reviewers need to verify. -->
+
+## Compatibility and Migration
+
+<!-- Describe compatibility impact, migration requirements, changed contracts, or
+explicitly state that none are expected. -->
+
+## Security and Trust Boundaries
+
+<!-- Identify material security impact, changed trust boundaries, privilege
+transitions, credential use, external inputs, or consequential capabilities.
+Do not include secrets, credentials, private vulnerability details, or exploit
+instructions.  Remove this section when the change has no material security
+impact. -->
+
+## Verification
+
+<!-- Report checks actually performed and their results. Distinguish completed
+author-side verification from pending, failed, or unavailable platform CI.
+Pending CI does not delay Ready after the final currently planned commit.
+Never claim that an unobserved check, build, test, or review passed.
+Include generated-artifact verification when it is part of the contract. -->
+
+- [ ] Author-side verification performed and reported accurately.
+- [ ] Pending, failed, or unavailable CI checks identified explicitly.
+- [ ] Generated or distributed artifacts verified where applicable.
+- [ ] Documentation affected by this change updated.
+- [ ] Governing ADRs and standards affected by this change reviewed.
+
+## Known Limitations and Follow-Up
+
+<!-- Identify material limitations, intentionally deferred work, or related
+backlog items.  Remove this section when there is nothing material to disclose. -->
 
 ## Readiness Checklist
 
-- [ ] If documentation is needed for this change, has that been included in this pull request
+<!-- Mark Ready after the last planned commits are pushed and author work is
+complete, even when CI is pending. Enable auto-merge only after verifying
+all required human review and validation gates remain enforced. Report
+any inability to complete the transition or arm auto-merge. -->
 
-### Reviewing Maintainer
-
-- [ ] Label as `breaking` if this is a large fundamental change
-- [ ] Label as either `automation`, `bug`, `documentation`, `enhancement`, `infrastructure`, or `performance`
+- [ ] Related issues are linked where applicable.
+- [ ] The pull request title reflects the highest semantic significance of the
+  complete change.
+- [ ] The diff remains within the declared scope.
+- [ ] Available author-side verification completed and honestly reported.
+- [ ] Material assumptions, limitations, and risks are visible.
+- [ ] Final planned commits pushed; no further implementation is expected.
+- [ ] PR marked Ready, without waiting solely for pending CI.
+- [ ] Auto-merge armed under enforced gates, or blocker reported.
