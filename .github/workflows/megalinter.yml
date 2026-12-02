@@ -29,7 +29,7 @@ env:
   #
   #  all: apply all fixes
   #  none: apply no fixes
-  APPLY_FIXES: all
+  APPLY_FIXES: none
 
   # Decide which events trigger application of fixes in a commit or PR:
   #
