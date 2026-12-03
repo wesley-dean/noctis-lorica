@@ -13,8 +13,19 @@ python -I -B tests/run_tests.py
 
 The tests exercise actual manifest discovery, instance registration and bounded
 process invocation. No live services, real credentials or external packages
-are required. The broader independently distributed multi-kind demonstration
-remains task #105.
+are required. The
+[test-only vertical slice](../tests/unit/test_plugin_vertical_slice.py)
+installs three separate [synthetic executables](../tests/fixtures/plugins/)
+using distinct temporary search roots. It repeats discovery, revision
+resolution, checkout, scanning and consumption with two sets of previously
+unknown implementation IDs. The fixture passes actual fictional source and
+report bytes across process boundaries, preserves auxiliary output in a
+test-owned copied tree, removes the checkout and original scanner output,
+and consumes the selected report using its SHA-256 digest. It also rejects
+an incompatible contract before invocation. The executables use Python's
+standard library and do not import the application. No cross-language,
+actual Git checkout, immutable storage, SARIF parser compatibility,
+production orchestration or remote-effect claim follows from this test.
 
 ## Test a trusted synthetic executable
 
