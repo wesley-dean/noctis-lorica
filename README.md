@@ -14,9 +14,9 @@ is defined by [pyproject.toml](pyproject.toml) under
 The distribution is `noctis-lorica`, the import namespace is
 `noctis_lorica`, and the console entry point is `noctis`.  Help and version
 reporting are implemented; operational commands are not yet available.
-Operational commands, the canonical offline test suite, clean-install
-verification across the supported runtime matrix, and deployment validation
-remain separate development tasks.  There is no operational release.
+Operational commands, clean-install verification across the supported runtime
+matrix, CI integration, and deployment validation remain separate development
+tasks.  There is no operational release.
 
 ## Available CLI options
 
@@ -177,6 +177,30 @@ request a minor increment, and breaking changes require explicit
 classification.  A GitHub release alone does not establish that a Python
 distribution has been built, installed, or validated.
 
+## Offline unit testing
+
+From the repository root, using CPython 3.11 or newer, run:
+
+```bash
+python -I -B tests/run_tests.py
+```
+
+This is the canonical required source-level unit-test command.  It uses the
+standard library and the checked-out source, without installing the package
+or build dependencies.  The runner discovers `test_*.py` modules in
+`tests/unit/` and returns zero only when tests are discovered and pass.
+Isolated interpreter mode prevents ambient PYTHONPATH and user-site packages
+from determining the source under test; bytecode writing is disabled.
+
+Ordinary tests use controlled fakes and temporary directories.  Process-level
+CLI tests use synthetic distribution metadata and a restricted child
+environment; they do not establish installed-wheel compatibility.  No
+credentials, Docker, live forge, scanner, or DefectDojo are required.  The
+suite does not itself enforce operating-system network isolation.  Live
+integration tests, when introduced, must reside outside `tests/unit/` and
+require separate, explicit opt-in and authorized environments.  Installed
+artifact smoke tests and CI integration remain separate tasks.
+
 ## Current CI and release readiness
 
 The following describes workflow definitions in the repository at the initial
@@ -211,8 +235,8 @@ permit squash merges and auto-merge and disable merge commits and rebase
 merges.  Verify live settings before each handoff; this document is a baseline
 record rather than a substitute for branch protection.
 
-The canonical offline test command, unit-test CI, and aggregate
-`test-gate` workflow remain planned Feature 1 work.  Implementing a workflow
+The canonical offline test command is implemented.  Unit-test CI and the
+aggregate `test-gate` workflow remain planned Feature 1 work.  Implementing a workflow
 does not itself make its check mandatory in a ruleset.
 The [check-gate standard](doc/standards/general/github-actions-check-gate-standard.md)
 allows optional check presence and accepts observed success, skipped, or
