@@ -7,12 +7,20 @@ contact services.  ADR-038 governs the default diagnostic trust boundary.
 """
 
 import argparse
+import json
 import sys
 from collections.abc import Sequence
 from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
 from typing import NoReturn
 
 from noctis_lorica.errors import ApplicationError, ConfigurationError
+from noctis_lorica.plugin_discovery import PluginDiscoveryError, discover_plugins
+from noctis_lorica.plugin_manifest import ManifestCompatibilityError, ManifestValidationError
+from noctis_lorica.plugin_registry import (
+    DuplicatePluginIDError, InMemoryPluginRegistry, PluginRegistry,
+    RegistryValidationError,
+)
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -54,7 +62,86 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="show the installed distribution version and exit",
     )
+    commands = parser.add_subparsers(dest="command")
+    plugins = commands.add_parser(
+        "plugins", help="inspect installed plugins", allow_abbrev=False,
+    )
+    actions = plugins.add_subparsers(dest="plugin_action", required=True)
+    inventory = actions.add_parser(
+        "list", help="list installed plugin metadata", allow_abbrev=False,
+    )
+    inventory.add_argument(
+        "--plugin-root", action="append", required=True, metavar="PATH",
+        help="absolute trusted installation root (repeatable)",
+    )
+    inventory.add_argument(
+        "--exclude-root", action="append", default=[], metavar="PATH",
+        help="known source or artifact root to exclude (repeatable)",
+    )
+    inventory.add_argument(
+        "--format", choices=("text", "json"), default="text",
+        help="inventory output format (default: text)",
+    )
     return parser
+
+
+def _render_inventory(registry: PluginRegistry, output_format: str) -> str:
+    """Render only the selected metadata fields from a validated registry.
+
+    Preserve registry ordering and manifest declaration order.  No paths,
+    credentials, instance settings, or arbitrary exception text are included.
+    Manifest tokens are operator-installed declarations, not proof of safety
+    or actual operation support.  Construct the complete result before printing.
+
+    :param registry: Read-only validated registry snapshot.
+    :param output_format: Validated CLI format, text or json.
+    :returns: Complete inventory, excluding the final newline.
+    """
+    rows = [
+        {
+            "id": record.manifest.plugin_id,
+            "kind": record.manifest.kind,
+            "version": record.manifest.version,
+            "contract_version": record.manifest.contract_version,
+            "capabilities": list(record.manifest.capabilities),
+            "required_executables": list(record.manifest.required_executables),
+        }
+        for record in registry.inventory()
+    ]
+    if output_format == "json":
+        return json.dumps({"schema_version": 1, "plugins": rows}, indent=2)
+    if not rows:
+        return "No installed plugins."
+    lines = []
+    for row in rows:
+        capabilities = ",".join(row["capabilities"])
+        requirements = ",".join(row["required_executables"]) or "(none)"
+        lines.append(
+            f"{row['id']} ({row['kind']}) version={row['version']} "
+            f"contract={row['contract_version']} capabilities={capabilities} "
+            f"requires={requirements}"
+        )
+    return "\n".join(lines)
+
+
+def _list_plugins(arguments: argparse.Namespace) -> int:
+    """Compose inert discovery and registry for one explicit inspection.
+
+    The operator authorizes supplied roots and must declare all known source
+    and artifact exclusions.  Omission of exclusions means none are known.
+    This command does not load deployment configuration or bind instances.
+
+    :param arguments: Parsed list options, including explicit root arguments.
+    :returns: Zero after complete inventory rendering and output.
+    :raises ApplicationError: Discovery or registry validation fails.
+    """
+    observations = discover_plugins(
+        [Path(path) for path in arguments.plugin_root],
+        excluded_roots=[Path(path) for path in arguments.exclude_root],
+    )
+    registry = InMemoryPluginRegistry(observations, [])
+    print(_render_inventory(registry, arguments.format))
+    return 0
 
 
 def _dispatch(arguments: argparse.Namespace) -> int:
@@ -65,12 +152,15 @@ def _dispatch(arguments: argparse.Namespace) -> int:
     Application errors propagate to the console boundary for translation.
 
     :param arguments: Validated command-line namespace.
-    :returns: Zero for version reporting, or one for unavailable commands.
+    :returns: Zero for information reporting, or one for unavailable commands.
     :raises PackageNotFoundError: Installed version metadata is unavailable.
+    :raises ApplicationError: Inventory discovery or registration fails.
     """
     if arguments.version:
         print(version("noctis-lorica"))
         return 0
+    if arguments.command == "plugins":
+        return _list_plugins(arguments)
 
     print("noctis: application commands are not implemented yet", file=sys.stderr)
     return 1
@@ -87,18 +177,37 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     :param argv: Arguments excluding the executable name, or None to use
         the process arguments supplied by the installed console script.
-    :returns: Zero for version reporting, one for execution failure, or
+    :returns: Zero for information reporting, one for execution failure, or
         three for invalid or missing configuration.
     :raises SystemExit: Argparse exits with zero for help or two for invalid
         arguments.
     """
     try:
-        return _dispatch(_build_parser().parse_args(argv))
+        parser = _build_parser()
+        arguments = parser.parse_args(argv)
+        if arguments.version and arguments.command is not None:
+            parser.error("version cannot be combined with a command")
+        return _dispatch(arguments)
     except ConfigurationError:
         print("noctis: invalid configuration; check required settings", file=sys.stderr)
         return 3
     except PackageNotFoundError:
         print("noctis: package metadata unavailable; reinstall noctis-lorica", file=sys.stderr)
+        return 1
+    except ManifestCompatibilityError:
+        print("noctis: incompatible plugin manifest version", file=sys.stderr)
+        return 1
+    except ManifestValidationError:
+        print("noctis: invalid plugin manifest", file=sys.stderr)
+        return 1
+    except DuplicatePluginIDError:
+        print("noctis: duplicate plugin ID; check installations", file=sys.stderr)
+        return 1
+    except RegistryValidationError:
+        print("noctis: invalid plugin registration", file=sys.stderr)
+        return 1
+    except PluginDiscoveryError:
+        print("noctis: plugin discovery failed; check installation roots", file=sys.stderr)
         return 1
     except ApplicationError:
         print("noctis: execution failed; check operation prerequisites", file=sys.stderr)
