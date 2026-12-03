@@ -463,6 +463,15 @@ distinguishes successful, partial and failed outcomes and keeps sensitive
 response evidence outside the diagnostic. It neither authorizes retries
 nor decides whether unrelated work may safely continue.
 
+### ADR-050: Establish Run-Scoped Plugin Content Identity
+
+[ADR-050](ADR-050-establish-run-scoped-plugin-content-identity.md) establishes the explicit
+run-scoped instance identity snapshot, exact manifest and entrypoint
+content digests, canonical protected provenance record and resume
+comparison. The runtime requires this snapshot and fails closed on
+selected installation drift before invocation. Content consistency
+does not establish authenticated origin or race-free execution.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -517,3 +526,4 @@ nor decides whether unrelated work may safely continue.
 - [ADR-047: Establish Scoped Credential Provider and Child Environment](ADR-047-establish-scoped-credential-provider-and-child-environment.md)
 - [ADR-048: Establish Bounded Plugin Subprocess Invocation](ADR-048-establish-bounded-plugin-subprocess-invocation.md)
 - [ADR-049: Establish Normalized Plugin Diagnostics and Attempt Outcomes](ADR-049-establish-normalized-plugin-diagnostics-and-attempt-outcomes.md)
+- [ADR-050: Establish Run-Scoped Plugin Content Identity](ADR-050-establish-run-scoped-plugin-content-identity.md)

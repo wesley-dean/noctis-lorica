@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from noctis_lorica.credentials import CredentialGrant, OperationContext
+from noctis_lorica.plugin_identity import capture_run_identity
 from noctis_lorica.plugin_discovery import discover_plugins
 from noctis_lorica.plugin_manifest import ManifestCompatibilityError
 from noctis_lorica.plugin_registry import InstanceBinding, InMemoryPluginRegistry
@@ -90,6 +91,8 @@ class PluginVerticalSliceTests(unittest.TestCase):
         :param registry: Registry of discovered fixture implementations.
         :param fixtures: Private temporary installations and work directories.
         """
+        run_identity = capture_run_identity(registry, deployment_id="fixture-deployment", run_id="fixture-run")
+
         def run(kind: str, operation: str, params: dict, scope: dict, sequence: int) -> dict:
             """Invoke one selected fixture through the actual runtime adapter.
 
@@ -108,7 +111,8 @@ class PluginVerticalSliceTests(unittest.TestCase):
             auth = {} if kind == "scanner" else {"credential_id": "fixture-reference",
                    "grant": CredentialGrant(context, "fixture-reference"), "provider": SyntheticProvider(context)}
             with patch.dict(os.environ, {"NOCTIS_CREDENTIAL": "parent", "UNRELATED_SENTINEL": "parent"}):
-                response = invoke_plugin(registry, context, request, working_directory=fixtures[kind].control,
+                response = invoke_plugin(registry, context, request, run_identity=run_identity,
+                                         working_directory=fixtures[kind].control,
                                          nonsecret={"LC_ALL": "C"}, timeout_seconds=5, **auth)
             self.assertEqual(response["outcome"], "success")
             return response["result"]

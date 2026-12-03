@@ -23,6 +23,7 @@ or the normalized diagnostic and attempt helpers.
 | invalid_response | Invalid response evidence or correlation |
 | incompatible_protocol | Unsupported protocol version outside response validation |
 | invalid_protocol | Other invalid protocol document |
+| plugin_identity_changed | Recorded run identity missing, changed or unverifiable |
 | timeout | Process deadline expired |
 | output_limit | Output budget exceeded |
 | invalid_exit | Unexpected exit or exit/outcome mismatch |

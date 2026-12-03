@@ -257,6 +257,14 @@ real credentials or live integrations.
 categories, safe optional context and explicit attempt outcomes without
 automatic fallback or retry.
 
+## Run-scoped plugin identity
+
+[ADR-050](doc/adr/ADR-050-establish-run-scoped-plugin-content-identity.md) and the
+[identity guide](doc/plugin-identity.md) define explicit run resolution,
+protected content fingerprints, resume comparison and prelaunch identity
+verification. Installation provenance and update isolation remain operator
+responsibilities.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

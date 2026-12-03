@@ -14,6 +14,7 @@ response = invoke_plugin(
     trusted_registry,
     authorized_context,
     validated_nonsecret_request,
+    run_identity=resolved_run_identity,
     working_directory=trusted_control_directory,
     nonsecret={"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
     timeout_seconds=60,
@@ -30,7 +31,10 @@ trusted control-plane working directory, not a scanned repository.
 The request is serialized and validated, its scope is compared to context,
 and the registry selects the exact configured instance and capability.
 The selected executable is invoked directly without a shell or additional
-arguments. The adapter obtains the environment through ADR-047.
+arguments. The adapter verifies the selected installation against the resolved run identity
+before obtaining the environment through ADR-047. Authenticated attempts
+recheck after credential resolution. See the [identity guide](plugin-identity.md)
+for new-run capture and original-record resume.
 
 ## Bounds and outcomes
 
@@ -63,9 +67,10 @@ cannot be established. Escaped descendants and uninterruptible kernel
 work are outside its guarantees; group signaling is not a sandbox or
 proof of complete descendant reaping.
 
-The adapter does not revalidate file identity across a run, establish
-remote authorization, or certify the absence of secrets in payloads.
-The caller owns those boundaries. Responses are sensitive data, not
+The adapter verifies recorded entrypoint and manifest identity under ADR-050.
+It does not atomically bind the verified file to exec, establish remote
+authorization, or certify the absence of secrets in payloads. The caller
+maintains installation trust, quiescence and those remaining boundaries. Responses are sensitive data, not
 safe log records or independent proof of remote effects. Do not log
 raw exception causes or environment values.
 
@@ -76,4 +81,5 @@ synthetic executables in private temporary roots and exercise actual
 discovery, instance selection, direct invocation, scoped environments,
 response validation, separate output bounds, exit semantics and deadline
 cleanup. No production service or real credential is involved.
-The reusable multi-kind harness remains #104/#105.
+The [conformance guide](plugin-conformance.md) describes the reusable
+multi-kind harness and synthetic vertical slice.
