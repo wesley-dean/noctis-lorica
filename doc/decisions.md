@@ -447,6 +447,15 @@ deadline, group cleanup and response/exit consistency checks invalidate
 untrustworthy attempts without returning raw diagnostics. Authorization,
 run-scoped executable identity and stronger isolation remain separate.
 
+### ADR-049: Establish Normalized Plugin Diagnostics and Attempt Outcomes
+
+[ADR-049](adr/ADR-049-establish-normalized-plugin-diagnostics-and-attempt-outcomes.md) refines typed plugin
+failure categories and centralizes fixed, actionable diagnostics with
+optional independently approved nonsecret context. The attempt helper
+distinguishes successful, partial and failed outcomes and keeps sensitive
+response evidence outside the diagnostic. It neither authorizes retries
+nor decides whether unrelated work may safely continue.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

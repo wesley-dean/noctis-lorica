@@ -27,6 +27,14 @@ class PluginDiscoveryError(ApplicationError):
     """Indicate an unavailable or unsafe installation discovery boundary."""
 
 
+class UnsafeInstallationError(PluginDiscoveryError):
+    """Indicate that an installation violated an explicit trust-path check."""
+
+
+class PluginUnavailableError(PluginDiscoveryError):
+    """Indicate an absent required installation root or entry point."""
+
+
 @dataclass(frozen=True, slots=True)
 class DiscoveredPlugin:
     """Describe validated metadata and paths observed during discovery.
@@ -51,7 +59,7 @@ def _absolute(path: Path) -> Path:
     """
     if (not isinstance(path, Path) or path.anchor != "/"
             or ".." in path.parts or "\x00" in str(path)):
-        raise PluginDiscoveryError("invalid discovery path")
+        raise UnsafeInstallationError("invalid discovery path")
     return path
 
 
@@ -88,9 +96,9 @@ def _search_roots(
     for path in search_paths:
         path = _absolute(path)
         if path == Path("/") or path.resolve(strict=True) != path:
-            raise PluginDiscoveryError("unsafe discovery root")
+            raise UnsafeInstallationError("unsafe discovery root")
         if any(_overlaps(path, other) for other in (*excluded, *roots)):
-            raise PluginDiscoveryError("overlapping discovery roots")
+            raise UnsafeInstallationError("overlapping discovery roots")
         roots.append(path)
     return tuple(roots)
 
@@ -105,7 +113,7 @@ def _protected(info: os.stat_result) -> None:
     :raises PluginDiscoveryError: The object has group or other write bits.
     """
     if info.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
-        raise PluginDiscoveryError("writable plugin installation object")
+        raise UnsafeInstallationError("writable plugin installation object")
 
 
 @contextmanager
@@ -153,7 +161,7 @@ def _regular(info: os.stat_result) -> None:
     :raises PluginDiscoveryError: Invalid file type, link count, or mode.
     """
     if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-        raise PluginDiscoveryError("unsafe plugin installation file")
+        raise UnsafeInstallationError("unsafe plugin installation file")
     _protected(info)
 
 
@@ -181,7 +189,7 @@ def _read_manifest(directory: int) -> PluginManifest | None:
         actual = os.fstat(stream.fileno())
         _regular(actual)
         if (before.st_dev, before.st_ino) != (actual.st_dev, actual.st_ino):
-            raise PluginDiscoveryError("manifest changed during discovery")
+            raise UnsafeInstallationError("manifest changed during discovery")
         document = stream.read(MAX_MANIFEST_BYTES + 1)
     return parse_manifest(document)
 
@@ -207,7 +215,7 @@ def _check_executable(directory: int, entrypoint: str) -> None:
             path.name, os.X_OK, dir_fd=parent, effective_ids=True,
             follow_symlinks=False,
         ):
-            raise PluginDiscoveryError("plugin entry point is not executable")
+            raise UnsafeInstallationError("plugin entry point is not executable")
 
 
 def _discover_root(root: Path) -> Iterator[DiscoveredPlugin]:
@@ -227,10 +235,10 @@ def _discover_root(root: Path) -> Iterator[DiscoveredPlugin]:
         for name in sorted(os.listdir(descriptor)):
             info = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
             if name == "plugin.json" or stat.S_ISLNK(info.st_mode):
-                raise PluginDiscoveryError("unsafe plugin search-root member")
+                raise UnsafeInstallationError("unsafe plugin search-root member")
             if not stat.S_ISDIR(info.st_mode):
                 if not stat.S_ISREG(info.st_mode):
-                    raise PluginDiscoveryError("unsafe plugin search-root member")
+                    raise UnsafeInstallationError("unsafe plugin search-root member")
                 continue
             with _directory(Path(name), descriptor) as installation:
                 manifest = _read_manifest(installation)
@@ -264,6 +272,8 @@ def discover_plugins(
     try:
         roots = _search_roots(search_paths, excluded_roots)
         return tuple(plugin for root in roots for plugin in _discover_root(root))
+    except FileNotFoundError:
+        raise PluginUnavailableError("required plugin installation object missing") from None
     except (OSError, RuntimeError, ValueError, NotImplementedError):
         # Filesystem exceptions may include arbitrary paths and other data.
         raise PluginDiscoveryError("plugin discovery filesystem failure") from None

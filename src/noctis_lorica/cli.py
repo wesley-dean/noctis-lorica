@@ -15,12 +15,9 @@ from pathlib import Path
 from typing import NoReturn
 
 from noctis_lorica.errors import ApplicationError, ConfigurationError
-from noctis_lorica.plugin_discovery import PluginDiscoveryError, discover_plugins
-from noctis_lorica.plugin_manifest import ManifestCompatibilityError, ManifestValidationError
-from noctis_lorica.plugin_registry import (
-    DuplicatePluginIDError, InMemoryPluginRegistry, PluginRegistry,
-    RegistryValidationError,
-)
+from noctis_lorica.plugin_diagnostics import diagnose_failure
+from noctis_lorica.plugin_discovery import discover_plugins
+from noctis_lorica.plugin_registry import InMemoryPluginRegistry, PluginRegistry
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -194,23 +191,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     except PackageNotFoundError:
         print("noctis: package metadata unavailable; reinstall noctis-lorica", file=sys.stderr)
         return 1
-    except ManifestCompatibilityError:
-        print("noctis: incompatible plugin manifest version", file=sys.stderr)
-        return 1
-    except ManifestValidationError:
-        print("noctis: invalid plugin manifest", file=sys.stderr)
-        return 1
-    except DuplicatePluginIDError:
-        print("noctis: duplicate plugin ID; check installations", file=sys.stderr)
-        return 1
-    except RegistryValidationError:
-        print("noctis: invalid plugin registration", file=sys.stderr)
-        return 1
-    except PluginDiscoveryError:
-        print("noctis: plugin discovery failed; check installation roots", file=sys.stderr)
-        return 1
-    except ApplicationError:
-        print("noctis: execution failed; check operation prerequisites", file=sys.stderr)
+    except ApplicationError as error:
+        print(f"noctis: {diagnose_failure(error).message}", file=sys.stderr)
         return 1
     except Exception:
         print("noctis: unexpected execution failure; contact the maintainer", file=sys.stderr)

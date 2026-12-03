@@ -22,7 +22,7 @@ from noctis_lorica.forge_protocol import parse_forge_request, parse_forge_respon
 from noctis_lorica.observation_protocol import parse_observation_request, parse_observation_response
 from noctis_lorica.plugin_protocol import (
     MAX_REQUEST_BYTES, MAX_RESPONSE_BYTES, MAX_STDERR_BYTES, MAX_TIMEOUT_SECONDS,
-    ProtocolValidationError,
+    ProtocolCompatibilityError, ProtocolValidationError,
 )
 from noctis_lorica.plugin_registry import PluginRegistry
 
@@ -41,6 +41,18 @@ class InvocationOutputLimit(InvocationError):
 
 class InvocationCleanupError(InvocationError):
     """Indicate that process termination or reaping could not be established."""
+
+
+class InvocationExitError(InvocationError):
+    """Indicate abnormal exit or exit/outcome mismatch."""
+
+
+class InvalidPluginResponseError(ProtocolValidationError):
+    """Indicate malformed or inconsistent response evidence."""
+
+
+class IncompatiblePluginResponseError(ProtocolCompatibilityError):
+    """Indicate an unsupported response contract version."""
 
 
 def _remaining(deadline: float) -> float:
@@ -249,8 +261,13 @@ def invoke_plugin(
     finally:
         status = _cleanup(process)
     if status not in (0, 1):
-        raise InvocationError("unexpected plugin exit status")
-    response = response_parser(output, request=raw)
+        raise InvocationExitError("unexpected plugin exit status")
+    try:
+        response = response_parser(output, request=raw)
+    except ProtocolCompatibilityError:
+        raise IncompatiblePluginResponseError("incompatible plugin response") from None
+    except ProtocolValidationError:
+        raise InvalidPluginResponseError("invalid plugin response") from None
     if status != (0 if response["outcome"] == "success" else 1):
-        raise InvocationError("plugin exit outcome mismatch")
+        raise InvocationExitError("plugin exit outcome mismatch")
     return response
