@@ -12,9 +12,11 @@ import os
 import unittest
 from collections.abc import Sequence
 from contextlib import redirect_stderr, redirect_stdout
+from importlib.metadata import PackageNotFoundError
 from unittest.mock import patch
 
 from noctis_lorica import cli
+from noctis_lorica.errors import ApplicationError, ConfigurationError
 
 
 class CliTests(unittest.TestCase):
@@ -77,7 +79,7 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(status, 2)
                 self.assertEqual(stdout, "")
                 self.assertIn("usage: noctis", stderr)
-                self.assertIn("unrecognized arguments", stderr)
+                self.assertIn("invalid arguments; run noctis --help", stderr)
                 metadata.assert_not_called()
 
     def test_no_arguments(self) -> None:
@@ -88,3 +90,47 @@ class CliTests(unittest.TestCase):
         self.assertEqual(stdout, "")
         self.assertIn("application commands are not implemented yet", stderr)
         metadata.assert_not_called()
+
+    def test_argument_values_are_not_echoed(self) -> None:
+        """Discard arbitrary argument text, including control characters."""
+        secret = "synthetic-secret\n\x1b[31m"
+        for argv in ([secret], ["--unknown=" + secret], ["--version=" + secret]):
+            with self.subTest(argv=argv):
+                status, stdout, stderr = self._invoke(argv)
+                self.assertEqual(status, 2)
+                self.assertEqual(stdout, "")
+                self.assertIn("invalid arguments; run noctis --help", stderr)
+                self.assertNotIn("synthetic-secret", stderr)
+                self.assertNotIn("\x1b", stderr)
+                self.assertNotIn("Traceback", stderr)
+
+    def test_application_failures(self) -> None:
+        """Map synthetic failures without disclosing messages or causes."""
+        for failure, expected_status, diagnostic in (
+            (ConfigurationError, 3, "invalid configuration"),
+            (ApplicationError, 1, "execution failed"),
+            (RuntimeError, 1, "unexpected execution failure"),
+        ):
+            with self.subTest(failure=failure):
+                error = failure("synthetic-secret")
+                error.__cause__ = ValueError("synthetic-cause")
+                with patch.object(cli, "_dispatch", side_effect=error):
+                    status, stdout, stderr = self._invoke([])
+                self.assertEqual(status, expected_status)
+                self.assertEqual(stdout, "")
+                self.assertIn(diagnostic, stderr)
+                self.assertNotIn("synthetic-secret", stderr)
+                self.assertNotIn("synthetic-cause", stderr)
+                self.assertNotIn("Traceback", stderr)
+
+    def test_missing_package_metadata(self) -> None:
+        """Report an actionable diagnostic rather than a metadata traceback."""
+        with patch.object(
+            cli, "version", side_effect=PackageNotFoundError("synthetic-secret")
+        ):
+            status, stdout, stderr = self._invoke(["--version"])
+        self.assertEqual(status, 1)
+        self.assertEqual(stdout, "")
+        self.assertIn("reinstall noctis-lorica", stderr)
+        self.assertNotIn("synthetic-secret", stderr)
+        self.assertNotIn("Traceback", stderr)
