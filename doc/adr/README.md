@@ -472,6 +472,14 @@ comparison. The runtime requires this snapshot and fails closed on
 selected installation drift before invocation. Content consistency
 does not establish authenticated origin or race-free execution.
 
+### ADR-051: Establish Bounded Deployment Configuration Loading
+
+[ADR-051](ADR-051-establish-bounded-deployment-configuration-loading.md) establishes explicit read-only bounded UTF-8 JSON file loading, strict
+raw-document checks, and deterministic relative core paths anchored to the
+resolved file directory. The typed application port preserves the decoded
+schema and trusted integration collaborator. It grants no authorization
+and does not establish filesystem trust or effective configuration.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -527,3 +535,4 @@ does not establish authenticated origin or race-free execution.
 - [ADR-048: Establish Bounded Plugin Subprocess Invocation](ADR-048-establish-bounded-plugin-subprocess-invocation.md)
 - [ADR-049: Establish Normalized Plugin Diagnostics and Attempt Outcomes](ADR-049-establish-normalized-plugin-diagnostics-and-attempt-outcomes.md)
 - [ADR-050: Establish Run-Scoped Plugin Content Identity](ADR-050-establish-run-scoped-plugin-content-identity.md)
+- [ADR-051: Establish Bounded Deployment Configuration Loading](ADR-051-establish-bounded-deployment-configuration-loading.md)

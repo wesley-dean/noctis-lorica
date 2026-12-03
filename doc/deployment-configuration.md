@@ -99,8 +99,9 @@ JSON, built-in defaults. Arrays replace; explicit empty is not absent,
 false is preserved, and null is invalid for core settings. Instance
 numeric overrides inherit only when absent. Current deployment and
 instance disable and authorization restrictions cannot be overridden
-permissively. Loading, effective resolution and project override
-semantics are separate tasks; this module does not perform them.
+permissively. File loading is governed by ADR-051. Effective resolution and project
+override semantics remain separate tasks; the decoded validator does not
+perform them.
 
 ## Offline validation
 
@@ -123,7 +124,43 @@ The published schema covers decoded shapes. The pure validator additionally
 checks exact integer types, control characters and edge whitespace in
 core metadata, identity uniqueness, cross-record references, path overlap,
 namespace syntax and conventional secret field names. Raw document size,
-encoding, duplicate keys and file loading remain #109. Actual filesystem
+encoding, duplicate keys and file loading are handled by the adapter below. Actual filesystem
 trust, credential authorization and valid plugin composition remain separate.
 
 Run `python -I -B tests/run_tests.py` for the offline fixture tests.
+
+## Read-only file loading
+
+[ADR-051](adr/ADR-051-establish-bounded-deployment-configuration-loading.md) defines the explicit Linux file adapter.
+
+```python
+from noctis_lorica.deployment_loader import JsonDeploymentLoader
+
+loaded = JsonDeploymentLoader().load("/etc/noctis/deployment.json")
+settings = loaded.settings
+```
+
+Supply an explicit operator-controlled path; no implicit search occurs.
+Relative file names use the caller's working directory. The resolved file
+location, including an explicitly selected symlink target, determines the
+base for relative storage roots, workspace roots, plugin search paths and
+exclusions. For example, a storage root of `state` in
+`/etc/noctis/deployment.json` becomes `/etc/noctis/state`. Relative paths
+cannot contain empty, dot, parent or backslash components. No variable,
+tilde, glob or shell expansion occurs. The decoded schema continues to
+require absolute paths and validates overlap after anchoring. No referenced
+path is created, opened, or checked for actual trust or availability.
+
+Use regular UTF-8 JSON files without BOM, up to 1 MiB, with unique object
+members, at most 64 nested containers, finite numbers and no unpaired
+surrogates. Integer tokens are limited to 640 decimal digits. Use atomic
+replacement rather than concurrent in-place updates. Missing, nonregular,
+unreadable, malformed or invalid files fail with configuration errors.
+Syntax errors report line and column without reflecting input.
+
+The result holds a resolved source path and a fresh caller-owned settings
+mapping. It does not grant permission to execute. For nonempty integration
+settings supply the trusted `validate_plugin_settings` collaborator to the
+loader constructor. Integration-specific settings are not rewritten;
+path handling remains the responsibility of their schema and adapter.
+No credential resolution or executable configuration is performed.
