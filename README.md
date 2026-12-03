@@ -14,9 +14,50 @@ is defined by [pyproject.toml](pyproject.toml) under
 The distribution is `noctis-lorica`, the import namespace is
 `noctis_lorica`, and the console entry point is `noctis`.  Help and version
 reporting are implemented; operational commands are not yet available.
-Operational commands, clean-install verification across the supported runtime
-matrix, CI integration, and deployment validation remain separate development
-tasks.  There is no operational release.
+Operational commands, runtime-matrix verification, CI integration, and
+deployment validation remain separate development tasks.  There is no
+operational release.
+
+## Installation from a local checkout
+
+The initial Linux runtime contract is CPython 3.11 or newer, with CPython
+3.11–3.14 targeted for validation under
+[ADR-037](doc/adr/ADR-037-establish-python-packaging-and-runtime-contract.md).
+Use a security-maintained interpreter with the standard `venv` module and
+pip bootstrapping available (on Debian, install the appropriate Python venv
+package if necessary).  This is a validation target, not a claim that every
+runtime has passed.  The foundation package has no third-party runtime
+dependencies and does not require Jenkins, Docker, or a custom application
+image.
+
+From a trusted source checkout, use a reviewed Python `build` frontend
+installed in a separate development environment:
+
+```bash
+python -m build
+python -m venv "$HOME/.venvs/noctis-lorica"
+"$HOME/.venvs/noctis-lorica/bin/python" -m pip install \
+  --no-index --no-deps dist/noctis_lorica-0.0.0.dev0-py3-none-any.whl
+"$HOME/.venvs/noctis-lorica/bin/noctis" --help
+"$HOME/.venvs/noctis-lorica/bin/noctis" --version
+```
+
+The build frontend prepares the exact backend specified in
+[pyproject.toml](pyproject.toml); provisioning build dependencies may require
+a trusted package index or local wheelhouse.  Install only the wheel for the
+intended checkout and version (the filename above is the current development
+version).  Do not install the unrelated public `noctis` distribution or
+publish development artifacts.  No package-index publication channel is
+established.
+
+To uninstall from the dedicated environment:
+
+```bash
+"$HOME/.venvs/noctis-lorica/bin/python" -m pip uninstall noctis-lorica
+```
+
+The dedicated environment can then be removed if no longer needed.  Do not
+remove a shared Python environment to uninstall this package.
 
 ## Available CLI options
 
@@ -198,8 +239,46 @@ environment; they do not establish installed-wheel compatibility.  No
 credentials, Docker, live forge, scanner, or DefectDojo are required.  The
 suite does not itself enforce operating-system network isolation.  Live
 integration tests, when introduced, must reside outside `tests/unit/` and
-require separate, explicit opt-in and authorized environments.  Installed
-artifact smoke tests and CI integration remain separate tasks.
+require separate, explicit opt-in and authorized environments.  CI integration
+remains separate work.
+
+### Clean-install artifact smoke test
+
+The separate, opt-in [artifact smoke test](tests/smoke_install.py) requires a
+trusted local wheel for the exact Setuptools version in `pyproject.toml`.
+Obtain that wheel before disconnecting the network.  For the current pin:
+
+```bash
+wheelhouse="$(mktemp -d)"
+python -m pip download --only-binary=:all: --no-deps \
+  --dest "$wheelhouse" 'setuptools==84.2.1'
+sha256sum "$wheelhouse"/*.whl
+```
+
+Compare the downloaded backend digest with the reviewed release metadata
+before executing the wheel.  The version in the example must match the
+current build requirement.  After preparation, run from the checkout:
+
+```bash
+python -I -B tests/smoke_install.py \
+  "$wheelhouse/setuptools-84.2.1-py3-none-any.whl"
+```
+
+The test stages the current packaging inputs in a temporary directory,
+installs the exact supplied backend into a fresh build environment, builds
+a wheel with pip, and installs it without index access or dependencies into
+a separate fresh environment.  It exercises the actual installed console
+command and metadata outside the source tree, checks dependency consistency,
+and reports the backend and artifact digests.  No build frontend beyond pip
+is needed for this smoke test.  Temporary artifacts and both environments
+are removed automatically.  The supplied wheelhouse remains caller-owned.
+
+The smoke test checks the current wheel installation contract, not a source
+distribution build or release publication.  It uses explicit local inputs,
+no package-index access and a credential-free child environment, but is not
+an operating-system network sandbox.  Run it in a network-denied environment
+when verifying network isolation.  Do not run it against untrusted source or
+build dependencies.
 
 ## Current CI and release readiness
 
