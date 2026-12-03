@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "title": "Noctis Lorica plugin request version 1",
+  "required": [
+    "contract_version",
+    "request_id",
+    "instance_id",
+    "operation",
+    "configuration",
+    "parameters"
+  ],
+  "properties": {
+    "contract_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "request_id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "instance_id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "operation": {
+      "$ref": "#/$defs/identifier"
+    },
+    "configuration": {
+      "type": "object"
+    },
+    "parameters": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9]+(?:[-._][a-z0-9]+)*(?![\\s\\S])"
+    }
+  }
+}

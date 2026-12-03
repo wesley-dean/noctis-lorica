@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "title": "Noctis Lorica plugin response version 1",
+  "required": [
+    "contract_version",
+    "request_id",
+    "instance_id",
+    "operation",
+    "outcome",
+    "result",
+    "errors"
+  ],
+  "properties": {
+    "contract_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "request_id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "instance_id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "operation": {
+      "$ref": "#/$defs/identifier"
+    },
+    "outcome": {
+      "enum": [
+        "success",
+        "partial",
+        "failure"
+      ]
+    },
+    "result": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "errors": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "$ref": "#/$defs/error"
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "outcome": {
+          "const": "success"
+        },
+        "result": {
+          "type": "object"
+        },
+        "errors": {
+          "maxItems": 0
+        }
+      }
+    },
+    {
+      "properties": {
+        "outcome": {
+          "const": "partial"
+        },
+        "result": {
+          "type": "object"
+        },
+        "errors": {
+          "minItems": 1
+        }
+      }
+    },
+    {
+      "properties": {
+        "outcome": {
+          "const": "failure"
+        },
+        "result": {
+          "type": "null"
+        },
+        "errors": {
+          "minItems": 1
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9]+(?:[-._][a-z0-9]+)*(?![\\s\\S])"
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "retryable"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "invalid_request",
+            "invalid_configuration",
+            "unauthorized",
+            "unavailable",
+            "operation_failed",
+            "incomplete",
+            "internal_error"
+          ]
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

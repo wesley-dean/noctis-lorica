@@ -196,6 +196,14 @@ roots in text or versioned JSON format without executing plugins. Supply
 at least one `--plugin-root` and all known `--exclude-root` paths.
 Operational processing phases and deployment configuration remain separate.
 
+## Common executable plugin protocol
+
+[ADR-043](doc/adr/ADR-043-establish-common-executable-plugin-protocol.md) and the
+[protocol specification](doc/plugin-protocol.md) define the version-one
+JSON request and response envelopes, correlation, outcomes, and limits.
+Pure common-envelope validation is available; capability-specific contracts,
+credential scoping, and subprocess invocation remain separate tasks.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

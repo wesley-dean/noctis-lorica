@@ -398,6 +398,15 @@ without exposing paths or executing plugins. Empty successful inventories are
 distinct from failures, which retain the existing safe diagnostic and exit
 status contract. Deployment configuration remains separate.
 
+### ADR-043: Establish Common Executable Plugin Protocol
+
+[ADR-043](ADR-043-establish-common-executable-plugin-protocol.md) defines version-one JSON
+request and response envelopes with explicit correlation, bounded transport,
+and distinct complete, partial, and failed outcomes. Pure validators and
+published schemas establish common data rules without executing plugins.
+Credentials remain out of band, and payload conformance, scoped invocation,
+and executable identity remain independently governed.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -445,3 +454,4 @@ status contract. Deployment configuration remains separate.
 - [ADR-040: Establish Trusted Plugin Filesystem Discovery](ADR-040-establish-trusted-plugin-filesystem-discovery.md)
 - [ADR-041: Establish Plugin Registry and Instance Selection](ADR-041-establish-plugin-registry-and-instance-selection.md)
 - [ADR-042: Establish Read-Only Plugin Inventory CLI](ADR-042-establish-read-only-plugin-inventory-cli.md)
+- [ADR-043: Establish Common Executable Plugin Protocol](ADR-043-establish-common-executable-plugin-protocol.md)
