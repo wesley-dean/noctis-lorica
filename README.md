@@ -239,8 +239,24 @@ environment; they do not establish installed-wheel compatibility.  No
 credentials, Docker, live forge, scanner, or DefectDojo are required.  The
 suite does not itself enforce operating-system network isolation.  Live
 integration tests, when introduced, must reside outside `tests/unit/` and
-require separate, explicit opt-in and authorized environments.  CI integration
-remains separate work.
+require separate, explicit opt-in and authorized environments.
+
+The [offline unit-test workflow](.github/workflows/unit-tests.yml) invokes the
+same command on Ubuntu 24.04 across CPython 3.11, 3.12, 3.13, and 3.14.  Its
+job names are `test-unit-python-3.11`, `test-unit-python-3.12`,
+`test-unit-python-3.13`, and `test-unit-python-3.14`.  Each matrix job reports
+the resolved interpreter version, runs independently, and propagates test
+failure.  The workflow runs on pull requests targeting `main`, pushes to
+`main`, and manual dispatch.  It checks out the event revision (normally the
+synthetic merge revision for pull requests), not a separately selected head
+revision.  Actual check-run attachment and identity must be verified before
+the aggregate gate is configured.
+
+The workflow uses read-only repository access, does not persist checkout
+credentials, and does not inject application credentials or install package
+or build dependencies.  Runner setup and interpreter provisioning may use
+the network; the unit suite requires no network services.  This is not an
+OS-level network sandbox or installed-wheel compatibility matrix.
 
 ### Clean-install artifact smoke test
 
@@ -290,6 +306,7 @@ GitHub, that a check has run, or that its results passed.
 | --- | --- |
 | [MegaLinter](.github/workflows/megalinter.yml) | Security-flavor analysis on PRs and manual dispatch; automatic fixes disabled |
 | [CodeQL](.github/workflows/codeql.yml) | GitHub Actions analysis; Python analysis is not configured yet |
+| [Offline unit tests](.github/workflows/unit-tests.yml) | Canonical source-level suite across CPython 3.11–3.14 on Linux |
 | [Scorecard](.github/workflows/scorecard.yml) | Supply-chain analysis on main pushes, schedule, and manual dispatch |
 | [Versioning](.github/workflows/semver.yml) | Semantic version calculation and GitHub release creation |
 | [Stale issues and PRs](.github/workflows/stale_issues.yml) | Scheduled stale handling; automatic issue staling and closure disabled |
@@ -314,9 +331,9 @@ permit squash merges and auto-merge and disable merge commits and rebase
 merges.  Verify live settings before each handoff; this document is a baseline
 record rather than a substitute for branch protection.
 
-The canonical offline test command is implemented.  Unit-test CI and the
-aggregate `test-gate` workflow remain planned Feature 1 work.  Implementing a workflow
-does not itself make its check mandatory in a ruleset.
+The canonical offline test command and unit-test CI workflow are implemented.
+The aggregate `test-gate` workflow remains planned Feature 1 work.
+Implementing a workflow does not itself make its check mandatory in a ruleset.
 The [check-gate standard](doc/standards/general/github-actions-check-gate-standard.md)
 allows optional check presence and accepts observed success, skipped, or
 cancelled conclusions; it does not prove that tests executed.
