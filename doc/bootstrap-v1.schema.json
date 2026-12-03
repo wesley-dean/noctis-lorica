@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "title": "Noctis Lorica bootstrap name mappings version 1",
+  "required": [
+    "schema_version",
+    "deployment_id",
+    "mappings"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "deployment_id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "mappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "forge_instance_id",
+          "native_id",
+          "preferred_name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "forge_instance_id": {
+            "$ref": "#/$defs/identifier"
+          },
+          "native_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "preferred_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9]+(?:[-._][a-z0-9]+)*$"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "deployment_id": "example-deployment",
+  "mappings": [
+    {
+      "forge_instance_id": "installation-one",
+      "native_id": "12345",
+      "preferred_name": "example-one"
+    },
+    {
+      "forge_instance_id": "installation-two",
+      "native_id": "12345",
+      "preferred_name": "example-two"
+    }
+  ]
+}

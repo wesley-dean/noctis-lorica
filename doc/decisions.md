@@ -473,6 +473,14 @@ resolved file directory. The typed application port preserves the decoded
 schema and trusted integration collaborator. It grants no authorization
 and does not establish filesystem trust or effective configuration.
 
+### ADR-052: Establish Project Settings and Bootstrap Mapping Contracts
+
+[ADR-052](adr/ADR-052-establish-project-settings-and-bootstrap-mapping-contracts.md) establishes versioned UUID-keyed project overrides and forge-installation/native-ID
+bootstrap preferred-name mappings. Independent deployment and registry identity
+checks protect application-owned bindings, and empty overrides inherit central
+settings. Actual precedence, name allocation, reconciliation and registry
+mutation remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

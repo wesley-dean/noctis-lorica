@@ -229,6 +229,15 @@ validation and explicit read-only file loading are available. [ADR-051](doc/adr/
 file boundary and relative core path resolution. Effective configuration
 and concrete credential resolution remain separate tasks.
 
+## Project settings and bootstrap mappings
+
+[ADR-052](doc/adr/ADR-052-establish-project-settings-and-bootstrap-mapping-contracts.md) and the
+[project configuration contract](doc/project-configuration.md) define
+version-one UUID-keyed overrides and installation-scoped native-ID preferred
+name mappings. Pure validation is available; registry initialization, name
+allocation, effective resolution and file generation remain separate tasks.
+Central scanner configuration remains deployment-controlled.
+
 ## Scoped credential boundary
 
 [ADR-047](doc/adr/ADR-047-establish-scoped-credential-provider-and-child-environment.md) and the
