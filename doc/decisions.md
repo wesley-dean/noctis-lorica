@@ -353,6 +353,16 @@ reviewed safe-data contract. Successful execution does not establish
 security posture, and actual configuration and execution paths remain
 separately governed.
 
+### ADR-039: Establish the Version 1 Plugin Manifest Contract
+
+[ADR-039](adr/ADR-039-establish-version-one-plugin-manifest-contract.md) defines the version-one
+installation manifest and separates its schema version, implementation
+version, and execution-contract version. Strict bounded JSON validation
+returns immutable metadata without reading or executing installed software.
+A published schema documents decoded fields; supplemental raw-document
+checks reject ambiguity. Actual containment, trust, availability, and
+capability conformance remain separate runtime responsibilities.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

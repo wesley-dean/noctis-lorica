@@ -161,6 +161,16 @@ dependency policy.  The initial Linux validation matrix is CPython
 3.11–3.14; actual support remains subject to verification.
 Do not create empty modules solely to mirror this description.
 
+## Plugin manifest contract
+
+[ADR-039](doc/adr/ADR-039-establish-version-one-plugin-manifest-contract.md) and the
+[version-one manifest contract](doc/plugin-manifest.md) define the initial
+inert metadata schema, example, and standard-library validator. Manifest
+validation is available in the source package; plugin discovery, selection,
+invocation, and inventory commands are not implemented by this change.
+A valid manifest does not establish trusted installation or executable
+compatibility.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
