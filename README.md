@@ -73,10 +73,12 @@ The intended responsibilities are:
 - Tests: offline fixtures, fakes, and synthetic plugins; controlled live
   compatibility checks remain separately authorized.
 
-These are architectural responsibilities rather than an established directory
-tree or public API.  The precise source layout, build backend, supported
-Python versions, and dependency policy are subject to the packaging decision
-and review.  Do not create empty modules solely to mirror this description.
+These are architectural responsibilities rather than a complete directory
+tree or public API.  ADR-037 establishes the `src/noctis_lorica/` layout,
+Setuptools build backend, CPython 3.11 minimum, and standard-library-first
+dependency policy.  The initial Linux validation matrix is CPython
+3.11–3.14; actual support remains subject to verification.
+Do not create empty modules solely to mirror this description.
 
 ## Documentation and governing authority
 
