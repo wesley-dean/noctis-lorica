@@ -391,6 +391,15 @@ without exposing paths or executing plugins. Empty successful inventories are
 distinct from failures, which retain the existing safe diagnostic and exit
 status contract. Deployment configuration remains separate.
 
+### ADR-043: Establish Common Executable Plugin Protocol
+
+[ADR-043](adr/ADR-043-establish-common-executable-plugin-protocol.md) defines version-one JSON
+request and response envelopes with explicit correlation, bounded transport,
+and distinct complete, partial, and failed outcomes. Pure validators and
+published schemas establish common data rules without executing plugins.
+Credentials remain out of band, and payload conformance, scoped invocation,
+and executable identity remain independently governed.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

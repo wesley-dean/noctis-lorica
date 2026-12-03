@@ -1,0 +1,19 @@
+{
+  "request": {
+    "contract_version": 1,
+    "request_id": "request-001",
+    "instance_id": "example-instance",
+    "operation": "example_operation",
+    "configuration": {"label": "synthetic"},
+    "parameters": {}
+  },
+  "response": {
+    "contract_version": 1,
+    "request_id": "request-001",
+    "instance_id": "example-instance",
+    "operation": "example_operation",
+    "outcome": "success",
+    "result": {},
+    "errors": []
+  }
+}
