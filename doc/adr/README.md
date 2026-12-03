@@ -379,6 +379,16 @@ reads. Discovery returns immutable observations without invoking plugins.
 Operator ownership and deployment trust remain preconditions; the registry
 owns duplicate-ID rejection and runtime identity remains separate.
 
+### ADR-041: Establish Plugin Registry and Instance Selection
+
+[ADR-041](ADR-041-establish-plugin-registry-and-instance-selection.md) defines a
+read-only application registry and immutable deployment snapshot with
+separate implementation and configured-instance identities. Registration
+revalidates typed metadata and rejects ambiguity or incompatible bindings.
+Explicit selection requires a matching kind and declared capabilities,
+without fallback or execution authority. Configuration and runtime trust
+remain separate responsibilities.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -424,3 +434,4 @@ owns duplicate-ID rejection and runtime identity remains separate.
 - [ADR-038: Establish CLI Exit Status and Diagnostic Boundary](ADR-038-establish-cli-exit-status-and-diagnostic-boundary.md)
 - [ADR-039: Establish the Version 1 Plugin Manifest Contract](ADR-039-establish-version-one-plugin-manifest-contract.md)
 - [ADR-040: Establish Trusted Plugin Filesystem Discovery](ADR-040-establish-trusted-plugin-filesystem-discovery.md)
+- [ADR-041: Establish Plugin Registry and Instance Selection](ADR-041-establish-plugin-registry-and-instance-selection.md)

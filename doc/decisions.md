@@ -372,6 +372,16 @@ reads. Discovery returns immutable observations without invoking plugins.
 Operator ownership and deployment trust remain preconditions; the registry
 owns duplicate-ID rejection and runtime identity remains separate.
 
+### ADR-041: Establish Plugin Registry and Instance Selection
+
+[ADR-041](adr/ADR-041-establish-plugin-registry-and-instance-selection.md) defines a
+read-only application registry and immutable deployment snapshot with
+separate implementation and configured-instance identities. Registration
+revalidates typed metadata and rejects ambiguity or incompatible bindings.
+Explicit selection requires a matching kind and declared capabilities,
+without fallback or execution authority. Configuration and runtime trust
+remain separate responsibilities.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
