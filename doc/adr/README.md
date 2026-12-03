@@ -370,6 +370,15 @@ A published schema documents decoded fields; supplemental raw-document
 checks reject ambiguity. Actual containment, trust, availability, and
 capability conformance remain separate runtime responsibilities.
 
+### ADR-040: Establish Trusted Plugin Filesystem Discovery
+
+[ADR-040](ADR-040-establish-trusted-plugin-filesystem-discovery.md) defines explicit trusted
+search roots, nonrecursive installation layout, deterministic ordering,
+exclusions, no-follow traversal, protected file modes, and bounded manifest
+reads. Discovery returns immutable observations without invoking plugins.
+Operator ownership and deployment trust remain preconditions; the registry
+owns duplicate-ID rejection and runtime identity remains separate.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -414,3 +423,4 @@ capability conformance remain separate runtime responsibilities.
 - [ADR-037: Establish Python Packaging and Runtime Contract](ADR-037-establish-python-packaging-and-runtime-contract.md)
 - [ADR-038: Establish CLI Exit Status and Diagnostic Boundary](ADR-038-establish-cli-exit-status-and-diagnostic-boundary.md)
 - [ADR-039: Establish the Version 1 Plugin Manifest Contract](ADR-039-establish-version-one-plugin-manifest-contract.md)
+- [ADR-040: Establish Trusted Plugin Filesystem Discovery](ADR-040-establish-trusted-plugin-filesystem-discovery.md)
