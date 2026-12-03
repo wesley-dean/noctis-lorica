@@ -1,24 +1,64 @@
-"""Provide the initial console entry point for Noctis Lorica.
+"""Parse and dispatch the currently implemented Noctis Lorica CLI options.
 
-This module establishes the executable boundary without introducing application
-commands or external integrations.  Importing it does not parse arguments,
-read configuration, or initialize resources.  CLI parsing and operational
-error handling are subsequent, independently governed development tasks.
+The console boundary owns argument parsing and presentation, not application
+use cases.  Importing this module does not parse arguments, load configuration,
+resolve credentials, initialize storage, discover plugins, or contact services.
+Operational commands and application error mapping remain separately governed.
 """
 
+import argparse
 import sys
+from collections.abc import Sequence
+from importlib.metadata import version
 
 
-def main() -> int:
-    """Report that operational command handling is not yet implemented.
+def _build_parser() -> argparse.ArgumentParser:
+    """Construct the parser without resolving application resources.
 
-    The installed console script invokes this callable.  Until command handling
-    is implemented, report an explicit diagnostic to standard error and return
-    a nonzero status so an orchestrator cannot mistake this entry point for a
-    successful security observation.  No credentials, files, or external
-    services are required.
+    Only implemented options are registered.  Disable option abbreviations so
+    adding future options cannot silently change the meaning of a previously
+    accepted abbreviation.  Version metadata is resolved only on dispatch.
 
-    :returns: A nonzero process status indicating unavailable functionality.
+    :returns: A fresh parser for the currently supported console options.
     """
+    parser = argparse.ArgumentParser(
+        prog="noctis",
+        description=(
+            "Noctis Lorica security observation framework. "
+            "Operational commands are not implemented yet."
+        ),
+        allow_abbrev=False,
+    )
+    parser.add_argument(
+        "--version",
+        action="store_true",
+        help="show the installed distribution version and exit",
+    )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Parse console arguments and dispatch implemented functionality.
+
+    Help is handled by argparse and does not require installed version
+    metadata.  The version option reads the installed distribution metadata
+    defined by ADR-037 and writes the result to standard output.  With no
+    arguments, preserve the existing unavailable-functionality diagnostic and
+    nonzero status; do not imply that any operational work was performed.
+
+    :param argv: Arguments excluding the executable name, or None to use
+        the process arguments supplied by the installed console script.
+    :returns: Zero after reporting the version, or one when invoked without
+        an implemented option.
+    :raises SystemExit: Argparse exits with zero for help or two for invalid
+        arguments.
+    :raises importlib.metadata.PackageNotFoundError: The version option was
+        requested without installed distribution metadata.
+    """
+    arguments = _build_parser().parse_args(argv)
+    if arguments.version:
+        print(version("noctis-lorica"))
+        return 0
+
     print("noctis: application commands are not implemented yet", file=sys.stderr)
     return 1

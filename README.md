@@ -12,11 +12,32 @@ Noctis is in project foundation development.  The initial Python distribution
 is defined by [pyproject.toml](pyproject.toml) under
 [ADR-037](doc/adr/ADR-037-establish-python-packaging-and-runtime-contract.md).
 The distribution is `noctis-lorica`, the import namespace is
-`noctis_lorica`, and the console entry point is `noctis`.  The entry point
-currently reports unavailable functionality with a nonzero exit status.
+`noctis_lorica`, and the console entry point is `noctis`.  Help and version
+reporting are implemented; operational commands are not yet available.
 Operational commands, the canonical offline test suite, clean-install
 verification across the supported runtime matrix, and deployment validation
 remain separate development tasks.  There is no operational release.
+
+## Available CLI options
+
+After installing the package into an isolated environment, use:
+
+```bash
+noctis --help
+noctis --version
+```
+
+Help (also available as `-h`) and version reporting write to standard output
+and exit successfully.  The initial installed distribution reports version
+`0.0.0.dev0`; version reporting reads installed package metadata rather than
+a hardcoded CLI value.  Neither option requires configuration, credentials,
+storage, Jenkins, or integration initialization.
+
+Invoking `noctis` without arguments reports unavailable operational commands
+to standard error and exits with status 1.  Unknown options, abbreviated
+options, and unimplemented commands such as `noctis scan` are rejected by
+the parser with a diagnostic on standard error and exit status 2.  There are
+no operational command stubs that report success.
 
 ## Initial scope
 
