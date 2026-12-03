@@ -235,6 +235,14 @@ credential resolution remain separate tasks.
 provider, exact operation grants and explicit child environment builder.
 Concrete provider integration and process execution remain separate tasks.
 
+## Bounded plugin process invocation
+
+[ADR-048](doc/adr/ADR-048-establish-bounded-plugin-subprocess-invocation.md) and the
+[process adapter guide](doc/plugin-invocation.md) document direct Linux
+execution, bounded concurrent transport, scoped environments and cleanup.
+Synthetic process tests are available; operational orchestration and
+run-scoped executable identity remain separate.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

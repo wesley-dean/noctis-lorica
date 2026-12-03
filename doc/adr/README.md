@@ -445,6 +445,15 @@ receive the single resolved credential; scanner contexts and unrelated
 parent variables remain excluded. Actual authorization, concrete provider
 integration, process invocation and broader disclosure guards remain separate.
 
+### ADR-048: Establish Bounded Plugin Subprocess Invocation
+
+[ADR-048](ADR-048-establish-bounded-plugin-subprocess-invocation.md) establishes direct Linux
+plugin invocation using the validated registry, operation context and
+scoped environment. Concurrent bounded pipes, a monotonic process
+deadline, group cleanup and response/exit consistency checks invalidate
+untrustworthy attempts without returning raw diagnostics. Authorization,
+run-scoped executable identity and stronger isolation remain separate.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -497,3 +506,4 @@ integration, process invocation and broader disclosure guards remain separate.
 - [ADR-045: Establish Scanner and Consumer Capability Contracts](ADR-045-establish-scanner-and-consumer-capability-contracts.md)
 - [ADR-046: Establish Version-One Deployment Configuration Schema](ADR-046-establish-version-one-deployment-configuration-schema.md)
 - [ADR-047: Establish Scoped Credential Provider and Child Environment](ADR-047-establish-scoped-credential-provider-and-child-environment.md)
+- [ADR-048: Establish Bounded Plugin Subprocess Invocation](ADR-048-establish-bounded-plugin-subprocess-invocation.md)
