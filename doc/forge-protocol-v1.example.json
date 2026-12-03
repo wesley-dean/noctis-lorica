@@ -1,0 +1,137 @@
+{
+  "discover_repositories": {
+    "request": {
+      "contract_version": 1,
+      "request_id": "request-001",
+      "instance_id": "example-instance",
+      "operation": "discover_repositories",
+      "configuration": {},
+      "parameters": {
+        "scope": {
+          "forge_instance_id": "example-forge-installation",
+          "account_id": "example-account",
+          "namespace": "group/nested"
+        }
+      }
+    },
+    "response": {
+      "contract_version": 1,
+      "request_id": "request-001",
+      "instance_id": "example-instance",
+      "operation": "discover_repositories",
+      "outcome": "success",
+      "result": {
+        "scope": {
+          "forge_instance_id": "example-forge-installation",
+          "account_id": "example-account",
+          "namespace": "group/nested"
+        },
+        "coverage": "complete",
+        "repositories": [
+          {
+            "native_id": "opaque-001",
+            "namespace": "group/nested",
+            "name": "example",
+            "canonical_path": "group/nested/example",
+            "clone_url": "https://forge.example.invalid/group/nested/example.git",
+            "default_branch": "main",
+            "source_state": "resolved",
+            "revision": {
+              "algorithm": "sha1",
+              "oid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "archived": false,
+            "fork": false,
+            "private": true
+          }
+        ]
+      },
+      "errors": []
+    }
+  },
+  "resolve_revision": {
+    "request": {
+      "contract_version": 1,
+      "request_id": "request-002",
+      "instance_id": "example-instance",
+      "operation": "resolve_revision",
+      "configuration": {},
+      "parameters": {
+        "scope": {
+          "forge_instance_id": "example-forge-installation",
+          "account_id": "example-account",
+          "namespace": "group/nested"
+        },
+        "native_id": "opaque-001",
+        "clone_url": "https://forge.example.invalid/group/nested/example.git",
+        "branch": "main"
+      }
+    },
+    "response": {
+      "contract_version": 1,
+      "request_id": "request-002",
+      "instance_id": "example-instance",
+      "operation": "resolve_revision",
+      "outcome": "success",
+      "result": {
+        "scope": {
+          "forge_instance_id": "example-forge-installation",
+          "account_id": "example-account",
+          "namespace": "group/nested"
+        },
+        "native_id": "opaque-001",
+        "branch": "main",
+        "source_state": "resolved",
+        "revision": {
+          "algorithm": "sha1",
+          "oid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "errors": []
+    }
+  },
+  "checkout": {
+    "request": {
+      "contract_version": 1,
+      "request_id": "request-003",
+      "instance_id": "example-instance",
+      "operation": "checkout",
+      "configuration": {},
+      "parameters": {
+        "scope": {
+          "forge_instance_id": "example-forge-installation",
+          "account_id": "example-account",
+          "namespace": "group/nested"
+        },
+        "native_id": "opaque-001",
+        "clone_url": "https://forge.example.invalid/group/nested/example.git",
+        "revision": {
+          "algorithm": "sha1",
+          "oid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "workspace": "/synthetic/workspace"
+      }
+    },
+    "response": {
+      "contract_version": 1,
+      "request_id": "request-003",
+      "instance_id": "example-instance",
+      "operation": "checkout",
+      "outcome": "success",
+      "result": {
+        "scope": {
+          "forge_instance_id": "example-forge-installation",
+          "account_id": "example-account",
+          "namespace": "group/nested"
+        },
+        "native_id": "opaque-001",
+        "revision": {
+          "algorithm": "sha1",
+          "oid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "workspace": "/synthetic/workspace"
+      },
+      "errors": []
+    }
+  }
+}

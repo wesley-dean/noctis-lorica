@@ -407,6 +407,16 @@ published schemas establish common data rules without executing plugins.
 Credentials remain out of band, and payload conformance, scoped invocation,
 and executable identity remain independently governed.
 
+### ADR-044: Establish Forge Discovery and Checkout Contracts
+
+[ADR-044](ADR-044-establish-forge-discovery-and-checkout-contracts.md) specifies explicit forge discovery,
+revision resolution and exact-revision checkout payloads. Stable installation
+and opaque native IDs distinguish source identity from account access;
+coverage and empty/unresolved source states remain explicit. Pure validation
+rejects inconsistent scopes, duplicate observations and checkout mismatches.
+Authorization, reconciliation, actual Git operations and workspace trust remain
+separately governed.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -455,3 +465,4 @@ and executable identity remain independently governed.
 - [ADR-041: Establish Plugin Registry and Instance Selection](ADR-041-establish-plugin-registry-and-instance-selection.md)
 - [ADR-042: Establish Read-Only Plugin Inventory CLI](ADR-042-establish-read-only-plugin-inventory-cli.md)
 - [ADR-043: Establish Common Executable Plugin Protocol](ADR-043-establish-common-executable-plugin-protocol.md)
+- [ADR-044: Establish Forge Discovery and Checkout Contracts](ADR-044-establish-forge-discovery-and-checkout-contracts.md)

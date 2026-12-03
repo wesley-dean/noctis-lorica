@@ -204,6 +204,14 @@ JSON request and response envelopes, correlation, outcomes, and limits.
 Pure common-envelope validation is available; capability-specific contracts,
 credential scoping, and subprocess invocation remain separate tasks.
 
+## Forge capability contracts
+
+[ADR-044](doc/adr/ADR-044-establish-forge-discovery-and-checkout-contracts.md) and the
+[forge protocol specification](doc/forge-protocol.md) define discovery,
+revision resolution, and exact-revision checkout payloads. Pure validation
+and synthetic examples are available; actual forge integrations, credential
+scoping, and checkout execution remain separate tasks.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
