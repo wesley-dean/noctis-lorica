@@ -212,6 +212,14 @@ revision resolution, and exact-revision checkout payloads. Pure validation
 and synthetic examples are available; actual forge integrations, credential
 scoping, and checkout execution remain separate tasks.
 
+## Scanner and consumer capability contracts
+
+[ADR-045](doc/adr/ADR-045-establish-scanner-and-consumer-capability-contracts.md) and the
+[observation protocol specification](doc/observation-protocol.md) define
+scanner coverage, artifact references, SARIF consumer bindings and outcomes.
+Pure validators and synthetic examples are available; actual integration,
+trusted preservation and subprocess execution remain separate tasks.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

@@ -417,6 +417,15 @@ rejects inconsistent scopes, duplicate observations and checkout mismatches.
 Authorization, reconciliation, actual Git operations and workspace trust remain
 separately governed.
 
+### ADR-045: Establish Scanner and Consumer Capability Contracts
+
+[ADR-045](ADR-045-establish-scanner-and-consumer-capability-contracts.md) defines scanner coverage, execution,
+tool and artifact references independently of trusted publication and finding
+counts. SARIF consumption identifies immutable generation and analyzer
+evidence, scoped destination bindings, confirmed or indeterminate outcomes,
+and an optional exact-source requirement. Pure validation does not establish
+actual execution, filesystem integrity or remote state.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -466,3 +475,4 @@ separately governed.
 - [ADR-042: Establish Read-Only Plugin Inventory CLI](ADR-042-establish-read-only-plugin-inventory-cli.md)
 - [ADR-043: Establish Common Executable Plugin Protocol](ADR-043-establish-common-executable-plugin-protocol.md)
 - [ADR-044: Establish Forge Discovery and Checkout Contracts](ADR-044-establish-forge-discovery-and-checkout-contracts.md)
+- [ADR-045: Establish Scanner and Consumer Capability Contracts](ADR-045-establish-scanner-and-consumer-capability-contracts.md)
