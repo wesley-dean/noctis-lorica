@@ -8,13 +8,15 @@ manually provision every reporting project.
 
 ## Development status
 
-Noctis is in project foundation development.  Its architecture is accepted,
-but the application, installation procedure, supported runtime matrix, and
-external integration compatibility have not yet been demonstrated.  There is
-no usable application command or operational deployment to install today.
-The intended distribution is `noctis-lorica`, the intended Python namespace
-is `noctis_lorica`, and the intended console command is `noctis`; the
-packaging contract and clean-install verification are separate Feature 1 tasks.
+Noctis is in project foundation development.  The initial Python distribution
+is defined by [pyproject.toml](pyproject.toml) under
+[ADR-037](doc/adr/ADR-037-establish-python-packaging-and-runtime-contract.md).
+The distribution is `noctis-lorica`, the import namespace is
+`noctis_lorica`, and the console entry point is `noctis`.  The entry point
+currently reports unavailable functionality with a nonzero exit status.
+Operational commands, the canonical offline test suite, clean-install
+verification across the supported runtime matrix, and deployment validation
+remain separate development tasks.  There is no operational release.
 
 ## Initial scope
 
@@ -71,10 +73,12 @@ The intended responsibilities are:
 - Tests: offline fixtures, fakes, and synthetic plugins; controlled live
   compatibility checks remain separately authorized.
 
-These are architectural responsibilities rather than an established directory
-tree or public API.  The precise source layout, build backend, supported
-Python versions, and dependency policy are subject to the packaging decision
-and review.  Do not create empty modules solely to mirror this description.
+These are architectural responsibilities rather than a complete directory
+tree or public API.  ADR-037 establishes the `src/noctis_lorica/` layout,
+Setuptools build backend, CPython 3.11 minimum, and standard-library-first
+dependency policy.  The initial Linux validation matrix is CPython
+3.11–3.14; actual support remains subject to verification.
+Do not create empty modules solely to mirror this description.
 
 ## Documentation and governing authority
 

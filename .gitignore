@@ -360,3 +360,10 @@ $RECYCLE.BIN/
 
 # SonarScanner
 .scannerwork
+
+# Python build and local environment artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/.venv/
