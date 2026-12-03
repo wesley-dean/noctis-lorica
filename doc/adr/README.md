@@ -426,6 +426,16 @@ evidence, scoped destination bindings, confirmed or indeterminate outcomes,
 and an optional exact-source requirement. Pure validation does not establish
 actual execution, filesystem integrity or remote state.
 
+### ADR-046: Establish Version-One Deployment Configuration Schema
+
+[ADR-046](ADR-046-establish-version-one-deployment-configuration-schema.md) establishes the initial
+declarative deployment schema, explicit storage and plugin roots,
+configured instance and account identities, credential references,
+execution bounds and approved destination policy. Pure decoded validation
+enforces local invariants and requires independent validation of nonempty
+integration settings. Loading, precedence resolution, project overrides,
+actual authorization and credential resolution remain separate.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -476,3 +486,4 @@ actual execution, filesystem integrity or remote state.
 - [ADR-043: Establish Common Executable Plugin Protocol](ADR-043-establish-common-executable-plugin-protocol.md)
 - [ADR-044: Establish Forge Discovery and Checkout Contracts](ADR-044-establish-forge-discovery-and-checkout-contracts.md)
 - [ADR-045: Establish Scanner and Consumer Capability Contracts](ADR-045-establish-scanner-and-consumer-capability-contracts.md)
+- [ADR-046: Establish Version-One Deployment Configuration Schema](ADR-046-establish-version-one-deployment-configuration-schema.md)

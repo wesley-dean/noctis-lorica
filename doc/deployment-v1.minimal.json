@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "deployment_id": "example-deployment",
+  "enabled": false,
+  "storage": {
+    "root": "/var/lib/noctis/data",
+    "workspace_root": "/var/tmp/noctis/workspaces",
+    "retention_days": 30
+  },
+  "plugins": {
+    "search_paths": ["/opt/noctis/plugins"],
+    "excluded_roots": []
+  },
+  "execution": {"timeout_seconds": 600, "workers": 1},
+  "policy": {
+    "include_archived": false,
+    "include_forks": false,
+    "include_private": false,
+    "allowed_consumers": []
+  },
+  "instances": []
+}

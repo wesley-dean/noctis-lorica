@@ -419,6 +419,16 @@ evidence, scoped destination bindings, confirmed or indeterminate outcomes,
 and an optional exact-source requirement. Pure validation does not establish
 actual execution, filesystem integrity or remote state.
 
+### ADR-046: Establish Version-One Deployment Configuration Schema
+
+[ADR-046](adr/ADR-046-establish-version-one-deployment-configuration-schema.md) establishes the initial
+declarative deployment schema, explicit storage and plugin roots,
+configured instance and account identities, credential references,
+execution bounds and approved destination policy. Pure decoded validation
+enforces local invariants and requires independent validation of nonempty
+integration settings. Loading, precedence resolution, project overrides,
+actual authorization and credential resolution remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

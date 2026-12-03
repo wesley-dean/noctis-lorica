@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "deployment_id": "example-deployment",
+  "enabled": false,
+  "storage": {
+    "root": "/var/lib/noctis/data",
+    "workspace_root": "/var/tmp/noctis/workspaces",
+    "retention_days": 30
+  },
+  "plugins": {
+    "search_paths": ["/opt/noctis/plugins"],
+    "excluded_roots": ["/srv/untrusted-source"]
+  },
+  "execution": {"timeout_seconds": 600, "workers": 2},
+  "policy": {
+    "include_archived": false,
+    "include_forks": false,
+    "include_private": true,
+    "allowed_consumers": ["consumer-one"]
+  },
+  "instances": [
+    {
+      "id": "forge-one",
+      "plugin": "example-forge",
+      "kind": "forge",
+      "enabled": true,
+      "required_capabilities": ["discover_repositories", "resolve_revision", "checkout"],
+      "forge_instance_id": "installation-one",
+      "accounts": [
+        {"id": "personal", "credential_id": "forge-personal", "namespaces": ["example"], "include": ["example/*"], "exclude": ["example/private"]},
+        {"id": "work", "credential_id": "forge-work", "namespaces": ["group/nested"], "include": ["group/nested/*"], "exclude": []}
+      ],
+      "configuration": {"server_url": "https://forge.example.invalid"}
+    },
+    {
+      "id": "forge-two",
+      "plugin": "example-forge",
+      "kind": "forge",
+      "enabled": false,
+      "required_capabilities": ["discover_repositories"],
+      "forge_instance_id": "installation-two",
+      "accounts": [
+        {"id": "personal", "credential_id": "forge-other", "namespaces": ["example"], "include": ["example/*"], "exclude": []}
+      ],
+      "configuration": {"server_url": "https://forge.example.invalid"}
+    },
+    {
+      "id": "consumer-one",
+      "plugin": "example-consumer",
+      "kind": "consumer",
+      "enabled": true,
+      "required_capabilities": ["consume_sarif"],
+      "credential_id": "consumer-reference",
+      "workers": 1,
+      "configuration": {"server_url": "https://consumer.example.invalid", "api_path": "/api/v2/"}
+    },
+    {
+      "id": "scanner-one",
+      "plugin": "example-scanner",
+      "kind": "scanner",
+      "enabled": true,
+      "required_capabilities": ["scan"],
+      "timeout_seconds": 900,
+      "configuration": {"image": "example/scanner", "tag": "reviewed-tag", "config_path": "/etc/noctis/megalinter.yml"}
+    }
+  ]
+}
