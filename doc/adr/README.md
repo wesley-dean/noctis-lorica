@@ -436,6 +436,15 @@ enforces local invariants and requires independent validation of nonempty
 integration settings. Loading, precedence resolution, project overrides,
 actual authorization and credential resolution remain separate.
 
+### ADR-047: Establish Scoped Credential Provider and Child Environment
+
+[ADR-047](ADR-047-establish-scoped-credential-provider-and-child-environment.md) establishes an application-owned
+credential-provider port, exact invocation-scoped grants and a minimal
+explicit child environment. Only authorized forge and consumer attempts
+receive the single resolved credential; scanner contexts and unrelated
+parent variables remain excluded. Actual authorization, concrete provider
+integration, process invocation and broader disclosure guards remain separate.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -487,3 +496,4 @@ actual authorization and credential resolution remain separate.
 - [ADR-044: Establish Forge Discovery and Checkout Contracts](ADR-044-establish-forge-discovery-and-checkout-contracts.md)
 - [ADR-045: Establish Scanner and Consumer Capability Contracts](ADR-045-establish-scanner-and-consumer-capability-contracts.md)
 - [ADR-046: Establish Version-One Deployment Configuration Schema](ADR-046-establish-version-one-deployment-configuration-schema.md)
+- [ADR-047: Establish Scoped Credential Provider and Child Environment](ADR-047-establish-scoped-credential-provider-and-child-environment.md)

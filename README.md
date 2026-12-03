@@ -228,6 +228,13 @@ define the initial versioned schema and synthetic examples. Pure decoded
 validation is available; file loading, effective configuration, and scoped
 credential resolution remain separate tasks.
 
+## Scoped credential boundary
+
+[ADR-047](doc/adr/ADR-047-establish-scoped-credential-provider-and-child-environment.md) and the
+[credential interface](doc/scoped-credentials.md) define the injected
+provider, exact operation grants and explicit child environment builder.
+Concrete provider integration and process execution remain separate tasks.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

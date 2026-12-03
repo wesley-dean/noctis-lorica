@@ -429,6 +429,15 @@ enforces local invariants and requires independent validation of nonempty
 integration settings. Loading, precedence resolution, project overrides,
 actual authorization and credential resolution remain separate.
 
+### ADR-047: Establish Scoped Credential Provider and Child Environment
+
+[ADR-047](adr/ADR-047-establish-scoped-credential-provider-and-child-environment.md) establishes an application-owned
+credential-provider port, exact invocation-scoped grants and a minimal
+explicit child environment. Only authorized forge and consumer attempts
+receive the single resolved credential; scanner contexts and unrelated
+parent variables remain excluded. Actual authorization, concrete provider
+integration, process invocation and broader disclosure guards remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
