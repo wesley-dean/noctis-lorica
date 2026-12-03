@@ -307,6 +307,7 @@ GitHub, that a check has run, or that its results passed.
 | [MegaLinter](.github/workflows/megalinter.yml) | Security-flavor analysis on PRs and manual dispatch; automatic fixes disabled |
 | [CodeQL](.github/workflows/codeql.yml) | GitHub Actions analysis; Python analysis is not configured yet |
 | [Offline unit tests](.github/workflows/unit-tests.yml) | Canonical source-level suite across CPython 3.11–3.14 on Linux |
+| [CI check gate](.github/workflows/ci-gate.yml) | Optional-presence aggregation of observed standardized PR-head checks |
 | [Scorecard](.github/workflows/scorecard.yml) | Supply-chain analysis on main pushes, schedule, and manual dispatch |
 | [Versioning](.github/workflows/semver.yml) | Semantic version calculation and GitHub release creation |
 | [Stale issues and PRs](.github/workflows/stale_issues.yml) | Scheduled stale handling; automatic issue staling and closure disabled |
@@ -331,12 +332,36 @@ permit squash merges and auto-merge and disable merge commits and rebase
 merges.  Verify live settings before each handoff; this document is a baseline
 record rather than a substitute for branch protection.
 
-The canonical offline test command and unit-test CI workflow are implemented.
-The aggregate `test-gate` workflow remains planned Feature 1 work.
-Implementing a workflow does not itself make its check mandatory in a ruleset.
-The [check-gate standard](doc/standards/general/github-actions-check-gate-standard.md)
-allows optional check presence and accepts observed success, skipped, or
-cancelled conclusions; it does not prove that tests executed.
+The canonical offline test command, unit-test CI, and aggregate
+[check-gate workflow](.github/workflows/ci-gate.yml) are implemented.
+The gate emits the `test-gate` job on pull requests targeting `main`.
+It polls the PR head SHA with read-only Checks API access, excludes its own
+job, and uses the combined expression in the
+[check-gate standard](doc/standards/general/github-actions-check-gate-standard.md):
+
+```regex
+^(test|e2e|end-to-end|integration|lint|security|build|compat)(-.+)?$
+```
+
+The initial matrix check names and their PR-head attachment were observed in
+[PR #240](https://github.com/wesley-dean/noctis-lorica/pull/240).
+The gate accepts observed conclusions `success`, `skipped`, and `cancelled`
+and explicitly permits zero matches.  Its 15-minute job timeout bounds
+polling.  The gate can succeed before additional checks appear and does not
+prove all expected checks were present or executed.  The action does not
+deduplicate matching names returned by the API; rerun behavior depends on
+which check runs GitHub returns.  Reevaluate the observed ref and names when
+adding other check families, fork support, or merge-queue workflows.
+
+Existing `Analyze (actions)`, `CodeQL`, and `MegaLinter` check names are
+outside the gate's name taxonomy.  Preserve separately required checks and
+human review; the aggregate is not evidence of mandatory security coverage
+or a complete test inventory.  No live ruleset changes are made by adding
+the workflow.  After observing the actual `test-gate` result on a PR and
+confirming its branch-protection context, the repository owner may separately
+configure it as a required check on `main`.  Require individual test checks
+separately if their presence and completion are mandatory.  The aggregate
+alone does not enforce that policy.
 
 Follow [ADR-035](doc/adr/ADR-035-establish-deterministic-testing-through-synthetic-plugins.md)
 for offline verification and controlled live proofs of concept.  Release
