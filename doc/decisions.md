@@ -410,6 +410,15 @@ rejects inconsistent scopes, duplicate observations and checkout mismatches.
 Authorization, reconciliation, actual Git operations and workspace trust remain
 separately governed.
 
+### ADR-045: Establish Scanner and Consumer Capability Contracts
+
+[ADR-045](adr/ADR-045-establish-scanner-and-consumer-capability-contracts.md) defines scanner coverage, execution,
+tool and artifact references independently of trusted publication and finding
+counts. SARIF consumption identifies immutable generation and analyzer
+evidence, scoped destination bindings, confirmed or indeterminate outcomes,
+and an optional exact-source requirement. Pure validation does not establish
+actual execution, filesystem integrity or remote state.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
