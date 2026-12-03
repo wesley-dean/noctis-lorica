@@ -360,6 +360,16 @@ reviewed safe-data contract. Successful execution does not establish
 security posture, and actual configuration and execution paths remain
 separately governed.
 
+### ADR-039: Establish the Version 1 Plugin Manifest Contract
+
+[ADR-039](ADR-039-establish-version-one-plugin-manifest-contract.md) defines the version-one
+installation manifest and separates its schema version, implementation
+version, and execution-contract version. Strict bounded JSON validation
+returns immutable metadata without reading or executing installed software.
+A published schema documents decoded fields; supplemental raw-document
+checks reject ambiguity. Actual containment, trust, availability, and
+capability conformance remain separate runtime responsibilities.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -403,3 +413,4 @@ separately governed.
 - [ADR-036: Establish External Tool and Dependency Version Management](ADR-036-establish-external-tool-and-dependency-version-management.md)
 - [ADR-037: Establish Python Packaging and Runtime Contract](ADR-037-establish-python-packaging-and-runtime-contract.md)
 - [ADR-038: Establish CLI Exit Status and Diagnostic Boundary](ADR-038-establish-cli-exit-status-and-diagnostic-boundary.md)
+- [ADR-039: Establish the Version 1 Plugin Manifest Contract](ADR-039-establish-version-one-plugin-manifest-contract.md)
