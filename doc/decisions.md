@@ -438,6 +438,15 @@ receive the single resolved credential; scanner contexts and unrelated
 parent variables remain excluded. Actual authorization, concrete provider
 integration, process invocation and broader disclosure guards remain separate.
 
+### ADR-048: Establish Bounded Plugin Subprocess Invocation
+
+[ADR-048](adr/ADR-048-establish-bounded-plugin-subprocess-invocation.md) establishes direct Linux
+plugin invocation using the validated registry, operation context and
+scoped environment. Concurrent bounded pipes, a monotonic process
+deadline, group cleanup and response/exit consistency checks invalidate
+untrustworthy attempts without returning raw diagnostics. Authorization,
+run-scoped executable identity and stronger isolation remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
