@@ -243,6 +243,13 @@ execution, bounded concurrent transport, scoped environments and cleanup.
 Synthetic process tests are available; operational orchestration and
 run-scoped executable identity remain separate.
 
+## Offline plugin conformance
+
+The [conformance fixture guide](doc/plugin-conformance.md) describes how
+plugin developers can exercise trusted synthetic executable installations
+through the actual discovery, registry and bounded process adapter, without
+real credentials or live integrations.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
