@@ -225,8 +225,9 @@ trusted preservation and subprocess execution remain separate tasks.
 [ADR-046](doc/adr/ADR-046-establish-version-one-deployment-configuration-schema.md) and the
 [deployment configuration contract](doc/deployment-configuration.md)
 define the initial versioned schema and synthetic examples. Pure decoded
-validation is available; file loading, effective configuration, and scoped
-credential resolution remain separate tasks.
+validation and explicit read-only file loading are available. [ADR-051](doc/adr/ADR-051-establish-bounded-deployment-configuration-loading.md) governs the
+file boundary and relative core path resolution. Effective configuration
+and concrete credential resolution remain separate tasks.
 
 ## Scoped credential boundary
 

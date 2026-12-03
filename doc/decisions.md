@@ -465,6 +465,14 @@ comparison. The runtime requires this snapshot and fails closed on
 selected installation drift before invocation. Content consistency
 does not establish authenticated origin or race-free execution.
 
+### ADR-051: Establish Bounded Deployment Configuration Loading
+
+[ADR-051](adr/ADR-051-establish-bounded-deployment-configuration-loading.md) establishes explicit read-only bounded UTF-8 JSON file loading, strict
+raw-document checks, and deterministic relative core paths anchored to the
+resolved file directory. The typed application port preserves the decoded
+schema and trusted integration collaborator. It grants no authorization
+and does not establish filesystem trust or effective configuration.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
