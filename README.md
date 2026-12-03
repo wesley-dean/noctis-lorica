@@ -1,111 +1,192 @@
-# template
+# Noctis Lorica
 
-## Description
+Noctis Lorica is an extensible framework for automated repository discovery,
+security observation, evidence preservation, and vulnerability reporting.
+It is intended to coordinate portfolio-wide security scans without requiring
+each repository to maintain its own scanner workflow or each operator to
+manually provision every reporting project.
 
-This is a template for a README.md file. It is a markdown file that is used to
-describe a project. It is used to provide information about the project to the
-users and contributors. It is a good practice to have a README.md file in your
-project repository.
+## Development status
 
-## Usage
+Noctis is in project foundation development.  Its architecture is accepted,
+but the application, installation procedure, supported runtime matrix, and
+external integration compatibility have not yet been demonstrated.  There is
+no usable application command or operational deployment to install today.
+The intended distribution is `noctis-lorica`, the intended Python namespace
+is `noctis_lorica`, and the intended console command is `noctis`; the
+packaging contract and clean-install verification are separate Feature 1 tasks.
 
-You can use this template to create a README.md file for your project. You can
+## Initial scope
 
-- Clone this repository
-- Copy the README.md file to your project repository
-- Edit the file to add information about your project
+The minimum viable product (MVP) is a locally operated, independently usable
+Python CLI with three separately executable processing phases:
 
-### Environment Variables
+1. **Discovery:** enumerate authorized GitHub.com and Gitea repositories across
+   configured accounts and namespaces; reconcile a persistent UUID-based
+   project registry and generate editable default project configuration.
+2. **Scanning:** analyze eligible exact source revisions using MegaLinter's
+   security flavor and centrally managed scanner configuration; preserve the
+   entire original `megalinter-reports` directory and publish separate
+   provenance and integrity manifests.
+3. **Consumption:** deliver validated individual analyzer SARIF reports to
+   stable DefectDojo Product, Engagement, and Test associations; retain
+   checkpoints and reconcile uncertain destination outcomes.
 
-There are three environment variables that need to be set for this project to
-work correctly:
+These phases exchange durable run-specific inputs and results.  Independent
+valid work should continue when localized failures occur; incomplete required
+work must still produce a failed operational result.  Jenkins is the initial
+external scheduler and orchestrator, responsible for runner selection, scoped
+credential binding, and notifications.  Noctis must also operate independently
+of Jenkins.
 
-- `PAT` - Your GitHub Personal Access Token
-- `GPG_PRIVATE_KEY` - Your GPG Private Key
-- `GPG_PRIVATE_KEY_PASSPHRASE` - Your GPG Private Key Passphrase
+The application will use operator-managed persistent filesystem storage,
+layered JSON configuration, externally managed credential references, and
+operator-installed, runtime-discovered executable plugins.  Ordinary testing
+must be deterministic and independent of live integrations.
 
-The `PAT` environment variable is used by MegaLinter to authenticate with the
-GitHub API. The `GPG_PRIVATE_KEY` and `GPG_PRIVATE_KEY_PASSPHRASE` environment
-variables are used to sign the commits that MegaLinter creates when
-`APPLY_FIXES` is set to `true`.
+Noctis coordinates security observations.  It does not itself analyze source,
+guarantee security, replace DefectDojo's human triage, or automatically remediate
+findings.  Findings alone are not operational failures.  SonarQube, GitLab,
+additional reference integrations, compression, alternate storage transports,
+custom Noctis containers, dashboards, and a web UI are deferred.  Configurable
+endpoints do not establish compatibility with untested forge implementations.
+See [ADR-034](doc/adr/ADR-034-define-initial-integration-scope-and-extension-policy.md)
+for the authoritative MVP boundary.
 
-If the MegaLinter action is disabled, none of these environment variables are
-required.
+## Intended source organization
 
-### Conventional Commits
+[ADR-002](doc/adr/ADR-002-adopt-python-as-the-primary-implementation-language.md)
+selects Python for the core.
+[ADR-003](doc/adr/ADR-003-adopt-clean-architecture-and-a-plugin-based-microkernel.md)
+establishes clean architecture with a small plugin-based microkernel.
+The intended responsibilities are:
 
-This project uses Conventional Commits. Conventional Commits is a specification
-for adding human and machine readable meaning to commit messages. It is a
-lightweight convention on top of commit messages. The specification can be
-found at [conventionalcommits.org](https://www.conventionalcommits.org/).
+- Domain and application: invariants, use cases, and application-owned ports.
+- Infrastructure: concrete persistence, credential resolution, and process
+  execution.
+- Composition root and CLI: wire implementations, parse arguments, and expose
+  application operations without embedding product-specific integration logic.
+- Plugins: independently executable forge, scanner, and consumer
+  implementations using versioned, language-independent contracts.
+- Tests: offline fixtures, fakes, and synthetic plugins; controlled live
+  compatibility checks remain separately authorized.
 
-Specifically, this project uses the
-[bitshifted/git-auto-semver](https://github.com/bitshifted/git-auto-semver)
-action to automatically increment the version number based on the commit
-messages:
+These are architectural responsibilities rather than an established directory
+tree or public API.  The precise source layout, build backend, supported
+Python versions, and dependency policy are subject to the packaging decision
+and review.  Do not create empty modules solely to mirror this description.
 
+## Documentation and governing authority
 
-- `build`, `chore`, `ci`, `docs`, `fix`, `perf`, `refactor`, `revert`,
-  `style`, `test`: bump micro (patch) number
-- `feat`: bump minor version number
-- `BREAKING CHANGE`: bump major version number
+- [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
+- [Architecture decision inventory](doc/adr/README.md) and
+  [decision summaries](doc/decisions.md).  Accepted ADRs govern implementation.
+- [ADR template](doc/adr/templates/template.md); `.adr-dir` identifies the
+  ADR directory.
+- [Historical architecture handoff](doc/noctis-securitas-architecture-handoff.md).
+  This preserves the earlier Noctis Securitas planning history; accepted ADRs
+  supersede historical proposals where they differ.
+- [Adopted coding standards](doc/standards/) and
+  [recorded release provenance](.codingstandardrc).
 
-## Documentation
-
-### Architecture Decision Records (ADRs)
-
-This project is configured to use [Nat Pryce's](https://github.com/npryce)
-[adr-tools](https://github.com/npryce/adr-tools) project.  There is a template
-at `doc/adrs/templates/template.md` which can be edited at-will.  The ADR
-template is built to support both human and machine (AI/LLM)-produced and
-maintained ADRs.  The configuration file, `.adr-dir` resides at the root of
-the project and may be updated if ADRs are to be stored in an alternate
-directory.
-
-For more information about ADRs, check out
-[Michael Nygard](https://cognitect.com/authors/MichaelNygard.html)'s
-[article](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions)
-on the topic.
-
-## Engineering governance
-
-This repository adopts released coding standards from
+The repository adopts released standards from
 [wesley-dean/coding_standards](https://github.com/wesley-dean/coding_standards).
-The managed snapshot is in [doc/standards/](doc/standards/);
-[.codingstandardrc](.codingstandardrc) records its concrete release and archive digest.
-Applicable standards are project requirements. Accepted repository-specific ADRs
-and explicit local policy may refine or supersede them. Do not edit the imported
-snapshot locally. Language-specific standards apply only to maintained content
-in that language; examples are illustrative unless explicitly made normative.
+The current recorded release is `coding_standards@v3.2.2`.  The recorded
+archive SHA-256 matches the digest published for the
+[v3.2.2 release asset](https://github.com/wesley-dean/coding_standards/releases/tag/v3.2.2).
+This comparison establishes consistency of the recorded and published digest,
+rather than an independent recomputation from downloaded archive bytes.
+Do not edit the imported snapshot locally.  Applicable standards govern unless
+refined by accepted local decisions; language-specific requirements apply to
+maintained content in that language.
 
-The repository explicitly enables three-phase development. Features are
-milestones; stories and technical tasks use the applicable issue templates.
-The human project owner retains approval authority. The `approved` label
-authorizes only the current scope and phase. Unapproved stories remain proposed;
-do not create tasks until the parent story is approved, or implement an
-unapproved task. Project initialization explicitly authorized by the owner is
-separate from application development. Use one PR per technical task; never
-assign PRs to development milestones. Assign stories and their eventual tasks
-to the feature milestone under local policy.
+## Development workflow
 
-Read [ADR-000](doc/adr/ADR-000-capability-scope-and-epistemic-honesty.md)
-and the [decision inventory](doc/adr/README.md) before changing governed work.
+The repository explicitly enables
+[three-phase development governance](doc/standards/general/three-phase-development-governance.md)
+under [ADR-001](doc/adr/ADR-001-adopt-shared-coding-standards.md).
+Features are milestones.  The human Product Owner approves stories for
+technical planning; the human Technical Architect approves technical tasks
+for implementation.  Each issue's own `approved` label is authoritative.
+An approved story does not approve its tasks.
 
-## License
+- Select approved, actionable technical tasks according to priority, age,
+  dependencies, and the
+  [development workflow standard](doc/standards/general/development-workflow-governance.md).
+- Record `in-progress` when starting work.  Use one reviewable PR per task,
+  based on the merged integration branch; propose further decomposition when
+  necessary.
+- Assign stories and tasks to their feature milestone; exclude PRs.
+- Use non-closing issue references until the applicable Definition of Done
+  is satisfied.  Story acceptance requires independently verified acceptance
+  criteria.
+- Open PRs as drafts, mark them Ready after author-side verification and the
+  final planned commit, and enable squash auto-merge only when required gates
+  remain enforced.  Human review remains mandatory.
 
-This project is licensed under the Creative Commons License 1.0 Universal
-License - see the [LICENSE](LICENSE) file for details.
+Use [Conventional Commits](doc/standards/general/conventional-commit-release-governance.md)
+for PR titles and the final squash commit.  The inherited
+[versioning workflow](.github/workflows/semver.yml) uses
+`bitshifted/git-auto-semver` and publishes GitHub releases.  Patch-level changes
+include documentation, fixes, and maintenance; backward-compatible features
+request a minor increment, and breaking changes require explicit
+classification.  A GitHub release alone does not establish that a Python
+distribution has been built, installed, or validated.
 
-## Contributing
+## Current CI and release readiness
 
-Contributions are welcome. Please read the [CONTRIBUTING.md](CONTRIBUTING.md)
-file for details.
+The following describes workflow definitions in the repository at the initial
+foundation baseline.  It does not establish that a workflow is enabled in
+GitHub, that a check has run, or that its results passed.
 
-### Code of Conduct
+| Workflow | Current configured purpose |
+| --- | --- |
+| [MegaLinter](.github/workflows/megalinter.yml) | Security-flavor analysis on PRs and manual dispatch; automatic fixes disabled |
+| [CodeQL](.github/workflows/codeql.yml) | GitHub Actions analysis; Python analysis is not configured yet |
+| [Scorecard](.github/workflows/scorecard.yml) | Supply-chain analysis on main pushes, schedule, and manual dispatch |
+| [Versioning](.github/workflows/semver.yml) | Semantic version calculation and GitHub release creation |
+| [Stale issues and PRs](.github/workflows/stale_issues.yml) | Scheduled stale handling; automatic issue staling and closure disabled |
 
-Please read the [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) file for details on
-the code of conduct.  Long story short, be nice to each other and treat each
-other with respect, compassion, and empathy, especially when you disagree.
+The [MegaLinter configuration](.mega-linter.yml) currently disables
+DevSkim, Dustilock, OSV-Scanner, Grype, Semgrep, Checkov, Proselint, JSCPD,
+Bash executable checks, and Lychee.  It excludes report directories, Git
+metadata, site output, and tests; ignores Git-ignored files; limits validation
+to changed files; and sets `DISABLE_ERRORS: true`.  SARIF reporting is
+configured.  These development accommodations are not full security coverage
+or a blocking quality gate.  Under
+[ADR-036](doc/adr/ADR-036-establish-external-tool-and-dependency-version-management.md),
+revisit them before operational release, validate actual scanner and tool
+versions, and establish appropriate release checks.
+
+As inspected on December 3, 2026, the active main rulesets required signed
+commits, a pull request, at least one approving review, code-owner approval,
+and approval of the most recent reviewable push; stale reviews are dismissed.
+Deletion and non-fast-forward updates are restricted.  The required status
+check list in the inspected ruleset is empty.  Repository merge settings
+permit squash merges and auto-merge and disable merge commits and rebase
+merges.  Verify live settings before each handoff; this document is a baseline
+record rather than a substitute for branch protection.
+
+The canonical offline test command, unit-test CI, and aggregate
+`test-gate` workflow remain planned Feature 1 work.  Implementing a workflow
+does not itself make its check mandatory in a ruleset.
+The [check-gate standard](doc/standards/general/github-actions-check-gate-standard.md)
+allows optional check presence and accepts observed success, skipped, or
+cancelled conclusions; it does not prove that tests executed.
+
+Follow [ADR-035](doc/adr/ADR-035-establish-deterministic-testing-through-synthetic-plugins.md)
+for offline verification and controlled live proofs of concept.  Release
+readiness requires evidence of installation, compatibility, security
+boundaries, observation integrity, recovery, and end-to-end behavior;
+architectural acceptance, passing mocks, and successful CI alone do not
+establish these properties.
+
+## License and contributions
+
+This project uses the Creative Commons CC0 1.0 Universal public domain
+dedication; see [LICENSE](LICENSE).  Contributions are welcome under the
+[contribution policy](CONTRIBUTING.md) and
+[code of conduct](CODE_OF_CONDUCT.md).
 
 ## Authors
 
