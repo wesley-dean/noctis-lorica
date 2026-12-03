@@ -174,6 +174,53 @@ def parse_manifest(document: bytes) -> PluginManifest:
     except (ValueError, RecursionError):
         # Decoder exceptions can retain the complete source document.
         raise ManifestValidationError("invalid manifest JSON") from None
+    return _validate_fields(value)
+
+
+def validate_manifest(manifest: PluginManifest) -> PluginManifest:
+    """Revalidate typed metadata before accepting a registry observation.
+
+    A dataclass constructor is not a validation boundary.  Require immutable
+    built-in field types, then reuse the decoded-field checks.  This cannot
+    establish the original raw-document size, encoding, duplicate-member
+    status, or filesystem provenance; discovery must already establish those.
+
+    :param manifest: In-memory metadata supplied by a discovery collaborator.
+    :returns: Fresh validated immutable metadata.
+    :raises ManifestValidationError: Invalid typed fields or metadata shape.
+    :raises ManifestCompatibilityError: Unsupported positive integer version.
+    """
+    if type(manifest) is not PluginManifest:
+        raise ManifestValidationError("invalid manifest record")
+    strings = (manifest.plugin_id, manifest.name, manifest.version,
+               manifest.kind, manifest.entrypoint)
+    arrays = (manifest.capabilities, manifest.required_executables)
+    if any(type(item) is not str for item in strings) or any(
+        type(items) is not tuple or len(items) > 128
+        or any(type(item) is not str for item in items) for items in arrays
+    ):
+        raise ManifestValidationError("invalid manifest record fields")
+    return _validate_fields({
+        "schema_version": manifest.schema_version,
+        "id": manifest.plugin_id,
+        "name": manifest.name,
+        "version": manifest.version,
+        "type": manifest.kind,
+        "contract_version": manifest.contract_version,
+        "entrypoint": manifest.entrypoint,
+        "capabilities": list(manifest.capabilities),
+        "requirements": {"executables": list(manifest.required_executables)},
+    })
+
+
+def _validate_fields(value: object) -> PluginManifest:
+    """Apply the shared version-one field policy to decoded metadata.
+
+    :param value: Decoded object or explicitly reconstructed typed fields.
+    :returns: Immutable metadata satisfying the version-one field contract.
+    :raises ManifestValidationError: Invalid fields or object shape.
+    :raises ManifestCompatibilityError: Unsupported positive integer version.
+    """
     if not isinstance(value, dict):
         raise ManifestValidationError("invalid manifest object")
     schema_version = _version(value.get("schema_version"), "schema_version")
