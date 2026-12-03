@@ -8,13 +8,15 @@ manually provision every reporting project.
 
 ## Development status
 
-Noctis is in project foundation development.  Its architecture is accepted,
-but the application, installation procedure, supported runtime matrix, and
-external integration compatibility have not yet been demonstrated.  There is
-no usable application command or operational deployment to install today.
-The intended distribution is `noctis-lorica`, the intended Python namespace
-is `noctis_lorica`, and the intended console command is `noctis`; the
-packaging contract and clean-install verification are separate Feature 1 tasks.
+Noctis is in project foundation development.  The initial Python distribution
+is defined by [pyproject.toml](pyproject.toml) under
+[ADR-037](doc/adr/ADR-037-establish-python-packaging-and-runtime-contract.md).
+The distribution is `noctis-lorica`, the import namespace is
+`noctis_lorica`, and the console entry point is `noctis`.  The entry point
+currently reports unavailable functionality with a nonzero exit status.
+Operational commands, the canonical offline test suite, clean-install
+verification across the supported runtime matrix, and deployment validation
+remain separate development tasks.  There is no operational release.
 
 ## Initial scope
 
