@@ -39,6 +39,25 @@ options, and unimplemented commands such as `noctis scan` are rejected by
 the parser with a diagnostic on standard error and exit status 2.  There are
 no operational command stubs that report success.
 
+### Exit status and diagnostics
+
+[ADR-038](doc/adr/ADR-038-establish-cli-exit-status-and-diagnostic-boundary.md) establishes the initial contract:
+
+| Status | Meaning |
+| --- | --- |
+| 0 | Requested information or required operation completed |
+| 1 | Execution failed, incomplete work, or unavailable functionality |
+| 2 | Invalid command-line arguments |
+| 3 | Missing or invalid required configuration |
+
+Errors use standard error and fixed operator-facing diagnostics rather than
+raw argument values, exception messages, or tracebacks from ordinary handled
+failures. Missing installed metadata prompts reinstallation; unexpected
+failures prompt contacting the maintainer. Configuration and application
+failure categories are established, but actual operational use cases remain
+unimplemented. Status zero does not establish security posture; incomplete
+required work is a failure regardless of finding severity.
+
 ## Initial scope
 
 The minimum viable product (MVP) is a locally operated, independently usable

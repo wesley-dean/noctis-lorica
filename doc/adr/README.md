@@ -349,6 +349,17 @@ publishing artifacts.  The core initially has no third-party runtime
 dependencies, and package-name availability and actual support require
 verification.
 
+### ADR-038: Establish CLI Exit Status and Diagnostic Boundary
+
+[ADR-038](ADR-038-establish-cli-exit-status-and-diagnostic-boundary.md) defines the initial exit vocabulary and a
+diagnostic boundary for the CLI. Application-owned failure categories are
+translated into process statuses without coupling application policy to
+console presentation. Fixed stderr messages suppress untrusted argument
+values and exception details; future contextual diagnostics require a
+reviewed safe-data contract. Successful execution does not establish
+security posture, and actual configuration and execution paths remain
+separately governed.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -391,3 +402,4 @@ verification.
 - [ADR-035: Establish Deterministic Testing Through Synthetic Plugins](ADR-035-establish-deterministic-testing-through-synthetic-plugins.md)
 - [ADR-036: Establish External Tool and Dependency Version Management](ADR-036-establish-external-tool-and-dependency-version-management.md)
 - [ADR-037: Establish Python Packaging and Runtime Contract](ADR-037-establish-python-packaging-and-runtime-contract.md)
+- [ADR-038: Establish CLI Exit Status and Diagnostic Boundary](ADR-038-establish-cli-exit-status-and-diagnostic-boundary.md)
