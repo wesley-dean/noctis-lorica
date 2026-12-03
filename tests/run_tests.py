@@ -22,6 +22,7 @@ def main() -> int:
         passes; one on empty discovery or unsuccessful test execution.
     """
     root = Path(__file__).resolve().parent.parent
+    sys.path.insert(0, str(root / "tests"))
     sys.path.insert(0, str(root / "src"))
     suite = unittest.defaultTestLoader.discover(
         str(root / "tests" / "unit"), pattern="test_*.py"
