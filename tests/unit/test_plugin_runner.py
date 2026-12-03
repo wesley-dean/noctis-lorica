@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from noctis_lorica.credentials import CredentialGrant, OperationContext
+from noctis_lorica.plugin_identity import capture_run_identity
 from noctis_lorica.plugin_discovery import discover_plugins
 from noctis_lorica.plugin_protocol import ProtocolValidationError
 from noctis_lorica.plugin_registry import InstanceBinding, InMemoryPluginRegistry, PluginSelectionError
@@ -92,7 +93,8 @@ class RunnerTests(unittest.TestCase):
             arguments.update(credential_id="example-reference", grant=CredentialGrant(context, "example-reference"),
                              provider=Provider())
         return invoke_plugin(registry, replace(context, **(context_changes or {})),
-                             request, **arguments)
+                             request, run_identity=capture_run_identity(registry, deployment_id=context.deployment_id,
+                                                                        run_id="fixture-run"), **arguments)
 
     def test_success_and_environment(self) -> None:
         """Receive exact JSON and only the selected credential in real processes."""

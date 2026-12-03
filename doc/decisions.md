@@ -456,6 +456,15 @@ distinguishes successful, partial and failed outcomes and keeps sensitive
 response evidence outside the diagnostic. It neither authorizes retries
 nor decides whether unrelated work may safely continue.
 
+### ADR-050: Establish Run-Scoped Plugin Content Identity
+
+[ADR-050](adr/ADR-050-establish-run-scoped-plugin-content-identity.md) establishes the explicit
+run-scoped instance identity snapshot, exact manifest and entrypoint
+content digests, canonical protected provenance record and resume
+comparison. The runtime requires this snapshot and fails closed on
+selected installation drift before invocation. Content consistency
+does not establish authenticated origin or race-free execution.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

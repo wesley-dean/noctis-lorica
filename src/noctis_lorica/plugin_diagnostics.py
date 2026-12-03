@@ -17,6 +17,7 @@ from noctis_lorica.errors import ApplicationError
 from noctis_lorica.plugin_discovery import (
     PluginDiscoveryError, PluginUnavailableError, UnsafeInstallationError,
 )
+from noctis_lorica.plugin_identity import PluginIdentityError
 from noctis_lorica.plugin_manifest import ManifestCompatibilityError, ManifestValidationError
 from noctis_lorica.plugin_protocol import ProtocolCompatibilityError, ProtocolValidationError
 from noctis_lorica.plugin_registry import (
@@ -83,6 +84,7 @@ _FAILURES = (
     (InvalidPluginResponseError, "invalid_response", "invalid plugin response; check contract conformance"),
     (ProtocolCompatibilityError, "incompatible_protocol", "unsupported plugin protocol version; check contract"),
     (ProtocolValidationError, "invalid_protocol", "invalid plugin protocol document; check contract"),
+    (PluginIdentityError, "plugin_identity_changed", "plugin identity unavailable or changed; verify the recorded run installation"),
     (InvocationTimeout, "timeout", "plugin timed out; check execution budget and plugin behavior"),
     (InvocationOutputLimit, "output_limit", "plugin output limit exceeded; check output volume"),
     (InvocationExitError, "invalid_exit", "unexpected plugin exit or outcome mismatch; check exit contract"),

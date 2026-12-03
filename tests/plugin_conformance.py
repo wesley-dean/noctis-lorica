@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from noctis_lorica.credentials import CredentialGrant, OperationContext
+from noctis_lorica.plugin_identity import capture_run_identity
 from noctis_lorica.plugin_discovery import discover_plugins
 from noctis_lorica.plugin_protocol import MAX_RESPONSE_BYTES, MAX_STDERR_BYTES
 from noctis_lorica.plugin_registry import InstanceBinding, InMemoryPluginRegistry
@@ -87,7 +88,9 @@ class PluginFixture:
             "provider": _FixtureProvider(context),
         }
         return invoke_plugin(
-            registry, context, request, working_directory=self.control,
+            registry, context, request, run_identity=capture_run_identity(
+                registry, deployment_id=context.deployment_id, run_id="fixture-run"),
+            working_directory=self.control,
             nonsecret={"PATH": "/usr/bin:/bin", "HOME": str(self.control / "home"),
                        "TMPDIR": str(self.control / "tmp"), "LC_ALL": "C"},
             timeout_seconds=timeout_seconds, stdout_limit=stdout_limit,

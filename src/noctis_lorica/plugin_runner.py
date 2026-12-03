@@ -2,7 +2,7 @@
 
 The caller owns current authorization, trusted executable discovery, nonsecret
 settings and workspace allocation.  This adapter checks request/context and
-registry compatibility, not remote authorization or run-scoped file identity.
+registry compatibility and recorded file identity, not remote authorization.
 """
 
 import json
@@ -25,6 +25,7 @@ from noctis_lorica.plugin_protocol import (
     ProtocolCompatibilityError, ProtocolValidationError,
 )
 from noctis_lorica.plugin_registry import PluginRegistry
+from noctis_lorica.plugin_identity import PluginIdentityError, RunPluginIdentity
 
 
 class InvocationError(ApplicationError):
@@ -186,7 +187,7 @@ def _check_context(request: dict, context: OperationContext) -> None:
 
 def invoke_plugin(
     registry: PluginRegistry, context: OperationContext, request: dict, *,
-    working_directory: Path, nonsecret: Mapping[str, str], timeout_seconds: int,
+    run_identity: RunPluginIdentity, working_directory: Path, nonsecret: Mapping[str, str], timeout_seconds: int,
     stdout_limit: int = MAX_RESPONSE_BYTES, stderr_limit: int = MAX_STDERR_BYTES,
     credential_id: str | None = None, grant: CredentialGrant | None = None,
     provider: CredentialProvider | None = None,
@@ -204,6 +205,7 @@ def invoke_plugin(
     :param registry: Deployment's trusted validated registry snapshot.
     :param context: Current independently authorized attempt context.
     :param request: Nonsecret JSON request object.
+    :param run_identity: Previously resolved or verified resumed run identity.
     :param working_directory: Explicit trusted absolute control-plane directory.
     :param nonsecret: Explicit permitted nonsecret environment values.
     :param timeout_seconds: Positive process wall-clock budget within protocol ceiling.
@@ -243,8 +245,13 @@ def invoke_plugin(
     if (not isinstance(executable, Path) or executable.anchor != "/"
             or ".." in executable.parts or "\x00" in str(executable)):
         raise InvocationError("invalid selected executable path")
+    if type(run_identity) is not RunPluginIdentity:
+        raise PluginIdentityError("missing resolved run plugin identity")
+    run_identity.verify(selected, deployment_id=context.deployment_id)
     environment = build_child_environment(context, nonsecret=nonsecret,
                                           credential_id=credential_id, grant=grant, provider=provider)
+    if context.kind != "scanner":
+        run_identity.verify(selected, deployment_id=context.deployment_id)
     deadline = time.monotonic() + timeout_seconds
     try:
         process = subprocess.Popen([str(executable)], stdin=subprocess.PIPE,
