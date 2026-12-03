@@ -18,4 +18,324 @@ controls story decomposition and task execution; proposed stories cannot
 trigger implementation automatically. Feature milestones include stories and
 their eventual tasks, but not pull requests, under explicit local policy.
 
+### ADR-002: Adopt Python as the Primary Implementation Language
+
+[ADR-002](adr/ADR-002-adopt-python-as-the-primary-implementation-language.md)
+selects Python for the core because the application requires structured domain
+models, durable state, API integration and deterministic testing. Bash and other
+executable tooling remain valid integration choices, including reuse of the
+existing SARIF uploader when verified. The runtime version and dependency set
+remain implementation decisions.
+
+### ADR-003: Adopt Clean Architecture and a Plugin-Based Microkernel
+
+[ADR-003](adr/ADR-003-adopt-clean-architecture-and-a-plugin-based-microkernel.md)
+establishes application-owned ports, domain invariants, a composition root and
+an external plugin runtime. Product-specific adapters sit outside the core so
+previously unknown compatible plugins can be introduced without core edits. This
+is a small clean/hexagonal microkernel, not a requirement for a speculative
+distributed framework.
+
+### ADR-004: Establish Independently Executable Processing Phases
+
+[ADR-004](adr/ADR-004-establish-independently-executable-processing-phases.md)
+defines discovery, scanning and consumption as independently executable phases
+with durable run-specific inputs and outputs. The complete invocation
+coordinates actual dependencies, and DD is the only MVP consumer. A downstream
+failure need not repeat scanning or depend on another process's workspace.
+
+### ADR-005: Separate Application Execution from External Orchestration
+
+[ADR-005](adr/ADR-005-separate-application-execution-from-external-orchestration.md)
+keeps Noctis an independently usable CLI and assigns scheduling, runner
+selection, appropriate secret binding and notifications to an external
+orchestrator. A single nightly Jenkins entry coordinates independently callable
+phase jobs instead of estimated offsets or child-to-child triggering. Required
+incomplete work produces FAILURE after safe independent results are collected.
+
+### ADR-006: Distribute the Application as an Installable Python Package
+
+[ADR-006](adr/ADR-006-distribute-the-application-as-an-installable-python-package.md)
+requires an isolated, versioned Python package and console command rather than a
+mandatory custom application container. Upstream tool images remain configurable
+and reference plugins use the same public contract as external ones.
+Distribution identifiers, Python support and publication channels require
+validation.
+
+### ADR-007: Discover Operator-Installed Plugins at Runtime
+
+[ADR-007](adr/ADR-007-discover-operator-installed-plugins-at-runtime.md) limits
+plugin discovery to operator-configured protected locations and inert manifests.
+Installed implementations and configured instances are distinct; unconfigured
+plugins are not executed and invalid or duplicate registrations are explicit
+errors. The application does not automatically download, install or update
+plugins.
+
+### ADR-008: Establish Versioned, Language-Independent Plugin Contracts
+
+[ADR-008](adr/ADR-008-establish-versioned-language-independent-plugin-contracts.md)
+establishes versioned JSON request/response contracts for forge, scanner and
+consumer capabilities. Integration implementations can be written in different
+languages and must pass conformance tests rather than rely on undocumented
+behavior. Persisted requests contain references and metadata, not credential
+values.
+
+### ADR-009: Execute Plugins as Independent Processes
+
+[ADR-009](adr/ADR-009-execute-plugins-as-independent-processes.md) uses
+independent executable processes with validated input/output, diagnostic and
+exit semantics, timeouts and output bounds. Minimal scoped environments keep
+unrelated secrets out of plugin operations. A subprocess is not an OS sandbox,
+and installed plugins remain trusted dependencies.
+
+### ADR-010: Normalize Multi-Forge, Multi-Account Repository Discovery
+
+[ADR-010](adr/ADR-010-normalize-multi-forge-multi-account-repository-discovery.md)
+normalizes authorized GitHub.com and Gitea discovery across configurable forge
+installations, accounts and namespaces. Native repository IDs are opaque and
+installation-scoped, so overlapping account visibility consolidates without
+conflating unrelated installations. Partial enumeration remains a failure with
+valid independent results retained, never evidence of deletion.
+
+### ADR-011: Establish Scanner, Artifact, and Consumer Capability Contracts
+
+[ADR-011](adr/ADR-011-establish-scanner-artifact-and-consumer-capability-contracts.md)
+defines scanner and consumer capability boundaries so observation, evidence
+preservation and delivery remain independent. MegaLinter interpretation belongs
+to its plugin and DD selection is limited to validated original analyzer SARIF.
+Future source-dependent capabilities can be expressed without implementing
+speculative integrations or historical source retention.
+
+### ADR-012: Adopt Application-Owned UUIDs and External Identity Bindings
+
+[ADR-012](adr/ADR-012-adopt-application-owned-uuids-and-external-identity-bindings.md)
+establishes immutable application-owned UUIDs and instance-scoped external
+bindings. Authorized renames with unchanged native identity retain project
+associations; recreated names or unrelated installations do not establish
+continuity. Explicit reconciliation preserves historical bindings rather than
+inferring identity from names.
+
+### ADR-013: Establish Persistent Project Registry and Lifecycle Management
+
+[ADR-013](adr/ADR-013-establish-persistent-project-registry-and-lifecycle-management.md)
+makes the persistent registry authoritative for identity, internal lifecycle and
+associations. Active, archived and deleted states are independent of observed
+availability and scan coverage, and current authorization constrains processing.
+Discovery cannot reactivate inactive records or implicitly delete remote
+objects.
+
+### ADR-014: Allocate Project Names and Resolve Naming Collisions Deterministically
+
+[ADR-014](adr/ADR-014-allocate-project-names-and-resolve-naming-collisions-deterministically.md)
+assigns names once, resolves automatic collisions with deterministic numeric
+suffixes and respects historical reservations and remote occupancy. Explicit
+preferred mappings are supported but conflicts require reconciliation rather
+than silent suffixing or adoption. Names are reporting labels, not identity
+keys.
+
+### ADR-015: Automatically Register Authorized Repositories and Generate Default Configuration
+
+[ADR-015](adr/ADR-015-automatically-register-authorized-repositories-and-generate-default-configuration.md)
+automatically registers newly discovered authorized native identities and
+generates a minimal editable configuration with inherited defaults. Recovery
+must preserve the allocated UUID and operator edits across interrupted
+initialization. Inactive records stay inactive and remote provisioning remains
+independently reconciled.
+
+### ADR-016: Preserve Historical Identities, Bindings, and Tombstones
+
+[ADR-016](adr/ADR-016-preserve-historical-identities-bindings-and-tombstones.md)
+retains historical UUIDs, native bindings, allocated names and logical
+tombstones independently of report expiry. Explicit migration preserves former
+associations and provenance; ordinary discovery never reclaims them. Exceptional
+reclamation or destructive remote operations require separate authority and
+governance.
+
+### ADR-017: Use Layered Declarative JSON Configuration
+
+[ADR-017](adr/ADR-017-use-layered-declarative-json-configuration.md) uses
+declarative JSON, with runtime overrides above environment, JSON and built-in
+defaults, while retaining MegaLinter's native centrally managed YAML. Operator
+settings and application-owned state remain separate and resolved run
+configuration is retained without secrets. Current authorization and lifecycle
+override stale run permissions.
+
+### ADR-018: Delegate Persistent Storage Provisioning to the Operator
+
+[ADR-018](adr/ADR-018-delegate-persistent-storage-provisioning-to-the-operator.md)
+defines an operator-managed filesystem contract with durable shared visibility,
+atomic publication, effective coordination and detectable storage failure.
+NAS/NFS is a deployment option rather than an application dependency; wrong or
+absent storage must not fall back silently. Transport provisioning and backups
+remain operator responsibilities.
+
+### ADR-019: Preserve Complete Scanner Output Directories Verbatim
+
+[ADR-019](adr/ADR-019-preserve-complete-scanner-output-directories-verbatim.md)
+preserves the entire original `megalinter-reports` tree by copying it verbatim,
+including aggregate SARIF, logs, SBOMs and auxiliary output. Trusted staging and
+validation reject unsafe objects and prevent partial publication without moving
+or transforming original files. DD selection is separate and compression remains
+deferred.
+
+### ADR-020: Establish Immutable Scan Generations, Manifests, and Provenance
+
+[ADR-020](adr/ADR-020-establish-immutable-scan-generations-manifests-and-provenance.md)
+establishes immutable scan generations and separate manifests recording exact
+source, configuration, tool and analyzer identities, coverage and file
+checksums. Published evidence is not overwritten during recovery and a mutable
+latest pointer cannot identify resume inputs. Available vulnerability
+intelligence provenance and integrity limitations must be explicit.
+
+### ADR-021: Establish Retention, Backup, and Recovery Responsibilities
+
+[ADR-021](adr/ADR-021-establish-retention-backup-and-recovery-responsibilities.md)
+separates configurable report retention from durable registry history and
+protects unfinished or indeterminate evidence from silent expiration. Operators
+own backup and recovery; a missing or corrupt registry fails closed rather than
+being silently recreated. Restoration must retain UUIDs, bindings and
+reservations, and storage optimization remains deferred.
+
+### ADR-022: Support Checkpointed Execution and Independent Phase Recovery
+
+[ADR-022](adr/ADR-022-support-checkpointed-execution-and-independent-phase-recovery.md)
+establishes durable run, project and analyzer/operation checkpoints so
+incomplete consumption can resume without repeating confirmed scan or delivery
+work. Recovery uses specific immutable generations and original resolved inputs
+subject to current authorization. Interrupted remote operations require
+reconciliation and original attempts remain auditable.
+
+### ADR-023: Establish Idempotent Consumption and Remote State Reconciliation
+
+[ADR-023](adr/ADR-023-establish-idempotent-consumption-and-remote-state-reconciliation.md)
+distinguishes confirmed remote completion, definite failure and indeterminate
+outcomes when remote mutation and local checkpointing cannot be atomic.
+Reconcile ambiguity against native destination state before retrying and require
+operator intervention if it remains unresolved. Freshness protection prevents
+stale imports and no exactly-once promise is made.
+
+### ADR-024: Distinguish Resume, Replay, and Rescan Operations
+
+[ADR-024](adr/ADR-024-distinguish-resume-replay-and-rescan-operations.md)
+distinguishes resume and retry from deliberate replay and a new rescan
+generation. Original run settings and immutable evidence are preserved, with
+current authorization and lifecycle rechecked and current secrets resolved by
+reference. Historical delivery must not silently supersede newer observations.
+
+### ADR-025: Establish Bounded Concurrency and Coordinated Registry Mutations
+
+[ADR-025](adr/ADR-025-establish-bounded-concurrency-and-coordinated-registry-mutations.md)
+uses bounded workers and a cross-runner single-writer registry policy, with
+coordinated destination streams, publication, checkpoints and retention.
+Independent manual and scheduled operations must honor the same safety contract.
+Jenkins concurrency alone and atomic single-file writes are insufficient; verify
+actual shared-storage coordination.
+
+### ADR-026: Continue Independent Work While Reporting Incomplete Runs as Failures
+
+[ADR-026](adr/ADR-026-continue-independent-work-while-reporting-incomplete-runs-as-failures.md)
+requires independent valid work to continue through localized failures while
+incomplete required processing produces nonzero status and Jenkins FAILURE.
+Shared integrity or authorization failures stop unsafe work, and legitimate
+exclusions remain distinct from failure. The operator receives actionable
+failure context while valid findings remain available.
+
+### ADR-027: Establish Persistent DefectDojo Product, Engagement, and Test Associations
+
+[ADR-027](adr/ADR-027-establish-persistent-defectdojo-product-engagement-and-test-associations.md)
+establishes stable instance-scoped native DD Product, Engagement and
+analyzer-specific Test bindings, with automatic authorized provisioning and
+explicit adoption. Only validated individual original SARIF is ingested into
+stable Tests; the aggregate is preserved but not consumed. Human triage,
+conservative closure policy, actual API/parser validation and reconciliation
+govern reimports and any uploader reuse.
+
+### ADR-028: Abstract Credential Resolution and Enforce Least Privilege
+
+[ADR-028](adr/ADR-028-abstract-credential-resolution-and-enforce-least-privilege.md)
+abstracts externally managed credential references through a port that supports
+Jenkins and independent CLI execution. Forge access is read-only, DD access is
+scoped, and scanners receive no forge/DD credentials. Minimal process
+environments, redaction and current authorization protect credentials during
+normal operations and recovery.
+
+### ADR-029: Isolate Untrusted Source Analysis from Trusted Orchestration
+
+[ADR-029](adr/ADR-029-isolate-untrusted-source-analysis-from-trusted-orchestration.md)
+separates trusted orchestration and publication from untrusted source, local
+configuration and reports. Constrained scanners receive no privileged Docker
+socket, unrelated credentials or permanent registry/artifact access; central
+scanner configuration and controlled egress govern execution. Unsafe report
+objects and paths are rejected and actual isolation must be demonstrated.
+
+### ADR-030: Establish Plugin Trust and Software Supply-Chain Boundaries
+
+[ADR-030](adr/ADR-030-establish-plugin-trust-and-software-supply-chain-boundaries.md)
+treats installed executable plugins as trusted supply-chain dependencies rather
+than sandboxed data. Operator-protected search roots, inert manifest validation,
+pinned identities and scoped execution constrain integration risk. Runtime
+discovery never grants untrusted source or remote plugin downloads control-plane
+authority.
+
+### ADR-031: Preserve Deployment and Organizational Data Isolation
+
+[ADR-031](adr/ADR-031-preserve-deployment-and-organizational-data-isolation.md)
+establishes deployment and organizational isolation with explicit authorized
+namespace and destination scopes. Separate credentials, storage, settings and
+execution contexts must protect confidential full reports, with enforceable
+isolation where required. Repository visibility is not permission to scan,
+retain or export evidence.
+
+### ADR-032: Distinguish Complete, Partial, and Failed Security Observations
+
+[ADR-032](adr/ADR-032-distinguish-complete-partial-and-failed-security-observations.md)
+distinguishes complete, empty, inapplicable, partial, missing and failed
+analyzer observations using actual scanner semantics. Neither file existence nor
+source equality establishes current coverage, and unchanged commits remain
+eligible for nightly observation. Incomplete evidence cannot imply remediation
+or justify closure of previous findings.
+
+### ADR-033: Separate Operational Execution Status from Security Posture
+
+[ADR-033](adr/ADR-033-separate-operational-execution-status-from-security-posture.md)
+separates operational execution outcome, observation coverage, vulnerability
+severity and analyst disposition. Severe findings alone do not fail execution
+and successful execution does not establish security. DD owns human triage; scan
+evidence alone cannot establish actual incident reductions.
+
+### ADR-034: Define Initial Integration Scope and Extension Policy
+
+[ADR-034](adr/ADR-034-define-initial-integration-scope-and-extension-policy.md)
+limits MVP integrations to GitHub.com, Gitea, MegaLinter and DefectDojo while
+retaining the generic extension contract. SonarQube, GitLab, additional
+consumers, storage optimization and other documented capabilities remain
+deferred and unsupported unless justified and validated. The post-MVP backlog is
+not a roadmap commitment.
+
+### ADR-035: Establish Deterministic Testing Through Synthetic Plugins
+
+[ADR-035](adr/ADR-035-establish-deterministic-testing-through-synthetic-plugins.md)
+requires deterministic offline tests and conformance fixtures, including
+previously unknown synthetic executables and recovery/security failure cases.
+Controlled authorized live proofs of concept A through F address actual API,
+scanner, persistence, isolation and end-to-end behavior. Mock success is not a
+compatibility or production-readiness claim.
+
+### ADR-036: Establish External Tool and Dependency Version Management
+
+[ADR-036](adr/ADR-036-establish-external-tool-and-dependency-version-management.md)
+requires versioned releases, reviewed pinned tools and dependencies, actual
+resolved image/plugin/configuration provenance and compatibility tests. Renovate
+remains the routine dependency policy; reuse of the existing uploader requires
+its own verified contract and independently governed changes if needed.
+Temporary development-only scanner reductions and actual release validation must
+be revisited before operational readiness.
+
+The historical handoff used provisional decision numbers 001–035. ADR-000 and
+ADR-001 were already present; its decision N maps to repository ADR N+1. Each
+new ADR links to the handoff and the formal related decisions. The handoff
+remains historical evidence, not an independent authority that supersedes
+accepted ADRs. Implementation and integration validation remain separate from
+architectural acceptance.
+
 See the [complete ADR inventory](adr/README.md).
