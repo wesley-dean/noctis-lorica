@@ -1,0 +1,129 @@
+# Deployment configuration, version 1
+
+[ADR-046](adr/ADR-046-establish-version-one-deployment-configuration-schema.md) governs the deployment-level contract.
+Use the [JSON schema](deployment-v1.schema.json) and the
+[minimal](deployment-v1.minimal.json) and
+[multi-instance](deployment-v1.multi.json) examples. The examples are
+disabled synthetic deployments, not working integration configurations.
+No credential values are present.
+
+## Required deployment fields
+
+| Field | Meaning |
+| --- | --- |
+| schema_version | Integer 1 |
+| deployment_id | Stable operator-assigned deployment identifier |
+| enabled | Deployment-wide Boolean enable flag |
+| storage | Persistent and temporary storage settings |
+| plugins | Explicit search and exclusion paths |
+| execution | Deployment timeout and worker settings |
+| policy | Eligibility flags and approved consumer references |
+| instances | Array of configured instance records, possibly empty |
+
+Unknown core fields are invalid. Identifiers are 1–128 characters matching
+the ADR-039 lower-case ASCII identifier grammar.
+
+## Storage, discovery and execution
+
+Storage requires root, workspace_root and retention_days. Paths are absolute
+non-root POSIX paths, maximum 4,096 characters, without empty, dot, parent
+or backslash components. Persistent and workspace roots must not overlap
+lexically. Retention days are integers from 1 to 36,500. Retention execution
+and actual mount/identity validation are separate.
+
+Plugins requires search_paths (nonempty array) and excluded_roots (array,
+possibly empty). Paths are unique within each array. Search roots cannot
+overlap one another, excluded roots, persistent storage or workspaces.
+Actual discovery must also exclude persistent and workspace roots and all
+known untrusted source/artifact roots. No implicit plugin paths are used.
+
+Execution requires timeout_seconds (integer 1–86,400) and workers (integer
+1–256). Instance overrides use the same bounds. Limits are schema ceilings,
+not safe resource recommendations. Actual storage, mount, link and execution
+constraints must be independently verified.
+
+Policy requires include_archived, include_forks, include_private (Boolean),
+and allowed_consumers (array of unique configured consumer IDs). An empty
+allowlist permits no consumer. Enabled settings and inclusion flags never
+independently grant authorization.
+
+## Configured instances and account scopes
+
+All instances require:
+
+| Field | Meaning |
+| --- | --- |
+| id | Deployment-local unique configured instance ID |
+| plugin | Installed implementation ID |
+| kind | forge, scanner, or consumer |
+| enabled | Boolean instance enable flag |
+| required_capabilities | Array of unique capability IDs |
+| configuration | Integration-specific nonsecret JSON object |
+
+Optional instance timeout_seconds and workers override the corresponding
+deployment values; absent means inherit. Unknown core fields are rejected.
+
+Forge instances additionally require forge_instance_id and accounts.
+Installation IDs must be unique within the deployment. Accounts is a
+nonempty array of objects with exactly id, credential_id, namespaces,
+include, and exclude. Account IDs are unique within their installation.
+Namespaces is a nonempty array of literal exact namespace paths, not
+patterns; components are nonempty, at most 255 characters and neither
+dot nor parent. Wildcard and backslash characters are disallowed in
+namespaces. Include/exclude are arrays of unique repository patterns
+applied to canonical namespace/repository paths; empty include permits
+none, exclusions win, and the explicit namespace boundary always
+applies. Pattern evaluation and selection remain later work.
+
+Consumer instances require credential_id; scanner instances do not accept
+credential references. Credential IDs use the identifier grammar, and
+must identify externally managed credentials, not their values. Actual
+reference existence and operation authorization are separately verified.
+
+## Integration configuration and safe resolution
+
+The configuration object contains validated nonsecret settings specific
+to the installed implementation. For a MegaLinter-like scanner this
+includes a configurable central native YAML path, image and tag/digest.
+The example uses fictional implementations. No actual adapter schema,
+image validation, credential resolution, or endpoint validation is supplied.
+Conventional secret fields are forbidden recursively inside configuration.
+All nonempty settings require an independently trusted implementation
+schema collaborator. It must enforce allowed nonsecret fields and endpoint
+policy; never accept credential-bearing URLs or raw credential values.
+A generic shape check cannot detect secrets hidden in otherwise plausible
+strings.
+
+ADR-017 governs precedence: explicit runtime/CLI overrides, environment,
+JSON, built-in defaults. Arrays replace; explicit empty is not absent,
+false is preserved, and null is invalid for core settings. Instance
+numeric overrides inherit only when absent. Current deployment and
+instance disable and authorization restrictions cannot be overridden
+permissively. Loading, effective resolution and project override
+semantics are separate tasks; this module does not perform them.
+
+## Offline validation
+
+```python
+from noctis_lorica.deployment_schema import validate_deployment
+
+validate_deployment(decoded_settings, validate_plugin_settings=trusted_validator)
+```
+
+The caller supplies finite acyclic decoded JSON data. The trusted
+collaborator accepts implementation ID, kind and a copy of the integration
+settings, and raises on invalid or nonsecret-schema-incompatible data.
+Do not use arbitrary code from source repositories as a validator.
+Without a collaborator, only empty integration objects pass; those objects
+are not evidence that the integration has no required settings. The
+collaborator is called for empty settings when provided. No plugin execution
+or credential retrieval is performed.
+
+The published schema covers decoded shapes. The pure validator additionally
+checks exact integer types, control characters and edge whitespace in
+core metadata, identity uniqueness, cross-record references, path overlap,
+namespace syntax and conventional secret field names. Raw document size,
+encoding, duplicate keys and file loading remain #109. Actual filesystem
+trust, credential authorization and valid plugin composition remain separate.
+
+Run `python -I -B tests/run_tests.py` for the offline fixture tests.

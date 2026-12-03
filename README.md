@@ -220,6 +220,14 @@ scanner coverage, artifact references, SARIF consumer bindings and outcomes.
 Pure validators and synthetic examples are available; actual integration,
 trusted preservation and subprocess execution remain separate tasks.
 
+## Deployment configuration schema
+
+[ADR-046](doc/adr/ADR-046-establish-version-one-deployment-configuration-schema.md) and the
+[deployment configuration contract](doc/deployment-configuration.md)
+define the initial versioned schema and synthetic examples. Pure decoded
+validation is available; file loading, effective configuration, and scoped
+credential resolution remain separate tasks.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
