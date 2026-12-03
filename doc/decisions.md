@@ -382,6 +382,15 @@ Explicit selection requires a matching kind and declared capabilities,
 without fallback or execution authority. Configuration and runtime trust
 remain separate responsibilities.
 
+### ADR-042: Establish Read-Only Plugin Inventory CLI
+
+[ADR-042](adr/ADR-042-establish-read-only-plugin-inventory-cli.md) exposes read-only plugin inventory
+through explicit operator-authorized installation roots and exclusions.
+Human output and a versioned JSON document reflect validated registry metadata
+without exposing paths or executing plugins. Empty successful inventories are
+distinct from failures, which retain the existing safe diagnostic and exit
+status contract. Deployment configuration remains separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

@@ -389,6 +389,15 @@ Explicit selection requires a matching kind and declared capabilities,
 without fallback or execution authority. Configuration and runtime trust
 remain separate responsibilities.
 
+### ADR-042: Establish Read-Only Plugin Inventory CLI
+
+[ADR-042](ADR-042-establish-read-only-plugin-inventory-cli.md) exposes read-only plugin inventory
+through explicit operator-authorized installation roots and exclusions.
+Human output and a versioned JSON document reflect validated registry metadata
+without exposing paths or executing plugins. Empty successful inventories are
+distinct from failures, which retain the existing safe diagnostic and exit
+status contract. Deployment configuration remains separate.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -435,3 +444,4 @@ remain separate responsibilities.
 - [ADR-039: Establish the Version 1 Plugin Manifest Contract](ADR-039-establish-version-one-plugin-manifest-contract.md)
 - [ADR-040: Establish Trusted Plugin Filesystem Discovery](ADR-040-establish-trusted-plugin-filesystem-discovery.md)
 - [ADR-041: Establish Plugin Registry and Instance Selection](ADR-041-establish-plugin-registry-and-instance-selection.md)
+- [ADR-042: Establish Read-Only Plugin Inventory CLI](ADR-042-establish-read-only-plugin-inventory-cli.md)

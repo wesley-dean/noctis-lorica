@@ -20,6 +20,10 @@ class RegistryValidationError(ApplicationError):
     """Indicate invalid or ambiguous registration or instance binding data."""
 
 
+class DuplicatePluginIDError(RegistryValidationError):
+    """Indicate ambiguous installed implementation identity."""
+
+
 class PluginSelectionError(ApplicationError):
     """Indicate that an explicit instance cannot satisfy a selection request."""
 
@@ -201,7 +205,7 @@ class InMemoryPluginRegistry:
             registration = _registration(observation)
             plugin_id = registration.manifest.plugin_id
             if plugin_id in installed:
-                raise RegistryValidationError("duplicate plugin ID")
+                raise DuplicatePluginIDError("duplicate plugin ID")
             installed[plugin_id] = registration
         instances: dict[str, RegisteredInstance] = {}
         for binding in bindings:

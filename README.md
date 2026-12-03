@@ -166,7 +166,7 @@ Do not create empty modules solely to mirror this description.
 [ADR-039](doc/adr/ADR-039-establish-version-one-plugin-manifest-contract.md) and the
 [version-one manifest contract](doc/plugin-manifest.md) define the initial
 inert metadata schema, example, and standard-library validator. Manifest
-validation is available in the source package; plugin invocation and CLI inventory commands are not implemented.
+validation is available in the source package; plugin invocation is not implemented.
 A valid manifest does not establish trusted installation or executable
 compatibility.
 
@@ -176,7 +176,7 @@ compatibility.
 [discovery contract](doc/plugin-discovery.md) define the initial Linux
 filesystem adapter for explicitly authorized roots. The adapter validates
 inert manifests and executable paths without invoking installed software.
-Configuration resolution and CLI inventory remain separate tasks.
+Configuration resolution remains a separate task.
 
 ## Plugin registry
 
@@ -185,7 +185,16 @@ Configuration resolution and CLI inventory remain separate tasks.
 registrations, explicit configured-instance bindings, and a read-only
 selection port. Registry inventory includes unconfigured implementations;
 selection requires declared compatibility and grants no execution authority.
-Configuration resolution, CLI inventory, and invocation remain separate.
+Configuration resolution and invocation remain separate.
+
+## CLI plugin inventory
+
+[ADR-042](doc/adr/ADR-042-establish-read-only-plugin-inventory-cli.md) and the
+[inventory command documentation](doc/plugin-inventory.md) describe the
+read-only `noctis plugins list` command, which inspects explicit trusted
+roots in text or versioned JSON format without executing plugins. Supply
+at least one `--plugin-root` and all known `--exclude-root` paths.
+Operational processing phases and deployment configuration remain separate.
 
 ## Documentation and governing authority
 
