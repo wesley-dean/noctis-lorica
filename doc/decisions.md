@@ -363,6 +363,15 @@ A published schema documents decoded fields; supplemental raw-document
 checks reject ambiguity. Actual containment, trust, availability, and
 capability conformance remain separate runtime responsibilities.
 
+### ADR-040: Establish Trusted Plugin Filesystem Discovery
+
+[ADR-040](adr/ADR-040-establish-trusted-plugin-filesystem-discovery.md) defines explicit trusted
+search roots, nonrecursive installation layout, deterministic ordering,
+exclusions, no-follow traversal, protected file modes, and bounded manifest
+reads. Discovery returns immutable observations without invoking plugins.
+Operator ownership and deployment trust remain preconditions; the registry
+owns duplicate-ID rejection and runtime identity remains separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

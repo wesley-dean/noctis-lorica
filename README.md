@@ -166,10 +166,18 @@ Do not create empty modules solely to mirror this description.
 [ADR-039](doc/adr/ADR-039-establish-version-one-plugin-manifest-contract.md) and the
 [version-one manifest contract](doc/plugin-manifest.md) define the initial
 inert metadata schema, example, and standard-library validator. Manifest
-validation is available in the source package; plugin discovery, selection,
-invocation, and inventory commands are not implemented by this change.
+validation is available in the source package; plugin selection, invocation, and inventory commands are not implemented.
 A valid manifest does not establish trusted installation or executable
 compatibility.
+
+## Trusted plugin discovery
+
+[ADR-040](doc/adr/ADR-040-establish-trusted-plugin-filesystem-discovery.md) and the
+[discovery contract](doc/plugin-discovery.md) define the initial Linux
+filesystem adapter for explicitly authorized roots. The adapter validates
+inert manifests and executable paths without invoking installed software.
+Configuration resolution, registry selection, and CLI inventory remain
+separate tasks.
 
 ## Documentation and governing authority
 
