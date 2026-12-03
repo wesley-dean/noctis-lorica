@@ -28,6 +28,22 @@ class PluginSelectionError(ApplicationError):
     """Indicate that an explicit instance cannot satisfy a selection request."""
 
 
+class MissingPluginError(RegistryValidationError):
+    """Indicate a configured implementation is not installed."""
+
+
+class IncompatibleBindingError(RegistryValidationError):
+    """Indicate a binding has incompatible declared requirements."""
+
+
+class MissingInstanceError(PluginSelectionError):
+    """Indicate the requested instance has not been configured."""
+
+
+class IncompatibleSelectionError(PluginSelectionError):
+    """Indicate a selected instance lacks the requested compatibility."""
+
+
 class InstallationObservation(Protocol):
     """Describe the read-only input supplied by a trusted discovery adapter.
 
@@ -218,9 +234,9 @@ class InMemoryPluginRegistry:
                 raise RegistryValidationError("duplicate instance ID")
             registration = installed.get(binding.plugin_id)
             if registration is None:
-                raise RegistryValidationError("unknown instance implementation")
+                raise MissingPluginError("unknown instance implementation")
             if not _matches(registration, binding.kind, binding.required_capabilities):
-                raise RegistryValidationError("incompatible instance requirements")
+                raise IncompatibleBindingError("incompatible instance requirements")
             instances[binding.instance_id] = RegisteredInstance(binding, registration)
         object.__setattr__(self, "_inventory", tuple(installed[key] for key in sorted(installed)))
         object.__setattr__(self, "_instances", tuple(instances[key] for key in sorted(instances)))
@@ -250,5 +266,5 @@ class InMemoryPluginRegistry:
             if instance.binding.instance_id == instance_id:
                 if _matches(instance.registration, kind, required_capabilities):
                     return instance
-                raise PluginSelectionError("incompatible selection requirements")
-        raise PluginSelectionError("unknown configured instance")
+                raise IncompatibleSelectionError("incompatible selection requirements")
+        raise MissingInstanceError("unknown configured instance")

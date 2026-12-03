@@ -454,6 +454,15 @@ deadline, group cleanup and response/exit consistency checks invalidate
 untrustworthy attempts without returning raw diagnostics. Authorization,
 run-scoped executable identity and stronger isolation remain separate.
 
+### ADR-049: Establish Normalized Plugin Diagnostics and Attempt Outcomes
+
+[ADR-049](ADR-049-establish-normalized-plugin-diagnostics-and-attempt-outcomes.md) refines typed plugin
+failure categories and centralizes fixed, actionable diagnostics with
+optional independently approved nonsecret context. The attempt helper
+distinguishes successful, partial and failed outcomes and keeps sensitive
+response evidence outside the diagnostic. It neither authorizes retries
+nor decides whether unrelated work may safely continue.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -507,3 +516,4 @@ run-scoped executable identity and stronger isolation remain separate.
 - [ADR-046: Establish Version-One Deployment Configuration Schema](ADR-046-establish-version-one-deployment-configuration-schema.md)
 - [ADR-047: Establish Scoped Credential Provider and Child Environment](ADR-047-establish-scoped-credential-provider-and-child-environment.md)
 - [ADR-048: Establish Bounded Plugin Subprocess Invocation](ADR-048-establish-bounded-plugin-subprocess-invocation.md)
+- [ADR-049: Establish Normalized Plugin Diagnostics and Attempt Outcomes](ADR-049-establish-normalized-plugin-diagnostics-and-attempt-outcomes.md)

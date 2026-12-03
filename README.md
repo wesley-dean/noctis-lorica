@@ -250,6 +250,13 @@ plugin developers can exercise trusted synthetic executable installations
 through the actual discovery, registry and bounded process adapter, without
 real credentials or live integrations.
 
+## Plugin failure diagnostics
+
+[ADR-049](doc/adr/ADR-049-establish-normalized-plugin-diagnostics-and-attempt-outcomes.md) and the
+[diagnostic guide](doc/plugin-diagnostics.md) establish normalized failure
+categories, safe optional context and explicit attempt outcomes without
+automatic fallback or retry.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
