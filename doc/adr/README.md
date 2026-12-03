@@ -338,6 +338,17 @@ remains historical evidence, not an independent authority that supersedes
 accepted ADRs. Implementation and integration validation remain separate from
 architectural acceptance.
 
+### ADR-037: Establish Python Packaging and Runtime Contract
+
+[ADR-037](ADR-037-establish-python-packaging-and-runtime-contract.md) sets CPython 3.11 as the minimum and defines the
+initial runtime validation matrix, declarative Setuptools packaging, and a
+src layout.  Distribution identity is `noctis-lorica`, with import package
+`noctis_lorica` and console command `noctis`.  Static package metadata owns
+the installed version; repository release tags must be reconciled before
+publishing artifacts.  The core initially has no third-party runtime
+dependencies, and package-name availability and actual support require
+verification.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -379,3 +390,4 @@ architectural acceptance.
 - [ADR-034: Define Initial Integration Scope and Extension Policy](ADR-034-define-initial-integration-scope-and-extension-policy.md)
 - [ADR-035: Establish Deterministic Testing Through Synthetic Plugins](ADR-035-establish-deterministic-testing-through-synthetic-plugins.md)
 - [ADR-036: Establish External Tool and Dependency Version Management](ADR-036-establish-external-tool-and-dependency-version-management.md)
+- [ADR-037: Establish Python Packaging and Runtime Contract](ADR-037-establish-python-packaging-and-runtime-contract.md)

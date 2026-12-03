@@ -331,6 +331,17 @@ its own verified contract and independently governed changes if needed.
 Temporary development-only scanner reductions and actual release validation must
 be revisited before operational readiness.
 
+### ADR-037: Establish Python Packaging and Runtime Contract
+
+[ADR-037](adr/ADR-037-establish-python-packaging-and-runtime-contract.md) sets CPython 3.11 as the minimum and defines the
+initial runtime validation matrix, declarative Setuptools packaging, and a
+src layout.  Distribution identity is `noctis-lorica`, with import package
+`noctis_lorica` and console command `noctis`.  Static package metadata owns
+the installed version; repository release tags must be reconciled before
+publishing artifacts.  The core initially has no third-party runtime
+dependencies, and package-name availability and actual support require
+verification.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
