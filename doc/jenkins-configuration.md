@@ -128,3 +128,65 @@ explicit run and credential conventions before merge. The schema does not
 validate Jenkins cron/timezone semantics, job existence, runner placement,
 storage identity, authorization or actual credential handling. Those are
 subsequent implementation and authorized empirical verification tasks.
+
+## Scoped Jenkins binding helper
+
+[ADR-103](adr/ADR-103-establish-scoped-jenkins-credential-binding.md) defines the reviewed
+[Groovy helper](../jenkins/scoped-credentials.groovy). Load it only from
+trusted orchestration tooling, not an analyzed repository or an
+untrusted build workspace. This is a reusable script, not an installed
+shared library or a phase job. It requires the Jenkins Pipeline and
+Credentials Binding steps when invoked in Jenkins.
+
+The trusted caller validates the complete configuration under ADR-102
+and independently authorizes the full ADR-047 operation context before
+calling. It supplies two exact routing projections, derived separately
+from the actual attempt and independent authority. Each map contains
+exactly phase, deployment_id, instance_id, kind, operation, request_id,
+credential_id, forge_instance_id and account_id. Forge identities are
+required for forge operations and null for consumers. Never obtain
+the authorized projection by copying an untrusted request or use it
+instead of an exact application grant. These are internal in-memory
+records, not parameters accepted from arbitrary builds.
+
+The helper validates the phase-operation pairing, exact matching scope,
+enabled deployment and all credential metadata before calling the
+single secret-text binding. It denies duplicate Jenkins IDs in addition
+to duplicate references and environment names. The trusted body receives
+a one-entry reference-to-environment-name map for explicit composition
+with ADR-057; no secret value is passed as an argument. The binding
+scope must cover only the trusted authorized attempt, not an entire
+nightly run or scanner process. The caller must ensure no unrelated
+secret binding or ambient runner credential is present.
+
+For example, the following is a composition pattern, not a complete job:
+
+~~~groovy
+def scoped = load('jenkins/scoped-credentials.groovy')
+scoped.call(validatedConfig, requestedScope, independentlyAuthorizedScope) { names ->
+    trustedAttempt(names)
+}
+~~~
+
+Here trustedAttempt stands for future trusted operation composition,
+which must enforce the full grant and child environment contract. It is
+not an existing CLI command. If a body needs a shell, use fixed trusted
+script text (single-quoted Groovy strings), turn tracing off before
+handling secrets, and never interpolate a secret into Groovy strings,
+shell command arguments, or diagnostic output. Secret-text binding
+does not itself prove process isolation; never allow untrusted code
+or another tenant to run in its scope.
+
+An offline [mock harness](../tests/jenkins/test_scoped_credentials.groovy)
+can be run from a checkout with a provisioned Groovy runtime:
+
+~~~sh
+groovy tests/jenkins/test_scoped_credentials.groovy
+~~~
+
+It is separate from the canonical Python test suite and substitutes
+in-memory Pipeline steps and synthetic secret values. It checks selection,
+scope mismatch, absent/ambiguous metadata, failed binding, body failure,
+and absence of unrelated mock environment entries. The mock is not an
+actual Jenkins runtime and does not test real shell quoting, credential
+masking, CPS execution or runner isolation. POC E remains mandatory.
