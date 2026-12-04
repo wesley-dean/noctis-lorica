@@ -326,6 +326,12 @@ reconciliation requests.  No name allocation or mutation is performed.
 and first-free numeric suffix selection.  Explicit requests are never
 silently suffixed; coordinated assignment remains separate.
 
+[ADR-064](doc/adr/ADR-064-establish-read-only-project-inspection-commands.md) adds read-only
+projects list and projects show commands with explicit expected storage
+and registry identities.  Inspect current and historical associations
+without running a write probe or contacting integrations.  See
+[registry inspection](doc/project-registry.md#registry-inspection-commands).
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

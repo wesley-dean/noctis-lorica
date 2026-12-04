@@ -202,3 +202,50 @@ select_explicit_name helper preserves exact requests and rejects
 conflicts instead of suffixing them.  Destination-specific validation
 and coordination remain required; these helpers do not allocate or
 persist a name.
+
+## Registry inspection commands
+
+[ADR-064](adr/ADR-064-establish-read-only-project-inspection-commands.md) defines read-only list and show operations.
+Supply the expected identities from independent trusted configuration;
+do not obtain them from the candidate storage markers.
+
+~~~bash
+noctis projects list --storage-root /srv/noctis \
+  --deployment-id deployment --storage-id "$STORAGE_ID" \
+  --registry-id "$REGISTRY_ID" --state active --format json
+
+noctis projects show example --storage-root /srv/noctis \
+  --deployment-id deployment --storage-id "$STORAGE_ID" \
+  --registry-id "$REGISTRY_ID"
+~~~
+
+The example path and deployment are illustrative, not defaults.
+Both commands require all four explicit storage/identity options.
+List defaults to all lifecycle states and UUID ordering; use --state
+active, archived or deleted to filter.  Show matches an exact project
+UUID or a current allocated name using ASCII-case-insensitive name
+comparison.  Ambiguous or missing projects fail.  Historical names are
+displayed as reservations, not lookup aliases.
+
+Text is the default; JSON uses schema_version 1 and a projects array
+(list) or a project object (show).  Both formats include the UUID,
+allocated name, lifecycle, source metadata and current and historical
+bindings and names.  The version-one registry stores upstream archival,
+but not an availability observation; observed_availability is unknown.
+No live source check is performed.
+
+The reader validates the entire observed registry before selection.
+It does not initialize or repair storage, perform write preflight,
+resolve credentials, or load deployment or project configuration.
+Arrange stable trusted access and applicable coordination externally.
+Inspect only in a trusted administrative context: the output contains
+sensitive metadata, despite structural credential-disclosure checking.
+Missing expected storage or corrupt registry state never becomes an
+empty successful result.
+
+Status zero means inspection completed; status one covers missing or
+ambiguous projects, invalid registry state and application errors.
+Status two covers invalid arguments; status three covers invalid or
+unavailable expected storage configuration.  Errors do not reflect
+raw selectors or record data.  Path lookup and effective project
+configuration inspection remain separate work.
