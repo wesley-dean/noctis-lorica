@@ -569,6 +569,14 @@ bootstrap drift is advisory and explicit conflicts fail without suffixing.
 Historical reservations remain protected, while allocation, destination
 occupancy and authorized reconciliation remain separate.
 
+### ADR-063: Establish Deterministic Project Name Candidates
+
+[ADR-063](ADR-063-establish-deterministic-project-name-candidates.md) establishes a bounded ASCII basename slug and first-free numeric suffix
+policy.  It compares occupied names conservatively without rewriting
+reservations, and explicit requests retain their spelling or fail.
+Destination validation, stable coordinated allocation and persistent
+assignment remain separate.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -636,3 +644,4 @@ occupancy and authorized reconciliation remain separate.
 - [ADR-060: Establish Version-One Project Registry Domain Records](ADR-060-establish-version-one-project-registry-domain-records.md)
 - [ADR-061: Establish Read-Only JSON Project Registry](ADR-061-establish-read-only-json-project-registry.md)
 - [ADR-062: Establish Explicit Preferred-Name Resolution](ADR-062-establish-explicit-preferred-name-resolution.md)
+- [ADR-063: Establish Deterministic Project Name Candidates](ADR-063-establish-deterministic-project-name-candidates.md)

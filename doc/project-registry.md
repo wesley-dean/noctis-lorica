@@ -173,3 +173,32 @@ Protected backups, recovery evidence, and stable coordinated access are
 required.  Local checks do not establish distributed snapshot isolation,
 NFS compatibility or crash durability.  A registry read is not an
 authorization or current-configuration eligibility check.
+
+## Deterministic name candidates
+
+[ADR-063](adr/ADR-063-establish-deterministic-project-name-candidates.md) establishes pure automatic and explicit candidate
+selection.  Automatic names use the repository basename: lowercase ASCII
+letters and digits, with other character runs replaced by a hyphen.
+Trim separators; use project if no ASCII alphanumerics remain.  Maximum
+automatic length is 128 characters, including suffixes.
+
+For example, Example becomes example.  If example and example-1 are
+occupied, the first available candidate is example-2.  Existing names
+are never regenerated.  Compare occupied names with ASCII-case-insensitive
+equality, preserving punctuation and other characters exactly.
+
+~~~python
+from noctis_lorica.name_allocation import select_automatic_name
+
+candidate = select_automatic_name(
+    "Example", occupied=("example", "example-1")
+)
+# candidate == "example-2"
+~~~
+
+The occupied collection must include current and historical reservations,
+applicable pending claims and destination occupancy.  The separate
+select_explicit_name helper preserves exact requests and rejects
+conflicts instead of suffixing them.  Destination-specific validation
+and coordination remain required; these helpers do not allocate or
+persist a name.

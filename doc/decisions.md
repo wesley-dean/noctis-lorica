@@ -562,6 +562,14 @@ bootstrap drift is advisory and explicit conflicts fail without suffixing.
 Historical reservations remain protected, while allocation, destination
 occupancy and authorized reconciliation remain separate.
 
+### ADR-063: Establish Deterministic Project Name Candidates
+
+[ADR-063](adr/ADR-063-establish-deterministic-project-name-candidates.md) establishes a bounded ASCII basename slug and first-free numeric suffix
+policy.  It compares occupied names conservatively without rewriting
+reservations, and explicit requests retain their spelling or fail.
+Destination validation, stable coordinated allocation and persistent
+assignment remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
