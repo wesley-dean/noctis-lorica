@@ -73,7 +73,8 @@ dot nor parent. Wildcard and backslash characters are disallowed in
 namespaces. Include/exclude are arrays of unique repository patterns
 applied to canonical namespace/repository paths; empty include permits
 none, exclusions win, and the explicit namespace boundary always
-applies. Pattern evaluation and selection remain later work.
+applies. Pattern evaluation is governed by ADR-072 below; cross-account
+selection remains later work.
 
 Consumer instances require credential_id; scanner instances do not accept
 credential references. Credential IDs use the identifier grammar, and
@@ -131,6 +132,28 @@ is selected automatically or resolved by this lookup.
 Endpoints remain integration-specific nonsecret configuration. Actual
 adapter schemas, remote authentication and authorization are separate.
 The synthetic multi-forge tests exercise the boundary without network I/O.
+
+## Repository source policy
+
+[ADR-072](adr/ADR-072-establish-explicit-repository-source-authorization-policy.md)
+defines the pure `evaluate_repository_scope` predicate. Match the exact
+configured deployment, instance, installation, account and namespace,
+and the native repository ID when present in the operation context.
+Evaluate include/exclude patterns against the complete canonical
+namespace/name string, case-sensitively. Star matches zero or more
+characters and question mark matches one character; both can match slash.
+Double star has no special meaning. A pattern of star permits any
+repository only within the exact declared namespace allowlist. No
+implicit basename matching, case folding, bracket ranges or escapes
+are supported. Invalid patterns fail configuration validation.
+Exclusions win; an empty include permits nothing. Archive, fork and
+private flags must all be permitted by the effective deployment policy.
+
+The result is a fixed reason code for the selected account and source.
+Unknown attributes and mismatched identity scopes are denied.
+Rebuild from current effective settings and obtain current observations
+before consequential operations. An allowed decision is not a credential
+grant or proof of lifecycle, retention, export or remote authorization.
 
 ## Offline validation
 

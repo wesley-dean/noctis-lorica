@@ -638,6 +638,15 @@ configured reference; disabled or inconsistent scopes fail. Integration
 endpoint schemas, authorization, credential resolution and live discovery
 remain independently governed.
 
+### ADR-072: Establish Explicit Repository Source Authorization Policy
+
+[ADR-072](adr/ADR-072-establish-explicit-repository-source-authorization-policy.md)
+defines exact account and namespace scope matching, case-sensitive whole-path
+star and question-mark globs, exclusion precedence and effective eligibility
+flags. Invalid or unsupported patterns and unknown observation flags fail
+closed. The pure decision is one source-policy condition; lifecycle,
+retention, destination authority and current remote evidence remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

@@ -11,6 +11,7 @@ from copy import deepcopy
 from typing import Literal, NotRequired, TypedDict
 
 from noctis_lorica.credentials import OperationContext
+from noctis_lorica.deployment_configuration import DiscoveryPolicy
 from noctis_lorica.deployment_schema import validate_deployment
 from noctis_lorica.errors import ConfigurationError
 
@@ -62,7 +63,7 @@ class ForgeConfiguration:
     it is neither a durable identity record nor an authorization token.
     """
 
-    __slots__ = ("_deployment_id", "_enabled", "_instances")
+    __slots__ = ("_deployment_id", "_enabled", "_instances", "_policy")
 
     def __init__(
         self, deployment: object, *,
@@ -84,9 +85,21 @@ class ForgeConfiguration:
         validate_deployment(snapshot, validate_plugin_settings=validate_plugin_settings)
         self._deployment_id = snapshot["deployment_id"]
         self._enabled = snapshot["enabled"]
+        self._policy: DiscoveryPolicy = snapshot["policy"]
         self._instances: dict[str, ForgeInstanceSettings] = {
             item["id"]: item for item in snapshot["instances"] if item["kind"] == "forge"
         }
+
+    @property
+    def discovery_policy(self) -> DiscoveryPolicy:
+        """Return an independent copy of the deployment eligibility declarations.
+
+        These are upper bounds from the same snapshot as the selected account.
+        They do not confer consumer authority or establish remote observations.
+
+        :returns: Caller-owned copy of the policy mapping.
+        """
+        return deepcopy(self._policy)
 
     @property
     def instances(self) -> tuple[ForgeInstanceSettings, ...]:
