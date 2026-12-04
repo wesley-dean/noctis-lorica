@@ -27,6 +27,11 @@
       "environment_name": "NOCTIS_SECRET_FORGE_PERSONAL"
     },
     {
+      "credential_id": "forge-work",
+      "jenkins_credential_id": "example-work-forge-credential",
+      "environment_name": "NOCTIS_SECRET_FORGE_WORK"
+    },
+    {
       "credential_id": "consumer-reference",
       "jenkins_credential_id": "example-consumer-credential",
       "environment_name": "NOCTIS_SECRET_CONSUMER"
