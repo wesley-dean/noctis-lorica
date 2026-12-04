@@ -480,6 +480,14 @@ resolved file directory. The typed application port preserves the decoded
 schema and trusted integration collaborator. It grants no authorization
 and does not establish filesystem trust or effective configuration.
 
+### ADR-052: Establish Project Settings and Bootstrap Mapping Contracts
+
+[ADR-052](ADR-052-establish-project-settings-and-bootstrap-mapping-contracts.md) establishes versioned UUID-keyed project overrides and forge-installation/native-ID
+bootstrap preferred-name mappings. Independent deployment and registry identity
+checks protect application-owned bindings, and empty overrides inherit central
+settings. Actual precedence, name allocation, reconciliation and registry
+mutation remain separate.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -536,3 +544,4 @@ and does not establish filesystem trust or effective configuration.
 - [ADR-049: Establish Normalized Plugin Diagnostics and Attempt Outcomes](ADR-049-establish-normalized-plugin-diagnostics-and-attempt-outcomes.md)
 - [ADR-050: Establish Run-Scoped Plugin Content Identity](ADR-050-establish-run-scoped-plugin-content-identity.md)
 - [ADR-051: Establish Bounded Deployment Configuration Loading](ADR-051-establish-bounded-deployment-configuration-loading.md)
+- [ADR-052: Establish Project Settings and Bootstrap Mapping Contracts](ADR-052-establish-project-settings-and-bootstrap-mapping-contracts.md)

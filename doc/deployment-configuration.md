@@ -99,9 +99,10 @@ JSON, built-in defaults. Arrays replace; explicit empty is not absent,
 false is preserved, and null is invalid for core settings. Instance
 numeric overrides inherit only when absent. Current deployment and
 instance disable and authorization restrictions cannot be overridden
-permissively. File loading is governed by ADR-051. Effective resolution and project
-override semantics remain separate tasks; the decoded validator does not
-perform them.
+permissively. File loading is governed by ADR-051. [ADR-052](adr/ADR-052-establish-project-settings-and-bootstrap-mapping-contracts.md) defines
+[project settings and bootstrap mappings](project-configuration.md).
+Effective resolution remains a separate task; the decoded deployment
+validator does not perform it.
 
 ## Offline validation
 
