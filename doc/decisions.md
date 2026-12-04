@@ -729,6 +729,15 @@ authority. Fixed aggregate denial counts omit rejected source metadata.
 Expected exclusions do not hide incomplete required work; durable inventory
 and subsequent operational authority remain separate.
 
+### ADR-082: Consolidate Admitted Discovery by Stable Source Identity
+
+[ADR-082](adr/ADR-082-consolidate-admitted-discovery-by-stable-source-identity.md)
+groups independently admitted rows by installation/native ID and preserves
+their exact access references. Conflicting normalized evidence withholds
+the affected identity rather than choosing arbitrary metadata. Independent
+consistent sources remain available; current authority and incomplete
+coverage remain explicit.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

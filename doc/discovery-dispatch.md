@@ -40,3 +40,15 @@ before consequential work. Coverage accounting and durable run outcomes
 belong to later tasks.
 Sequential execution is intentional. No CLI or live integration is
 introduced. Run offline tests with `python -I -B tests/run_tests.py`.
+
+## Consolidating admitted observations
+
+[ADR-082](adr/ADR-082-consolidate-admitted-discovery-by-stable-source-identity.md)
+defines `consolidate_discovery`, a pure operation over one trusted admitted
+dispatch and current validated forge settings. Group exact installation/native
+ID pairs, retain admitted access contexts, and require equality of every
+normalized field. Conflicting identities are withheld; other consistent
+sources remain available. Rejected rows contribute only aggregate reason
+counts. Ordering is lexical, not checkout credential preference. No grant,
+registry mutation, remote retry or durable publication occurs. Revalidate
+current independent authority before retention or subsequent operations.

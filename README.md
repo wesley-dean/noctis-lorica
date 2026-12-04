@@ -403,6 +403,10 @@ Discovery dispatch applies [repository restrictions and retention checks](doc/di
 before returning candidate inventory, recording aggregate exclusion reasons
 without rejected repository metadata.
 
+[Discovery consolidation](doc/discovery-dispatch.md#consolidating-admitted-observations)
+groups consistent admitted observations by stable source identity without
+selecting credentials or persisting inventory.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
