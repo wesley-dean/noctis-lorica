@@ -77,6 +77,6 @@ def parse_page_evidence(value: object, *, outcome: str, records: int) -> PageEvi
               or (state == "not_attempted") != (why == "pagination_limit")):
             raise ProtocolValidationError("invalid incomplete discovery page")
         parsed.append(PageObservation(number, state, rows, why))
-    if records > total:
+    if records > total or (outcome == "success" and records != total):
         raise ProtocolValidationError("inconsistent discovery row counts")
     return PageEvidence(auth, enumeration, reason, tuple(parsed))

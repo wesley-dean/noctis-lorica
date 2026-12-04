@@ -9,8 +9,8 @@ from noctis_lorica.adapters.gitea_client import GiteaClientError
 from noctis_lorica.adapters.github_forge import execute_request as github_execute
 from noctis_lorica.adapters.gitea_forge import execute_request as gitea_execute
 from noctis_lorica.forge_protocol import parse_forge_response
-from test_github_forge import request as github_request
-from test_gitea_forge import request as gitea_request
+from test_github_forge import request as github_request, repository as github_repository
+from test_gitea_forge import request as gitea_request, repository as gitea_repository
 
 
 class DiscoveryPageEvidenceTests(unittest.TestCase):
@@ -18,9 +18,9 @@ class DiscoveryPageEvidenceTests(unittest.TestCase):
 
     def test_complete_empty_and_failed_next_page(self) -> None:
         """Retain truthful page positions and distinguish complete empty coverage."""
-        for module, execute, request, error in (
-            ("github_forge", github_execute, github_request, GitHubClientError),
-            ("gitea_forge", gitea_execute, gitea_request, GiteaClientError),
+        for module, execute, request, error, repository in (
+            ("github_forge", github_execute, github_request, GitHubClientError, github_repository),
+            ("gitea_forge", gitea_execute, gitea_request, GiteaClientError, gitea_repository),
         ):
             with self.subTest(module=module):
                 document = json.loads(request())
@@ -36,16 +36,21 @@ class DiscoveryPageEvidenceTests(unittest.TestCase):
                     self.assertEqual(result["page_evidence"]["enumeration"], "complete")
                     self.assertEqual(result["page_evidence"]["pages"][0]["rows"], 0)
 
+                    item = repository(branch=None) if module == "github_forge" else repository(branch=None, empty=True)
+
                     def partial():
                         """Simulate a received page followed by a rate-limited request."""
-                        yield []
+                        yield [item]
                         raise error("rate_limited")
 
-                    client.pages.return_value = partial()
+                    client.get.return_value = item
+                    client.pages.side_effect = [partial(), iter([[]])] if module == "github_forge" else [partial()]
                     response, status = execute(raw, {"NOCTIS_CREDENTIAL": "fictional-long-credential"})
                     result = parse_forge_response(response, request=raw)["result"]
                     self.assertEqual(status, 1)
                     self.assertEqual(result["coverage"], "partial")
+                    self.assertEqual(len(result["repositories"]), 1)
+                    self.assertEqual(result["page_evidence"]["pages"][0]["rows"], 1)
                     self.assertEqual(result["page_evidence"]["reason"], "rate_limited")
                     self.assertEqual(result["page_evidence"]["pages"][-1],
                                      {"number": 2, "outcome": "failed", "rows": None,

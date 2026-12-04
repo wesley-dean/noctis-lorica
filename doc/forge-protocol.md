@@ -89,7 +89,9 @@ with exactly authentication, enumeration, reason and pages. Authentication is
 verified or failed; enumeration is complete, incomplete or not_started.
 Pages are sequential one-based records with number, outcome, rows and reason.
 Received pages have nonnegative row counts; failed/not_attempted terminal
-positions have null rows. Reasons are fixed by the validator. Only normal
+positions have null rows. Reasons are completed, authentication_failed, rate_limited, pagination_failed,
+pagination_limit, transport_failed or observation_failed. Success requires
+received counts to equal the normalized returned row count. Only normal
 exhaustion establishes complete enumeration. Pre-enumeration authentication
 or namespace failures may report empty partial evidence; null failures and
 legacy responses have unknown page detail. No raw vendor metadata is included.

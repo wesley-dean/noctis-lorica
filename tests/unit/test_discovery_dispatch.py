@@ -28,7 +28,8 @@ def _manifest(plugin_id: str) -> bytes:
     return json.dumps({
         "schema_version": 1, "id": plugin_id, "name": "Synthetic forge",
         "version": "1", "type": "forge", "contract_version": 1,
-        "entrypoint": "plugin", "capabilities": ["discover_repositories"],
+        "entrypoint": "plugin", "capabilities": ["discover_repositories"] + (
+            ["discovery_pages_v1"] if plugin_id == "first" else []),
         "requirements": {"executables": []},
     }).encode()
 
@@ -53,8 +54,18 @@ assert expected not in json.dumps(request)
 assert request["configuration"] == {}
 assert request["operation"] == "discover_repositories"
 assert request["instance_id"].startswith(PLUGIN_ID + "-")
+detailed = request["parameters"].get("coverage_detail") == "pages-v1"
+assert detailed == (PLUGIN_ID == "first")
 if scope["namespace"] == "broken":
-    sys.exit(2)
+    if not detailed:
+        sys.exit(2)
+    response = {key: request[key] for key in ("contract_version", "request_id", "instance_id", "operation")}
+    result = {"scope": scope, "coverage": "partial", "repositories": [],
+              "page_evidence": {"authentication": "failed", "enumeration": "not_started",
+                                "reason": "authentication_failed", "pages": []}}
+    print(json.dumps(dict(response, outcome="partial", result=result,
+                          errors=[{"code": "unauthorized", "retryable": False}])))
+    sys.exit(1)
 row = {
     "native_id": "42", "namespace": scope["namespace"], "name": "repo",
     "canonical_path": scope["namespace"] + "/repo",
@@ -65,8 +76,17 @@ row = {
 }
 partial = scope["namespace"] == "partial"
 response = {key: request[key] for key in ("contract_version", "request_id", "instance_id", "operation")}
-print(json.dumps(dict(response, outcome="partial" if partial else "success",
-    result={"scope": scope, "coverage": "partial" if partial else "complete", "repositories": [row]},
+rows = [] if scope["namespace"] == "empty" else [row]
+result = {"scope": scope, "coverage": "partial" if partial else "complete", "repositories": rows}
+if detailed:
+    pages = [{"number": 1, "outcome": "received", "rows": len(rows), "reason": "completed"}]
+    if partial:
+        pages.append({"number": 2, "outcome": "failed", "rows": None, "reason": "rate_limited"})
+    result["page_evidence"] = {
+        "authentication": "verified", "enumeration": "incomplete" if partial else "complete",
+        "reason": "rate_limited" if partial else "completed", "pages": pages,
+    }
+print(json.dumps(dict(response, outcome="partial" if partial else "success", result=result,
     errors=[{"code": "incomplete", "retryable": False}] if partial else [])))
 sys.exit(1 if partial else 0)
 """.replace("PLUGIN_ID", repr(plugin_id))).encode()
@@ -264,10 +284,18 @@ class DiscoveryDispatchTests(unittest.TestCase):
         self.assertFalse(summary.complete)
         self.assertEqual([scope.status for account in summary.accounts for scope in account.namespaces],
                          ["complete", "failed", "partial"] * 3 + ["excluded"] * 3)
-        first = replace(result.attempts[0], repositories=())
+        self.assertEqual(summary.accounts[0].namespaces[0].page_evidence.pages[0].rows, 1)
+        self.assertEqual(summary.accounts[0].namespaces[1].page_evidence.authentication, "failed")
+        self.assertEqual(summary.accounts[0].namespaces[1].error_codes, ("unauthorized",))
+        self.assertEqual(summary.accounts[1].namespaces[0].page_evidence.pages[1].reason, "rate_limited")
+        self.assertIsNone(summary.accounts[4].namespaces[0].page_evidence)
+        self.assertEqual(len(result.attempts[0].repositories), 1)
+        self.assertEqual(len(result.attempts[2].repositories), 1)
+        self.settings["instances"][0]["accounts"][0]["namespaces"] = ["empty", "broken"]
+        result = self.dispatch()
         summary = summarize_discovery_coverage(
-            ForgeConfiguration(self.settings), DiscoveryDispatch((first,)))
+            ForgeConfiguration(self.settings), DiscoveryDispatch((result.attempts[0],)))
         self.assertEqual(summary.accounts[0].namespaces[0].status, "complete_empty")
+        self.assertEqual(summary.accounts[0].namespaces[0].page_evidence.pages[0].rows, 0)
         self.assertEqual(summary.accounts[0].namespaces[1].status, "missing")
-        self.assertIsNone(summary.accounts[0].namespaces[0].page_evidence)
         self.assertFalse(summary.complete)
