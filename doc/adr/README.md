@@ -733,3 +733,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-090: Establish Version-One Scan Generation Manifest](ADR-090-establish-version-one-scan-generation-manifest.md)
 - [ADR-091: Establish Immutable Durable Run Headers](ADR-091-establish-immutable-durable-run-headers.md)
 - [ADR-092: Establish Durable Operation Checkpoint Transitions](ADR-092-establish-durable-operation-checkpoint-transitions.md)
+- [ADR-093: Establish Durable Remote Operation Intent](ADR-093-establish-durable-remote-operation-intent.md)
