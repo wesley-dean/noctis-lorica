@@ -50,7 +50,7 @@ copy the marker to the underlying local mountpoint or another volume.
     runs/
         <run-id>/
             inventory.json
-            configuration.json
+            header.json
             discovery/
             scan/
             consumption/<consumer-instance>/
@@ -185,3 +185,11 @@ on that storage. Local preflight alone is not sufficient.
 [version-one manifest](scan-manifest.md) stored outside the original report
 tree. The pure validator checks identity and declared inventory consistency;
 actual file verification, collision handling and publication remain separate.
+
+## Durable run headers
+
+[ADR-091](adr/ADR-091-establish-immutable-durable-run-headers.md) reserves runs/<run-uuid>/ under the
+run-allocation lock and publishes one immutable [header](run-header.md).
+The header embeds the original configuration and plugin snapshots rather
+than writing a separate configuration.json. Missing or incomplete headers
+fail closed; never reuse reserved run IDs or infer latest state.

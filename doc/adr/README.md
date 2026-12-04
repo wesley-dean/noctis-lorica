@@ -731,3 +731,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-088: Establish Phase-Local Registry and Connectivity Preflight](ADR-088-establish-phase-local-registry-and-connectivity-preflight.md)
 - [ADR-089: Establish Preflight CLI and Independent Operator Authority](ADR-089-establish-preflight-cli-and-independent-operator-authority.md)
 - [ADR-090: Establish Version-One Scan Generation Manifest](ADR-090-establish-version-one-scan-generation-manifest.md)
+- [ADR-091: Establish Immutable Durable Run Headers](ADR-091-establish-immutable-durable-run-headers.md)

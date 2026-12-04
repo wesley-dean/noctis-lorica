@@ -650,3 +650,10 @@ dedication; see [LICENSE](LICENSE).  Contributions are welcome under the
 [scan manifest contract](doc/scan-manifest.md), including exact provenance,
 coverage, explicit unknown intelligence and the declared complete original
 report tree. Actual inventory verification and publication remain separate.
+
+## Durable run headers
+
+[ADR-091](doc/adr/ADR-091-establish-immutable-durable-run-headers.md) defines the
+[immutable run header](doc/run-header.md) and coordinated local reservation
+of original resolved inputs. Checkpoint recovery and shared-storage
+qualification remain separate.
