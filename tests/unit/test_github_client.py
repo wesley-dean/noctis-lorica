@@ -36,7 +36,7 @@ class GitHubClientTests(unittest.TestCase):
     def setUp(self) -> None:
         """Replace the network connection with an inspectable fixture."""
         self.connection = Mock()
-        patcher = patch("noctis_lorica.adapters.github_client.http.client.HTTPSConnection",
+        patcher = patch("noctis_lorica.adapters.rest_transport.http.client.HTTPSConnection",
                         return_value=self.connection)
         self.connect = patcher.start()
         self.addCleanup(patcher.stop)

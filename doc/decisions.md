@@ -693,6 +693,15 @@ Explicit namespace and identity checks, partial coverage and confirmed
 empty versus unresolved source states preserve evidence boundaries.
 Core policy enforcement, checkout and live compatibility remain separate.
 
+### ADR-078: Establish Read-Only Gitea REST Transport
+
+[ADR-078](adr/ADR-078-establish-read-only-gitea-rest-transport.md)
+extracts shared adapter-local HTTPS safeguards and adds Gitea-specific
+token authentication, configurable endpoints and bounded page/limit
+pagination. Consistent count evidence or a terminal empty page is
+required; incomplete attempts fail closed. Normalization and live
+compatibility remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
