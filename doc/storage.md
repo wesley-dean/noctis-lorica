@@ -51,6 +51,7 @@ copy the marker to the underlying local mountpoint or another volume.
         <run-id>/
             inventory.json
             header.json
+            checkpoint-<key-digest>.json
             discovery/
             scan/
             consumption/<consumer-instance>/
@@ -193,3 +194,10 @@ run-allocation lock and publishes one immutable [header](run-header.md).
 The header embeds the original configuration and plugin snapshots rather
 than writing a separate configuration.json. Missing or incomplete headers
 fail closed; never reuse reserved run IDs or infer latest state.
+
+## Operation checkpoints
+
+[ADR-092](adr/ADR-092-establish-durable-operation-checkpoint-transitions.md) defines
+[checkpoint records](checkpoints.md) in the existing run directory.
+Use the run-allocation lock for short compare-and-swap transactions, not
+external execution. Missing and ambiguous state require explicit handling.

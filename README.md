@@ -657,3 +657,9 @@ report tree. Actual inventory verification and publication remain separate.
 [immutable run header](doc/run-header.md) and coordinated local reservation
 of original resolved inputs. Checkpoint recovery and shared-storage
 qualification remain separate.
+
+## Durable operation checkpoints
+
+[ADR-092](doc/adr/ADR-092-establish-durable-operation-checkpoint-transitions.md) defines
+[operation checkpoints](doc/checkpoints.md), attempt history and coordinated
+compare-and-swap persistence. Remote completion and recovery remain separate.

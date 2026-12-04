@@ -798,6 +798,10 @@ and multipart import remain separate.
 
 [ADR-091](adr/ADR-091-establish-immutable-durable-run-headers.md) reserves canonical run UUIDs under coordinated storage and publishes one immutable header preserving original configuration and plugin snapshots, their digests and explicit phase intent. Discovery binds a pending inventory identity without rewriting the header; other runs require an explicit inventory digest. Interrupted reservation fails closed, and local checks do not establish distributed durability or current authority.
 
+### ADR-092: Establish Durable Operation Checkpoint Transitions
+
+[ADR-092](adr/ADR-092-establish-durable-operation-checkpoint-transitions.md) binds operation checkpoints to immutable run headers and preserves append-only transition history, exact generation evidence and scoped native IDs. Confirmed success is terminal and abandoned remote attempts are indeterminate until independently reconciled. Coordinated compare-and-swap publication prevents stale local updates; remote authority, ownership and distributed storage qualification remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
