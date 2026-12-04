@@ -322,6 +322,10 @@ Initialization, coordinated mutation and operational authorization remain separa
 with explicit conflicts and separate bootstrap drift and UUID-specific
 reconciliation requests.  No name allocation or mutation is performed.
 
+[ADR-063](doc/adr/ADR-063-establish-deterministic-project-name-candidates.md) adds deterministic automatic name candidates
+and first-free numeric suffix selection.  Explicit requests are never
+silently suffixed; coordinated assignment remains separate.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
