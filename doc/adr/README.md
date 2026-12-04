@@ -720,3 +720,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-078: Establish Read-Only Gitea REST Transport](ADR-078-establish-read-only-gitea-rest-transport.md)
 - [ADR-079: Establish Normalized Gitea Discovery and Revision Observations](ADR-079-establish-normalized-gitea-discovery-and-revision.md)
 - [ADR-080: Establish Scoped Multi-Forge Discovery Dispatch](ADR-080-establish-scoped-multi-forge-discovery-dispatch.md)
+- [ADR-081: Enforce Discovery Restrictions Before Inventory Admission](ADR-081-enforce-discovery-restrictions-before-inventory-admission.md)

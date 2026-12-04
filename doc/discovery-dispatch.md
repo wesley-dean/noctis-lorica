@@ -5,7 +5,8 @@ defines the application-level discovery dispatcher. Compose
 `dispatch_discovery` with current effective ForgeConfiguration, a trusted
 runtime plugin registry, a previously resolved run identity, an explicit
 control directory and nonsecret environment, a scoped credential provider,
-and an independent exact-request authorization collaborator.
+an independent exact-request authorization collaborator, and a mandatory
+independent authorize_observation retention collaborator.
 
 The dispatcher visits each declared forge instance, account and namespace
 in document order. Each enabled attempt receives a distinct request ID,
@@ -16,15 +17,26 @@ endpoint, account and namespace authority before issuing the exact grant;
 the existing runner validates request identity, protected executable
 identity, child environment and correlated responses.
 
-Results retain the exact operation context and independently validated
-normalized rows. Partial and failed attempts are not complete; subsequent
+Results retain the exact operation context and only admitted normalized
+rows under [ADR-081](adr/ADR-081-enforce-discovery-restrictions-before-inventory-admission.md).
+An empty include list or an exclusion of star or literal namespace/slash-star
+skips that scope before selection, grants or remote invocation. Other patterns
+and observed flags are checked after the authorized namespace read. The
+request authorizer must permit the actual namespace metadata and revision
+reads; adapter-side repository filter pushdown is not available. Each allowed
+row must also receive exactly True from authorize_observation, which
+independently verifies current provenance and retention authority. Rejected
+rows are discarded; fixed reason/count records omit their identifiers and
+metadata. Expected policy exclusions preserve successful enumeration;
+invalid evidence and retention denial make the scope incomplete. Partial and failed attempts are not complete; subsequent
 independent accounts continue after localized application failures.
 Shared identity, configuration mismatch or process cleanup failures stop
 dispatch. No automatic retry or vendor-specific fallback occurs.
 
 The result is in memory, not a durable inventory. It does not prove
-remote coverage, authorize retention, apply repository patterns, choose
-checkout credentials or reconcile registry identity. Current policy,
-coverage accounting and durable run outcomes belong to later tasks.
+remote coverage, authorize later retention or export, choose checkout
+credentials or reconcile registry identity. Recheck current authority
+before consequential work. Coverage accounting and durable run outcomes
+belong to later tasks.
 Sequential execution is intentional. No CLI or live integration is
 introduced. Run offline tests with `python -I -B tests/run_tests.py`.

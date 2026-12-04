@@ -720,6 +720,15 @@ failures retain their scope; unsafe shared execution failures stop
 dispatch. Results remain in memory pending current repository policy,
 consolidation and durable coverage integration.
 
+### ADR-081: Enforce Discovery Restrictions Before Inventory Admission
+
+[ADR-081](adr/ADR-081-enforce-discovery-restrictions-before-inventory-admission.md)
+skips provably excluded namespaces before invocation and filters every
+normalized observation through current source policy and independent retention
+authority. Fixed aggregate denial counts omit rejected source metadata.
+Expected exclusions do not hide incomplete required work; durable inventory
+and subsequent operational authority remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

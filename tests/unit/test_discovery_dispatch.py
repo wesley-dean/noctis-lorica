@@ -85,6 +85,7 @@ class DiscoveryDispatchTests(unittest.TestCase):
         document = Path(__file__).resolve().parents[2] / "doc/deployment-v1.minimal.json"
         self.settings = json.loads(document.read_bytes())
         self.settings["enabled"] = True
+        self.settings["policy"]["include_private"] = True
         for plugin, number in (("first", "one"), ("first", "two"), ("second", "one"), ("second", "off")):
             instance = plugin + "-" + number
             self.settings["instances"].append({
@@ -107,6 +108,7 @@ class DiscoveryDispatchTests(unittest.TestCase):
         self.provider = Mock()
         self.provider.resolve.side_effect = self.resolve
         self.authorize = Mock(side_effect=lambda context, request, ref: CredentialGrant(context, ref))
+        self.authorize_observation = Mock(return_value=True)
 
     @staticmethod
     def resolve(credential_id: str, *, context) -> str | None:
@@ -128,6 +130,7 @@ class DiscoveryDispatchTests(unittest.TestCase):
             ForgeConfiguration(self.settings), self.registry, run_identity=self.identity,
             working_directory=self.working, nonsecret={"LC_ALL": "C"},
             provider=self.provider, authorize=self.authorize,
+            authorize_observation=self.authorize_observation,
         )
 
     def test_independent_attempts_and_partial_results(self) -> None:
@@ -188,3 +191,64 @@ class DiscoveryDispatchTests(unittest.TestCase):
         self.assertTrue(result.complete)
         self.assertTrue(all(item.outcome == "excluded" for item in result.attempts))
         self.authorize.assert_not_called()
+
+
+    def test_prequery_exclusions_and_scope_boundaries(self) -> None:
+        """Skip wholly excluded namespaces before any grant or plugin call."""
+        for instance in self.settings["instances"]:
+            instance["accounts"][0]["exclude"] = ["broken/*"]
+            instance["accounts"][1]["include"] = []
+        result = self.dispatch()
+        self.assertTrue(result.complete)
+        self.assertEqual([item.reason for item in result.attempts],
+                         ["completed", "namespace_excluded", "namespace_not_included"] * 3
+                         + ["instance_disabled"] * 3)
+        self.assertEqual(self.provider.resolve.call_count, 3)
+        self.assertEqual({call.kwargs["context"].namespace
+                          for call in self.provider.resolve.call_args_list}, {"org"})
+        self.assertEqual({call.args[0].namespace for call in self.authorize.call_args_list}, {"org"})
+        self.assertEqual(self.authorize_observation.call_count, 3)
+
+    def test_repository_exclusions_and_partial_coverage(self) -> None:
+        """Keep policy skips distinct from failure and omit all rejected row details."""
+        self.settings["policy"]["include_private"] = False
+        self.settings["instances"][0]["accounts"][0]["exclude"] = ["org/repo"]
+        result = self.dispatch()
+        self.assertFalse(result.complete)
+        first, failed, partial = result.attempts[:3]
+        self.assertEqual(first.outcome, "success")
+        self.assertEqual(first.repositories, ())
+        self.assertEqual([(item.reason, item.count) for item in first.exclusions],
+                         [("excluded", 1)])
+        self.assertEqual(failed.outcome, "failure")
+        self.assertEqual(partial.outcome, "partial")
+        self.assertEqual(partial.repositories, ())
+        self.assertEqual([(item.reason, item.count) for item in partial.exclusions],
+                         [("private", 1)])
+        self.assertTrue(all(not item.repositories for item in result.attempts))
+        self.authorize_observation.assert_not_called()
+        self.assertNotIn("repo.git", repr(first.exclusions))
+
+    def test_independent_retention_denial_is_incomplete(self) -> None:
+        """Do not retain row metadata on denied or non-Boolean authority."""
+        self.authorize_observation.side_effect = lambda context, row: (
+            False if context.account_id == "personal" else 1
+        )
+        result = self.dispatch()
+        self.assertFalse(result.complete)
+        self.assertTrue(all(not item.repositories for item in result.attempts))
+        self.assertEqual(result.attempts[0].outcome, "partial")
+        self.assertEqual(result.attempts[0].exclusions[0].reason, "retention_denied")
+        self.assertEqual(result.attempts[2].exclusions[0].reason, "retention_denied")
+        self.assertEqual(self.authorize_observation.call_count, 6)
+
+    def test_authorizer_cannot_mutate_admitted_rows(self) -> None:
+        """Give the retention collaborator an independent row copy."""
+        def authorize(context, row):
+            """Alter the copy without changing the trusted result."""
+            row["name"] = "altered"
+            return True
+
+        self.authorize_observation.side_effect = authorize
+        result = self.dispatch()
+        self.assertEqual(result.attempts[0].repositories[0]["name"], "repo")
