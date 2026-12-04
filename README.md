@@ -210,7 +210,7 @@ credential scoping, and subprocess invocation remain separate tasks.
 [forge protocol specification](doc/forge-protocol.md) define discovery,
 revision resolution, and exact-revision checkout payloads. Pure validation
 and synthetic examples are available; actual forge integrations, credential
-scoping, and checkout execution remain separate tasks.
+scoping, and checkout execution are governed by their respective implementation decisions.
 
 ## Scanner and consumer capability contracts
 
@@ -385,7 +385,7 @@ Normalized discovery and live integration remain separate.
 
 The [GitHub discovery and revision adapter](doc/github-forge.md) provides
 an operator-installable reference executable with normalized observations.
-Operational dispatch, checkout and live validation remain separate.
+Operational dispatch and exact checkout are implemented separately; live validation remains outstanding.
 
 The [Gitea read-only REST client](doc/gitea-client.md) shares adapter-local
 HTTPS safeguards with GitHub and implements Gitea-specific bounded pagination.
@@ -413,6 +413,9 @@ references without resolving credentials.
 
 [Discovery coverage](doc/discovery-dispatch.md#account-and-namespace-coverage)
 accounts for expected scopes and negotiated repository-list page evidence.
+
+[Exact source checkout](doc/checkout.md) retrieves and verifies the
+recorded immutable commit in a private temporary workspace.
 
 ## Documentation and governing authority
 

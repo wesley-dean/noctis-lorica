@@ -24,8 +24,8 @@ The empty flag must agree with matching current detail observations before
 empty is emitted. Nonempty repositories require an observed matching
 default branch and full commit.id; an absent branch or failed read is
 unresolved, not empty. An explicit SHA-256 object format uses a 64-digit
-OID; legacy omitted format requires SHA-1. No Git object checkout is
-performed. Repository metadata and relevant Gitea flags are checked around
+OID; legacy omitted format requires SHA-1. Discovery and revision resolution
+perform no Git object checkout. Repository metadata and relevant Gitea flags are checked around
 revision reads, which cannot establish atomic remote state.
 
 Count-consistent paging and normalized record limits apply. Invalid rows,
@@ -38,3 +38,10 @@ fixtures compare vendor-normalized observations, distinguish empty and
 unresolved states, exercise changes and missing flags, preserve large IDs
 across installation scopes and compose actual paging over synthetic HTTPS.
 Live compatibility and source object verification remain outstanding.
+
+## Exact checkout
+
+The [shared checkout boundary](checkout.md) now supplies the checkout
+capability under ADR-085. Install the updated executable and manifest
+together; the reference plugin requires Git. Exact recorded objects are
+retrieved without moving branch fallback. Live compatibility remains unverified.

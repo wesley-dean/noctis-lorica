@@ -4,7 +4,7 @@
 governs the reference executable. The existing
 [GitHub client](github-client.md) settings and scoped credential environment
 apply unchanged. The [manifest example](github-forge-plugin.example.json)
-advertises only discovery and revision resolution.
+advertises discovery, revision resolution and exact checkout.
 
 Install the generated noctis-github-forge console script in an operator
 controlled plugin installation under bin/noctis-github-forge, with the
@@ -26,7 +26,7 @@ Repository metadata is checked around branch reads. A matching default
 branch yields the full commit SHA; only a complete empty branch listing
 establishes empty. A missing or unavailable default branch is unresolved.
 Explicit revision resolution checks the requested native ID, URL and
-default branch again. No checkout or source mutation occurs.
+default branch again. Discovery and revision resolution do not check out or mutate source.
 
 Partial results retain independent valid observations and explicitly
 signal incomplete work. Duplicate normalized identities invalidate the
@@ -44,3 +44,10 @@ requires separate authorized validation.
 
 - [GitHub repository REST endpoints](https://docs.github.com/en/rest/repos/repos?apiVersion=2022-11-28)
 - [GitHub branch REST endpoints](https://docs.github.com/en/rest/branches/branches?apiVersion=2022-11-28)
+
+## Exact checkout
+
+The [shared checkout boundary](checkout.md) now supplies the checkout
+capability under ADR-085. Install the updated executable and manifest
+together; the reference plugin requires Git. Exact recorded objects are
+retrieved without moving branch fallback. Live compatibility remains unverified.

@@ -10,11 +10,13 @@ import os
 import re
 import sys
 from collections.abc import Mapping
+from pathlib import Path
 
 from noctis_lorica.adapters.github_client import GitHubClient, GitHubClientError, validate_github_settings
 from noctis_lorica.adapters.page_trace import PageTrace
 from noctis_lorica.disclosure_guard import guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError
+from noctis_lorica.git_checkout import GitWorkspace
 from noctis_lorica.forge_protocol import (
     parse_forge_request, parse_forge_response, validate_repository_observation,
 )
@@ -234,12 +236,53 @@ def _resolve(client: GitHubClient, settings: dict, parameters: dict) -> dict:
             "source_state": record["source_state"], "revision": record["revision"]}
 
 
+def _checkout(client: GitHubClient, settings: dict, parameters: dict,
+              environment: Mapping[str, str]) -> dict:
+    """Retrieve the exact requested commit after independent REST identity checks.
+
+    The configured endpoint and credential must already be independently
+    authorized. Check the stable native identity and approved clone path
+    before and after retrieval; a moving branch is not a fallback.
+
+    :param client: Authenticated scoped REST transport.
+    :param settings: Validated integration configuration.
+    :param parameters: Validated checkout request.
+    :param environment: Explicit scoped child environment.
+    :returns: Exact correlated checkout result.
+    """
+    scope = parameters["scope"]
+    namespace = scope["namespace"]
+    clone_url = parameters["clone_url"]
+    prefix = settings["server_url"] + "/" + namespace + "/"
+    if not clone_url.startswith(prefix) or not clone_url.endswith(".git"):
+        raise GitHubDiscoveryError("invalid_repository")
+    name = clone_url[len(prefix):-4]
+    if not re.fullmatch(_NAME, name) or name in (".", ".."):
+        raise GitHubDiscoveryError("invalid_repository")
+    route = "repos/" + namespace + "/" + name
+    raw = client.get(route)
+    before = _normalize(raw, namespace, settings["server_url"])
+    revision = parameters["revision"]
+    if (before["native_id"] != parameters["native_id"] or before["clone_url"] != clone_url
+            or revision["algorithm"] != "sha1"):
+        raise GitHubDiscoveryError("repository_changed")
+    git = GitWorkspace(Path(parameters["workspace"]), path=environment.get("PATH", os.defpath),
+                       timeout_seconds=settings["timeout_seconds"])
+    git.retrieve(clone_url, revision, login=settings["account_identities"][scope["account_id"]]["login"],
+                 credential=environment["NOCTIS_CREDENTIAL"])
+    after_raw = client.get(route)
+    after = _normalize(after_raw, namespace, settings["server_url"])
+    if after != before:
+        raise GitHubDiscoveryError("repository_changed")
+    return {key: parameters[key] for key in ("scope", "native_id", "revision", "workspace")}
+
+
 def execute_request(document: bytes, environment: Mapping[str, str]) -> tuple[bytes, int]:
-    """Execute one validated discovery or revision request with scoped credentials.
+    """Execute one validated forge request with scoped credentials.
 
     The caller must independently authorize the configured account, namespace,
     route and credential before invoking the plugin. This wire boundary
-    exposes no checkout or source mutation operation. Repository include/exclude
+    permits exact read-only checkout, never remote source mutation. Repository include/exclude
     and deployment eligibility are applied by the core before consequential work.
 
     :param document: Bounded original request bytes.
@@ -258,7 +301,7 @@ def execute_request(document: bytes, environment: Mapping[str, str]) -> tuple[by
         credential = environment.get("NOCTIS_CREDENTIAL")
         known = (credential,) if type(credential) is str and 1 <= len(credential) <= 16384 else ()
         guard_nonsecret_json(request, known_credentials=known)
-        if request["operation"] not in ("discover_repositories", "resolve_revision"):
+        if request["operation"] not in ("discover_repositories", "resolve_revision", "checkout"):
             code = "invalid_request"
         elif not re.fullmatch(_LOGIN, scope["namespace"]):
             code = "invalid_request"
@@ -277,8 +320,11 @@ def execute_request(document: bytes, environment: Mapping[str, str]) -> tuple[by
             if request["operation"] == "discover_repositories":
                 outcome, result = _discover(client, configuration, scope, trace=trace)
                 code = "incomplete" if outcome == "partial" else "operation_failed"
-            else:
+            elif request["operation"] == "resolve_revision":
                 result = _resolve(client, configuration, parameters)
+                outcome = "success"
+            else:
+                result = _checkout(client, configuration, parameters, environment)
                 outcome = "success"
     except ApplicationError as error:
         outcome, result = "failure", None

@@ -756,6 +756,15 @@ Account and namespace summaries distinguish failed, missing, partial,
 excluded and complete empty results. Unknown page evidence stays unknown;
 durable inventory and final run outcomes remain separate.
 
+### ADR-085: Establish Exact Isolated Git Checkout
+
+[ADR-085](adr/ADR-085-establish-exact-isolated-git-checkout.md)
+composes current registry eligibility, exact authorized invocation and
+shared Git retrieval. Fetch the immutable requested commit into a private
+temporary workspace, independently verify detached HEAD and remove Git
+metadata before exposing source. Live compatibility and scanner isolation
+remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

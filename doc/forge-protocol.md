@@ -183,3 +183,8 @@ enumerate, resolve or clone repositories, allocate workspaces, reconcile
 projects or execute plugins. The common JSON schemas remain applicable;
 the field tables and Python validator specify this capability layer.
 Run `python -I -B tests/run_tests.py` for the synthetic fixture tests.
+
+[ADR-085](adr/ADR-085-establish-exact-isolated-git-checkout.md) supplies the
+[shared checkout implementation](checkout.md) and both reference adapters.
+The reference implementations require the caller-owned private attempt
+layout; the wire contract is unchanged.

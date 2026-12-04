@@ -9,9 +9,12 @@
   "capabilities": [
     "discover_repositories",
     "resolve_revision",
-    "discovery_pages_v1"
+    "discovery_pages_v1",
+    "checkout"
   ],
   "requirements": {
-    "executables": []
+    "executables": [
+      "git"
+    ]
   }
 }
