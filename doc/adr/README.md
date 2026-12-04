@@ -716,3 +716,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-074: Establish Current Project Work Eligibility Guard](ADR-074-establish-current-project-work-eligibility-guard.md)
 - [ADR-075: Establish Explicit Audited Source Binding Migration](ADR-075-establish-explicit-audited-source-binding-migration.md)
 - [ADR-076: Establish Read-Only GitHub REST Transport](ADR-076-establish-read-only-github-rest-transport.md)
+- [ADR-077: Establish Normalized GitHub Discovery and Revision Observations](ADR-077-establish-normalized-github-discovery-and-revision.md)

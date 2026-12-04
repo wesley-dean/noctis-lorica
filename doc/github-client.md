@@ -63,6 +63,9 @@ HTTP failure or rate limit fails the sequence. Do not interpret failure as
 empty successful coverage. No automatic retry occurs. Fixed failure
 codes never reflect remote bodies, credentials, or exception messages.
 
+The [GitHub discovery adapter](github-forge.md) composes this transport
+into normalized discovery and revision responses.
+
 ## Verification
 
 Run the canonical offline suite with `python -I -B tests/run_tests.py`.

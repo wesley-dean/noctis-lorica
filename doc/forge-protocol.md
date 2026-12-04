@@ -139,6 +139,9 @@ provides the [GitHub read-only REST client](github-client.md), including
 explicit identity verification and bounded pagination. It is adapter-local
 and does not itself emit normalized forge responses or establish coverage.
 
+The [GitHub discovery and revision adapter](github-forge.md) implements
+these two operations using the reference transport. Checkout is not advertised.
+
 ## Offline validation
 
 ```python

@@ -684,6 +684,15 @@ same-origin pagination and fixed failure codes prevent silent coverage
 loss and credential forwarding. Actual normalization, executable
 composition and live integration remain separate.
 
+### ADR-077: Establish Normalized GitHub Discovery and Revision Observations
+
+[ADR-077](adr/ADR-077-establish-normalized-github-discovery-and-revision.md)
+composes the GitHub REST client into a reference executable that emits
+bounded normalized discovery and exact default-branch observations.
+Explicit namespace and identity checks, partial coverage and confirmed
+empty versus unresolved source states preserve evidence boundaries.
+Core policy enforcement, checkout and live compatibility remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
