@@ -735,3 +735,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-092: Establish Durable Operation Checkpoint Transitions](ADR-092-establish-durable-operation-checkpoint-transitions.md)
 - [ADR-093: Establish Durable Remote Operation Intent](ADR-093-establish-durable-remote-operation-intent.md)
 - [ADR-094: Establish Durable Generation and Destination Stream Ordering](ADR-094-establish-durable-generation-and-destination-stream-ordering.md)
+- [ADR-095: Establish MegaLinter Instance Configuration and Central YAML](ADR-095-establish-megalinter-instance-configuration-and-central-yaml.md)

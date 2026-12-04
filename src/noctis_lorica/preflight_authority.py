@@ -15,6 +15,7 @@ from noctis_lorica.adapters.defectdojo_client import _literal_path
 from noctis_lorica.adapters.defectdojo_configuration import validate_defectdojo_settings
 from noctis_lorica.adapters.gitea_client import validate_gitea_settings
 from noctis_lorica.adapters.github_client import validate_github_settings
+from noctis_lorica.adapters.megalinter_configuration import parse_megalinter_settings, validate_megalinter_settings
 from noctis_lorica.adapters.preflight_connectivity import ProbeTarget
 from noctis_lorica.credentials import _identifier
 from noctis_lorica.deployment_loader import _decode, _read_file
@@ -196,8 +197,8 @@ class PreflightAuthority:
         """Apply only explicitly mapped reference schemas without remote I/O.
 
         Unmapped implementations may declare empty settings only. The
-        preliminary MegaLinter preflight schema checks only the declared
-        image/tag token shape and central path, not runtime compatibility.
+        MegaLinter schema validates the declared image and isolation policy,
+        not runtime compatibility.
 
         :param plugin_id: Configured installed implementation ID.
         :param kind: Configured plugin kind.
@@ -216,16 +217,7 @@ class PreflightAuthority:
         elif implementation == "defectdojo":
             validate_defectdojo_settings(settings)
         elif implementation == "megalinter":
-            if (set(settings) != {"image", "tag", "config_path"}
-                    or any(type(settings[key]) is not str or len(settings[key]) > 1024
-                           or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]*", settings[key])
-                           for key in ("image", "tag"))
-                    or type(settings["config_path"]) is not str
-                    or not 1 <= len(settings["config_path"]) <= 4096
-                    or not settings["config_path"].startswith("/")
-                    or any(part in ("", ".", "..") for part in settings["config_path"][1:].split("/"))
-                    or any(ord(char) < 32 or ord(char) == 127 or char == "\\" for char in settings["config_path"])):
-                raise ConfigurationError("invalid scanner preflight settings")
+            validate_megalinter_settings(settings)
 
     def scanner_path(self, instance: dict) -> str:
         """Select only the mapped reference scanner's validated config path.
@@ -236,4 +228,4 @@ class PreflightAuthority:
         """
         if self._implementations.get(instance["plugin"]) != "megalinter":
             raise ConfigurationError("unrecognized scanner implementation")
-        return instance["configuration"]["config_path"]
+        return parse_megalinter_settings(instance["configuration"]).config_path

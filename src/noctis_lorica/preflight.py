@@ -5,14 +5,13 @@ module owns selection and fixed diagnostics; reference HTTP implementations
 and actual authorization remain outside the application check boundary.
 """
 
-import os
-import stat
 from collections.abc import Callable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
+from noctis_lorica.central_yaml import observe_central_yaml
 from noctis_lorica.deployment_configuration import DeploymentConfigurationLoader, DeploymentSettings
 from noctis_lorica.errors import ApplicationError, ConfigurationError
 from noctis_lorica.local_plugin_preflight import check_local_plugins
@@ -77,20 +76,8 @@ def _scanner_ready(instance: dict, settings: DeploymentSettings,
     if scanner_path is None:
         return False
     try:
-        selected = scanner_path(deepcopy(instance))
-        if not isinstance(selected, (str, Path)):
-            return False
-        path = Path(selected)
-        roots = [Path(settings["storage"][key]) for key in ("root", "workspace_root")]
-        roots.extend(Path(root) for root in settings["plugins"]["excluded_roots"])
-        if (not path.is_absolute() or path.resolve(strict=True) != path
-                or path.suffix.lower() not in (".yaml", ".yml")
-                or any(path.is_relative_to(root.resolve(strict=False)) for root in roots)):
-            return False
-        info = path.stat()
-        return (stat.S_ISREG(info.st_mode) and info.st_size > 0
-                and not info.st_mode & 0o022
-                and os.access(path, os.R_OK, effective_ids=True))
+        observe_central_yaml(scanner_path(deepcopy(instance)), settings)
+        return True
     except (ApplicationError, OSError, RuntimeError, ValueError, KeyError, TypeError):
         return False
 

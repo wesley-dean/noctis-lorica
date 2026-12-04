@@ -65,7 +65,7 @@ for example a reference MegaLinter selector returning the explicitly
 configured config_path from its validated configuration. The central YAML
 must be an existing canonical absolute, nonempty, readable regular file
 outside the workspace, persistent and excluded roots, without group/other
-write permission. No YAML content or actual scanner compatibility is checked.
+write permission, hard links or special mode bits. No YAML content or actual scanner compatibility is checked.
 
 Connectivity is off by default, even if a collaborator is supplied.
 Explicitly request check_connectivity and provide a trusted probe.
@@ -114,8 +114,8 @@ Add a separate record for scan when the same account is authorized for
 scan preflight. Match the exact constructed HTTPS GET URL and expected
 forge login/native ID. Consumers use explicit null forge/identity fields
 and a separately specified literal GET path. Map trusted installed plugin
-IDs to github, gitea, defectdojo or megalinter. The initial scanner
-settings require image, tag and absolute config_path; actual scanner
+IDs to github, gitea, defectdojo or megalinter. The [reference scanner settings](megalinter-configuration.md)
+require image, exactly one tag or digest, and absolute config_path; actual scanner
 execution and compatibility are not established. Unmapped implementations
 may supply empty settings only.
 
