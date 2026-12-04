@@ -14,7 +14,7 @@ from typing import Iterator, Protocol
 
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.project_registry import (
-    ProjectRecord, RegistryValidationError, SourceBinding, _uuid,
+    ConsumerBinding, ProjectRecord, RegistryValidationError, SourceBinding, _identifier, _text, _uuid,
     parse_project_record, validate_registry_records,
 )
 from noctis_lorica.storage_preflight import (
@@ -33,6 +33,19 @@ class RegistryReadError(ApplicationError):
 
 class RegistryUninitializedError(RegistryReadError):
     """Indicate explicit uninitialized expectation and observed absence."""
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class ReservationMatch:
+    """Identify a reserved value, its owner and whether it has been retired.
+
+    Historical is independent of the owning project's lifecycle. A deleted
+    record's current bindings are still reservations, not available identities.
+    """
+
+    record: ProjectRecord
+    value: SourceBinding | ConsumerBinding | str
+    historical: bool
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -67,6 +80,69 @@ class RegistrySnapshot:
         if type(source) is not SourceBinding:
             raise RegistryValidationError("invalid registry source lookup")
         return next((item for item in self.records if item.source == source), None)
+
+
+    def source_reservations(self, source: SourceBinding) -> tuple[ReservationMatch, ...]:
+        """Find exact current and retired source identities across all states.
+
+        :param source: Installation-scoped native identity, not a source path.
+        :returns: Matching reservations in snapshot and persisted history order.
+        :raises RegistryValidationError: Invalid source binding type.
+        """
+        if type(source) is not SourceBinding:
+            raise RegistryValidationError("invalid registry source lookup")
+        return tuple(ReservationMatch(record, value, historical)
+                     for record in self.records
+                     for historical, values in ((False, (record.source,)), (True, record.historical_sources))
+                     for value in values if value == source)
+
+    def consumer_reservations(self, consumer_instance_id: str, kind: str,
+                              native_id: str) -> tuple[ReservationMatch, ...]:
+        """Find native-object reservations, independent of their analyzer slots.
+
+        :param consumer_instance_id: Configured consumer instance identifier.
+        :param kind: Project, context or stream object kind in registry vocabulary.
+        :param native_id: Exact opaque consumer-native object identifier.
+        :returns: Matching current and retired bindings across all states.
+        :raises RegistryValidationError: Malformed lookup identity.
+        """
+        _identifier(consumer_instance_id)
+        _text(native_id)
+        if kind not in ("project", "context", "stream"):
+            raise RegistryValidationError("invalid registry consumer binding kind")
+        key = consumer_instance_id, kind, native_id
+        return tuple(ReservationMatch(record, value, historical)
+                     for record in self.records
+                     for historical, values in ((False, record.consumer_bindings), (True, record.historical_consumers))
+                     for value in values if value.reservation == key)
+
+    def name_reservations(self, name: str) -> tuple[ReservationMatch, ...]:
+        """Find current and retired names under ADR-063 ASCII case comparison.
+
+        Return every match, including multiple legacy case variants, without
+        guessing an owner or normalizing punctuation and Unicode spelling.
+
+        :param name: Exact opaque requested or observed allocated name.
+        :returns: All locally equivalent reservations, preserving stored spelling.
+        :raises RegistryValidationError: Malformed lookup name.
+        """
+        _text(name)
+        ascii_lower = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+        key = name.translate(ascii_lower)
+        return tuple(ReservationMatch(record, value, historical)
+                     for record in self.records
+                     for historical, values in ((False, (record.allocated_name,)), (True, record.historical_names))
+                     for value in values if value.translate(ascii_lower) == key)
+
+    @property
+    def occupied_names(self) -> tuple[str, ...]:
+        """Return every exact current and retired name for local allocation.
+
+        This immutable inventory includes tombstones and is independent of
+        report retention. It is not remote occupancy or an allocation grant.
+        """
+        return tuple(name for record in self.records
+                     for name in (record.allocated_name, *record.historical_names))
 
 
 class RegistryReader(Protocol):

@@ -612,6 +612,14 @@ retaining version-one compatibility and all identity reservations.
 Deleted projects remain tombstones; CLI policy composition, audit
 display, operational eligibility and shared-storage validation remain separate.
 
+### ADR-069: Establish Historical Reservation Queries
+
+[ADR-069](adr/ADR-069-establish-historical-reservation-queries.md) exposes exact scoped source and consumer reservations and all
+ASCII-case-equivalent allocated-name matches, including retired values
+and tombstones.  Registration uses the complete occupied-name inventory.
+Reservations remain independent of report evidence; a synthetic expiry
+fixture verifies that separation without claiming operational retention.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
