@@ -39,6 +39,7 @@ copy the marker to the underlying local mountpoint or another volume.
         repositories.json
         projects/<project-uuid>.json
     registry/
+        identity
         projects/<project-uuid>.json
     reports/
         <project-uuid>/<run-id>/<generation-uuid>/
@@ -53,9 +54,9 @@ copy the marker to the underlying local mountpoint or another volume.
             consumption/<consumer-instance>/
 ```
 
-The areas and identity hierarchy reserve a stable layout; concrete
-record schemas, explicit initialization and publication are subsequent
-tasks. Configuration is operator-owned, registry and checkpoints are
+The areas and identity hierarchy reserve a stable layout.
+[ADR-061](adr/ADR-061-establish-read-only-json-project-registry.md) specifies the registry identity marker and read boundary; explicit
+initialization and coordinated mutation remain subsequent tasks. Configuration is operator-owned, registry and checkpoints are
 application-owned, and evidence generations are immutable. Deployment
 settings and native scanner YAML may also be selected from explicit
 operator paths outside this illustrative config directory. There is

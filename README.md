@@ -314,8 +314,9 @@ responsibilities.
 [ADR-060](doc/adr/ADR-060-establish-version-one-project-registry-domain-records.md) and the
 [registry domain contract](doc/project-registry.md) define immutable
 version-one identity records, scoped bindings and historical reservations.
-Pure decoded-record and complete-snapshot validation are available;
-persistent registry reading, mutation and authorization remain separate.
+Pure decoded-record and complete-snapshot validation are available.
+[ADR-061](doc/adr/ADR-061-establish-read-only-json-project-registry.md) adds bounded read-only persistent registry validation and lookup.
+Initialization, coordinated mutation and operational authorization remain separate.
 
 ## Documentation and governing authority
 

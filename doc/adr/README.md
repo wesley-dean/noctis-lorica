@@ -552,6 +552,15 @@ Pure validation rejects malformed records and duplicate complete-snapshot
 identities, including tombstones.  Durable continuity, storage, coordinated
 mutation and remote authority remain separate requirements.
 
+### ADR-061: Establish Read-Only JSON Project Registry
+
+[ADR-061](ADR-061-establish-read-only-json-project-registry.md) establishes a read-only JSON registry port with independent expected
+registry identity and bounded complete observed-inventory validation.
+It distinguishes explicit uninitialized state from missing existing
+storage and rejects conflicting reservations or unsafe files.  Local
+validation does not establish historical membership completeness or
+distributed snapshot isolation; coordinated mutation remains separate.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -617,3 +626,4 @@ mutation and remote authority remain separate requirements.
 - [ADR-058: Establish Bounded Credential Disclosure Guards](ADR-058-establish-bounded-credential-disclosure-guards.md)
 - [ADR-059: Establish Phase-Aware Local Preflight](ADR-059-establish-phase-aware-local-preflight.md)
 - [ADR-060: Establish Version-One Project Registry Domain Records](ADR-060-establish-version-one-project-registry-domain-records.md)
+- [ADR-061: Establish Read-Only JSON Project Registry](ADR-061-establish-read-only-json-project-registry.md)

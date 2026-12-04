@@ -256,9 +256,10 @@ def _array(value: object, record_type: type) -> tuple:
 def parse_project_record(value: object, *, deployment_id: str) -> ProjectRecord:
     """Validate a finite decoded record against independent deployment identity.
 
-    Raw JSON limits, duplicate keys, filename identity, filesystem integrity
-    and current configuration references belong to the read adapter. Historical
-    installations need not remain configured. No input is modified.
+    Raw JSON limits, duplicate keys, filename identity and local filesystem
+    checks belong to the read adapter. Current configuration references and
+    authorization are checked by operational use cases, not registry inspection.
+    Historical installations need not remain configured. No input is modified.
 
     :param value: Finite acyclic decoded JSON record.
     :param deployment_id: Independently selected deployment identifier.

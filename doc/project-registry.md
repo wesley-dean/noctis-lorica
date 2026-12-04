@@ -111,3 +111,65 @@ a filename or current authorization, allocates a name, establishes durable
 continuity, or writes a registry.  A later adapter must independently
 validate storage identity and file boundaries.  Later coordinated mutations
 must preserve historical reservations and enforce authorized transitions.
+
+## Persistent read adapter
+
+[ADR-061](adr/ADR-061-establish-read-only-json-project-registry.md) specifies the read-only JSON adapter
+and the independent expected registry identity.  The caller supplies a
+verified StorageIdentity and either an independently retained registry
+UUID or an explicit declaration of uninitialized state (None).
+
+The layout is:
+
+~~~text
+registry/
+    identity
+    projects/<project-uuid>.json
+~~~
+
+The identity file has four exact ASCII newline-terminated lines:
+
+~~~text
+noctis-registry-v1
+deployment
+aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa
+bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb
+~~~
+
+The example values are synthetic.  They represent the independently
+expected deployment, storage and registry identities, respectively.
+The file is application-owned and must be protected.  No initialization
+command is introduced by the reader.
+
+~~~python
+from noctis_lorica.registry_reader import JsonRegistryReader
+
+snapshot = JsonRegistryReader(
+    observed_storage, registry_id=independently_expected_registry_uuid
+).read()
+
+project = snapshot.by_id(expected_project_uuid)
+~~~
+
+The immutable snapshot exposes all records in UUID order, including
+archived and deleted projects.  Lookup by source uses the current
+installation-scoped SourceBinding.  Historical reservations participate
+in global uniqueness validation; historical lookup is separate work.
+
+The reader rejects missing expected state, unsafe entries, inconsistent
+identity, malformed JSON, duplicate reservations and detectable changes.
+Explicit None plus verified absence raises RegistryUninitializedError;
+all other read failures raise RegistryReadError.  No result is partially
+returned and no registry data is created, overwritten or repaired.
+
+Bounds: 10,000 project entries, 16 MiB per project record, 64 MiB aggregate
+project JSON.  Do not delete historical records or tombstones to meet
+these limits.  Symlinks, hard links, special files, unsafe permissions
+and unexpected entries in the projects directory are rejected.
+
+A valid observed inventory does not prove that every historical record
+still exists.  The marker is not an independent membership manifest.
+Protected backups, recovery evidence, and stable coordinated access are
+required.  Local checks do not establish distributed snapshot isolation,
+NFS compatibility or crash durability.  A registry read is not an
+authorization or current-configuration eligibility check.
