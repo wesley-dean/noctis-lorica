@@ -643,3 +643,10 @@ dedication; see [LICENSE](LICENSE).  Contributions are welcome under the
 ## Authors
 
 - Wes Dean
+
+## Scan generation manifest
+
+[ADR-090](doc/adr/ADR-090-establish-version-one-scan-generation-manifest.md) defines the separate version-one
+[scan manifest contract](doc/scan-manifest.md), including exact provenance,
+coverage, explicit unknown intelligence and the declared complete original
+report tree. Actual inventory verification and publication remain separate.

@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "deployment_id": "example-deployment",
+  "run_id": "7c5fb5ce-8f34-4be7-a06d-87a4fd74bc51",
+  "project_id": "f5ca3918-ea18-43d3-b5ba-05031525f35a",
+  "scanner_instance_id": "scanner-one",
+  "generation_id": "b7f9303f-28e0-4c44-8fa4-a3e7d85238ca",
+  "source": {
+    "forge_instance_id": "installation-one",
+    "native_id": "42",
+    "namespace": "example",
+    "name": "repository",
+    "branch": "main",
+    "revision": {
+      "algorithm": "sha1",
+      "oid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "plugin": {
+    "plugin_id": "example-scanner",
+    "version": "1",
+    "contract_version": 1,
+    "manifest_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "executable_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "tool": {
+    "name": "MegaLinter",
+    "version": "synthetic-version",
+    "image_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "configuration": {
+    "identity": "central-policy",
+    "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  },
+  "scope": {
+    "include": [
+      "source"
+    ],
+    "exclude": [],
+    "expected_analyzers": [
+      "SEMGREP"
+    ]
+  },
+  "started_at": "2026-12-04T02:00:00.000000Z",
+  "finished_at": "2026-12-04T02:01:00.000000Z",
+  "execution": "completed",
+  "outcome": "success",
+  "analyzers": [
+    {
+      "analyzer_id": "SEMGREP",
+      "status": "complete",
+      "reason": null,
+      "findings_count": 0,
+      "sarif_supported": true,
+      "analyzer_version": null,
+      "rule_version": null,
+      "database_version": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "sarif/semgrep.sarif",
+      "role": "individual_sarif",
+      "analyzer_id": "SEMGREP"
+    }
+  ],
+  "inventory": [
+    {
+      "path": "empty",
+      "kind": "directory",
+      "size": null,
+      "sha256": null
+    },
+    {
+      "path": "logs.txt",
+      "kind": "file",
+      "size": 15,
+      "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    {
+      "path": "sarif",
+      "kind": "directory",
+      "size": null,
+      "sha256": null
+    },
+    {
+      "path": "sarif/semgrep.sarif",
+      "kind": "file",
+      "size": 100,
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  ]
+}
