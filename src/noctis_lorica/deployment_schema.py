@@ -126,6 +126,24 @@ def _namespace(value: object) -> str:
     return name
 
 
+def _repository_pattern(value: object) -> str:
+    """Validate the narrow ADR-072 whole-path repository glob syntax.
+
+    Star and question mark are the only wildcard operators. Reject
+    unsupported bracket and escape syntax rather than silently interpreting
+    a malformed exclusion as a literal. The pattern is not a filesystem path.
+
+    :param value: Decoded repository pattern.
+    :returns: Original pattern, without case folding or normalization.
+    :raises DeploymentSchemaError: Invalid or unsupported pattern syntax.
+    """
+    pattern = _text(value)
+    if (any(c in pattern for c in "\\[]")
+            or any(part in ("", ".", "..") for part in pattern.split("/"))):
+        raise DeploymentSchemaError("invalid repository authorization pattern")
+    return pattern
+
+
 def _overlap(first: str, second: str) -> bool:
     """Check lexical containment in either direction, including equality.
 
@@ -252,8 +270,8 @@ def validate_deployment(
                 account_ids.add(account_id)
                 _identifier(account["credential_id"])
                 _unique(account["namespaces"], _namespace, nonempty=True)
-                _unique(account["include"], _text)
-                _unique(account["exclude"], _text)
+                _unique(account["include"], _repository_pattern)
+                _unique(account["exclude"], _repository_pattern)
         elif kind == "consumer":
             _identifier(instance["credential_id"])
             consumer_ids.add(instance_id)

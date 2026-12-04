@@ -364,6 +364,10 @@ confirmation and guarded audit history.  See
 Typed forge configuration and exact account-scope selection reuse the existing
 version-one deployment validator. See the [forge configuration contract](doc/deployment-configuration.md#typed-forge-configuration-and-explicit-scope).
 
+The [repository source policy](doc/deployment-configuration.md#repository-source-policy)
+checks exact account and namespace scope, whole-path globs and eligibility
+flags. Operational authorization and live observation remain separate.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
