@@ -201,3 +201,9 @@ fail closed; never reuse reserved run IDs or infer latest state.
 [checkpoint records](checkpoints.md) in the existing run directory.
 Use the run-allocation lock for short compare-and-swap transactions, not
 external execution. Missing and ambiguous state require explicit handling.
+
+## Generation and stream order
+
+[ADR-094](adr/ADR-094-establish-durable-generation-and-destination-stream-ordering.md) establishes protected
+[order records](stream-order.md) directly under runs, independent of run
+retention. Preserve referenced checkpoint history; never reset missing order.

@@ -15,6 +15,7 @@ from noctis_lorica.checkpoint_store import CheckpointStore
 from noctis_lorica.coordination import FilesystemCoordinator, LockKey
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.storage_preflight import StorageIdentity
+from noctis_lorica.stream_order import StreamOrdering
 
 
 class RemoteOperationError(ApplicationError):
@@ -62,6 +63,8 @@ class RemoteOperation:
         self._coordinator = FilesystemCoordinator(identity)
         self._timeout = timeout_seconds
         self._clock = clock
+        self._ordering = StreamOrdering(identity, validate_plugin_settings=validate_plugin_settings,
+                                        timeout_seconds=timeout_seconds, mode=mode)
 
     @staticmethod
     def _lock(key: CheckpointKey) -> LockKey:
@@ -149,6 +152,8 @@ class RemoteOperation:
                                              known_credentials=known_credentials)
                 try:
                     permitted = authorize(running) is True and freshness(running) is True
+                    if permitted:
+                        self._ordering.admit_locked(running, known_credentials=known_credentials)
                 except Exception:
                     permitted = False
                 if not permitted:

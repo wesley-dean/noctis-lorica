@@ -806,6 +806,10 @@ and multipart import remain separate.
 
 [ADR-093](adr/ADR-093-establish-durable-remote-operation-intent.md) holds the exact destination-stream lock while persisting original intent, invoking an independently authorized mutation and recording a separately verified outcome. Unverified effects remain indeterminate, including interrupted attempts, and cannot be blindly retried. Production freshness, actual remote reconciliation and shared-storage qualification remain independent.
 
+### ADR-094: Establish Durable Generation and Destination Stream Ordering
+
+[ADR-094](adr/ADR-094-establish-durable-generation-and-destination-stream-ordering.md) reserves scan attempt sequence before execution and persists a cross-run destination stream pointer before mutation. Exact checkpoint history resolves the pointer; uncertain or missing evidence blocks subsequent delivery. Stale and equal confirmed delivery are rejected without a historical override, and shared-storage and installed remote behavior remain unverified.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
