@@ -178,3 +178,10 @@ revalidate before resuming. The lock is advisory, not fencing.
 Cross-runner semantics on the actual shared filesystem remain
 unverified. Complete POC D before enabling consequential operations
 on that storage. Local preflight alone is not sufficient.
+
+## Scan generation manifest
+
+[ADR-090](adr/ADR-090-establish-version-one-scan-generation-manifest.md) defines the
+[version-one manifest](scan-manifest.md) stored outside the original report
+tree. The pure validator checks identity and declared inventory consistency;
+actual file verification, collision handling and publication remain separate.

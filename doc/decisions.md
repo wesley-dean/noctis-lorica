@@ -790,6 +790,10 @@ and multipart import remain separate.
 
 [ADR-089](adr/ADR-089-establish-preflight-cli-and-independent-operator-authority.md) adds an explicit preflight CLI and version-one safe text/JSON report. A separately selected protected operator policy maps trusted reference schemas and exact read-only probe targets to reserved credential environment names. Connectivity is opt-in and local checks do not resolve credentials. External deadline/egress enforcement and empirical integration compatibility remain independent.
 
+### ADR-090: Establish Version-One Scan Generation Manifest
+
+[ADR-090](adr/ADR-090-establish-version-one-scan-generation-manifest.md) establishes a separate immutable manifest for each scan attempt with canonical run/project/generation UUIDs, exact source and scanner provenance, explicit coverage and unknown intelligence, and a complete declared original-tree inventory. Canonical bytes and SHA-256 identify the declaration; neither UUID nor time establishes destination ordering. Actual inventory verification, coordinated allocation and publication remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
