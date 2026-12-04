@@ -734,3 +734,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-091: Establish Immutable Durable Run Headers](ADR-091-establish-immutable-durable-run-headers.md)
 - [ADR-092: Establish Durable Operation Checkpoint Transitions](ADR-092-establish-durable-operation-checkpoint-transitions.md)
 - [ADR-093: Establish Durable Remote Operation Intent](ADR-093-establish-durable-remote-operation-intent.md)
+- [ADR-094: Establish Durable Generation and Destination Stream Ordering](ADR-094-establish-durable-generation-and-destination-stream-ordering.md)

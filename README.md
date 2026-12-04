@@ -670,3 +670,10 @@ compare-and-swap persistence. Remote completion and recovery remain separate.
 [remote operation wrapper](doc/remote-operation.md), which preserves intent
 and ambiguity across consumer mutations. Actual remote semantics, ordering
 and reconciliation remain separately governed.
+
+## Destination stream ordering
+
+[ADR-094](doc/adr/ADR-094-establish-durable-generation-and-destination-stream-ordering.md) defines
+[durable generation ordering](doc/stream-order.md) and cross-run stream
+admission before mutation. Historical override and remote reconciliation
+remain separate.

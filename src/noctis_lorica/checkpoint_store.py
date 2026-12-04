@@ -14,6 +14,7 @@ from noctis_lorica.checkpoint import (
 )
 from noctis_lorica.coordination import FilesystemCoordinator, LockKey
 from noctis_lorica.errors import ApplicationError
+from noctis_lorica.generation_order import reserve_scan_locked
 from noctis_lorica.record_publication import (
     IndeterminatePublicationError, RecordPublicationError, _directory_identity,
     _parent, _target, publish_record,
@@ -138,6 +139,9 @@ class CheckpointStore:
                     if old.sha256 != expected_sha256:
                         raise CheckpointConflictError("checkpoint revision changed")
                     updated = advance_checkpoint(old, event, known_credentials=known_credentials)
+                if key.scan and updated.state == "running":
+                    # Reserve order before exposing a runnable scan attempt.
+                    reserve_scan_locked(self._identity, updated, mode=self._mode)
                 attempted = True
                 try:
                     publish_record(self._identity, f"runs/{key.run_id}/{key.filename}", updated.record,

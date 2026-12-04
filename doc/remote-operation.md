@@ -57,3 +57,8 @@ needs its own coordination. Actual freshness implementation (#183),
 remote reconciliation (#182), POC C and POC D remain necessary.
 Synthetic fixtures are not evidence of installed integration behavior
 or cross-host locking. No exactly-once delivery is asserted.
+
+[ADR-094](adr/ADR-094-establish-durable-generation-and-destination-stream-ordering.md) adds mandatory concrete
+[stream admission](stream-order.md) after independent guards and before
+mutation. Initialize new source and stream scopes explicitly. No historical
+freshness override is supported.
