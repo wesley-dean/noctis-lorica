@@ -2,20 +2,22 @@
 
 This is a persistence boundary for already authorized application decisions.
 It does not initialize missing storage, allocate destination names remotely,
-create project settings, or perform audited lifecycle or migration operations.
+create project settings, or perform migration operations.
 """
 
 import json
 from contextlib import contextmanager
-from dataclasses import asdict
-from typing import ContextManager, Iterator, Protocol
+from dataclasses import asdict, dataclass, replace
+from datetime import UTC, datetime
+from typing import Callable, ContextManager, Iterator, Protocol
 
 from noctis_lorica.coordination import FilesystemCoordinator, LockKey
 from noctis_lorica.disclosure_guard import guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.name_allocation import select_explicit_name
 from noctis_lorica.project_registry import (
-    ProjectRecord, SourceBinding, SourceMetadata, _text, new_project_id,
+    LIFECYCLE_TRANSITIONS, LifecycleEvent, ProjectRecord, SourceBinding, SourceMetadata,
+    _identifier, _text, _uuid, new_project_id,
     validate_registry_records,
 )
 from noctis_lorica.record_publication import IndeterminatePublicationError, publish_record
@@ -27,6 +29,34 @@ from noctis_lorica.storage_preflight import StorageIdentity
 
 class RegistryMutationError(ApplicationError):
     """Indicate an invalid, stale or out-of-scope registry mutation."""
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class LifecycleCommand:
+    """Describe one explicit, target-bound administrative lifecycle request.
+
+    This is a request, not proof of authorization. The trusted composition
+    boundary supplies the actor identity and independently checks permission.
+    """
+
+    deployment_id: str
+    project_id: str
+    action: str
+    actor: str
+    reason: str
+
+    def __post_init__(self) -> None:
+        """Require a valid target, explicit action and bounded audit metadata."""
+        _identifier(self.deployment_id)
+        _uuid(self.project_id)
+        if self.action not in ("archive", "restore", "delete"):
+            raise RegistryMutationError("invalid lifecycle command")
+        _text(self.actor)
+        _text(self.reason)
+
+
+# Trusted, current policy check. No default allow or caller Boolean bypass.
+LifecycleAuthorizer = Callable[[ProjectRecord, LifecycleCommand], bool]
 
 
 class RegistryMutation(Protocol):
@@ -45,6 +75,11 @@ class RegistryMutation(Protocol):
         """Replace one unchanged expected record within protected-field policy."""
         ...
 
+    def transition(self, expected: ProjectRecord, command: LifecycleCommand, *,
+                   authorize: LifecycleAuthorizer) -> ProjectRecord:
+        """Apply an independently authorized, audited lifecycle change."""
+        ...
+
 
 class RegistryWriter(Protocol):
     """Application-owned coordinated registry mutation port."""
@@ -55,7 +90,7 @@ class RegistryWriter(Protocol):
 
 
 def _encode(record: ProjectRecord) -> bytes:
-    """Serialize the closed version-one record after structural disclosure checks.
+    """Serialize a closed versioned record after structural disclosure checks.
 
     :param record: Validated domain value.
     :returns: Deterministic ASCII-escaped UTF-8 JSON bytes.
@@ -64,6 +99,10 @@ def _encode(record: ProjectRecord) -> bytes:
     document = asdict(record)
     for key in ("consumer_bindings", "historical_sources", "historical_consumers", "historical_names"):
         document[key] = list(document[key])
+    if record.schema_version == 1:
+        del document["lifecycle_history"]
+    else:
+        document["lifecycle_history"] = list(document["lifecycle_history"])
     guard_nonsecret_json(document)
     data = json.dumps(document, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
     if len(data) > MAX_RECORD_BYTES:
@@ -160,11 +199,51 @@ class _Transaction:
         if expected == replacement:
             return expected
         protected = ("schema_version", "deployment_id", "project_id", "source", "allocated_name",
-                     "lifecycle", "historical_sources", "historical_consumers", "historical_names")
+                     "lifecycle", "historical_sources", "historical_consumers", "historical_names",
+                     "lifecycle_history")
         if (expected.lifecycle == "deleted"
                 or any(getattr(expected, key) != getattr(replacement, key) for key in protected)
                 or replacement.consumer_bindings[:len(expected.consumer_bindings)] != expected.consumer_bindings):
             raise RegistryMutationError("registry update changes protected fields")
+        self._publish(replacement, previous=expected)
+        return replacement
+
+    def transition(self, expected: ProjectRecord, command: LifecycleCommand, *,
+                   authorize: LifecycleAuthorizer) -> ProjectRecord:
+        """Apply a target-bound lifecycle command after current authorization.
+
+        Authorization runs under registry coordination, including for repeated
+        archive/delete requests. These repetitions are no-ops, not new events.
+        A changed state and its audit event are published in the same record.
+        The trusted caller supplies the actor and policy, not a CLI assertion.
+
+        :param expected: Complete previously observed project record.
+        :param command: Explicit deployment/project/action/actor/reason request.
+        :param authorize: Trusted current policy check, returning exactly True to allow.
+        :returns: Published record, or unchanged record for an authorized no-op.
+        :raises ApplicationError: Stale target, denial, invalid transition or publication failure.
+        """
+        snapshot = self._begin()
+        if (type(expected) is not ProjectRecord or type(command) is not LifecycleCommand
+                or command.project_id != expected.project_id
+                or command.deployment_id != expected.deployment_id
+                or snapshot.by_id(expected.project_id) != expected):
+            raise RegistryMutationError("stale or mismatched lifecycle target")
+        try:
+            allowed = authorize(expected, command)
+        except Exception:
+            raise RegistryMutationError("lifecycle authorization unavailable") from None
+        if allowed is not True:
+            raise RegistryMutationError("lifecycle authorization denied")
+        if (expected.lifecycle, command.action) in (("archived", "archive"), ("deleted", "delete")):
+            return expected
+        target = LIFECYCLE_TRANSITIONS.get((expected.lifecycle, command.action))
+        if target is None:
+            raise RegistryMutationError("invalid lifecycle transition")
+        timestamp = datetime.now(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
+        event = LifecycleEvent(command.action, expected.lifecycle, target, command.actor, command.reason, timestamp)
+        replacement = replace(expected, schema_version=2, lifecycle=target,
+                              lifecycle_history=expected.lifecycle_history + (event,))
         self._publish(replacement, previous=expected)
         return replacement
 

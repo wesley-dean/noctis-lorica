@@ -610,6 +610,15 @@ fail.  Readback and actual observed byte limits are checked under the lock.
 Explicit initialization, audited transitions, multi-file onboarding and
 shared-storage validation remain separate.
 
+### ADR-068: Establish Audited Project Lifecycle Transitions
+
+[ADR-068](ADR-068-establish-audited-project-lifecycle-transitions.md) establishes explicit, currently authorized archive, restore and
+logical-delete transitions under the registry lock.  A version-two
+record publishes state and contiguous audit history atomically while
+retaining version-one compatibility and all identity reservations.
+Deleted projects remain tombstones; CLI policy composition, audit
+display, operational eligibility and shared-storage validation remain separate.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -682,3 +691,4 @@ shared-storage validation remain separate.
 - [ADR-065: Establish UUID-Keyed Project Path and Configuration Inspection](ADR-065-establish-uuid-keyed-project-path-and-configuration-inspection.md)
 - [ADR-066: Establish Descriptor-Owned Filesystem Coordination](ADR-066-establish-descriptor-owned-filesystem-coordination.md)
 - [ADR-067: Establish Coordinated Single-Record Registry Mutation](ADR-067-establish-coordinated-single-record-registry-mutation.md)
+- [ADR-068: Establish Audited Project Lifecycle Transitions](ADR-068-establish-audited-project-lifecycle-transitions.md)

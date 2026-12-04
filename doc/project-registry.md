@@ -1,13 +1,15 @@
-# Project registry domain contract, version 1
+# Project registry domain contract
 
 [ADR-060](adr/ADR-060-establish-version-one-project-registry-domain-records.md) defines the first pure domain record.
 The registry is application-owned; editable
 [project settings](project-configuration.md) cannot assign its identities.
 This contract does not create or read persistent state.
 
-## Decoded record
+## Decoded record, version 1
 
 Every listed field is required and unknown fields are rejected.
+Version two extends this shape as described in audited lifecycle transitions
+below; version-one records must not include the new history field.
 
 | Field | Representation |
 | --- | --- |
@@ -307,7 +309,8 @@ Historical source reuse and current/historical name conflicts fail.
 An update uses mutation.update(expected_record, replacement_record)
 under a new transaction scope.  Full prior-value comparison detects
 stale input.  Ordinary updates preserve identity, source, lifecycle,
-allocated name, historical reservations and existing consumer bindings.
+allocated name, historical reservations, lifecycle history and existing
+consumer bindings.
 Only observed metadata and appended consumer bindings can change;
 deleted records cannot be modified.
 
@@ -320,3 +323,58 @@ separate explicit operations.  An uncertain publication or release
 requires reconciliation, not blind retry or presumed rollback.
 Local success does not prove shared-storage durability or fencing;
 POC D remains necessary.
+
+## Audited lifecycle transitions
+
+[ADR-068](adr/ADR-068-establish-audited-project-lifecycle-transitions.md) defines explicit archive, restore and logical
+delete operations.  Active projects can be archived or deleted;
+archived projects can be restored or deleted.  Repeated archive and
+delete requests in their respective destination states are authorized
+no-ops.  Deleted projects cannot be restored or archived.
+
+~~~python
+from noctis_lorica.registry_mutation import LifecycleCommand
+
+with writer.transaction() as mutation:
+    current = mutation.snapshot.by_id(selected_project_uuid)
+    command = LifecycleCommand(
+        current.deployment_id, current.project_id,
+        "archive", authenticated_actor, operator_reason,
+    )
+    result = mutation.transition(
+        current, command, authorize=trusted_current_authorizer
+    )
+~~~
+
+The example assumes a uniquely resolved current project and independently
+trusted administrative identity and policy.  The required authorizer
+receives the selected record and scoped request under coordination and
+must return exactly True to permit it.  A supplied actor string alone
+does not establish authorization.
+
+A real state change upgrades the affected project to schema_version 2.
+Version two contains every version-one field and a required nonempty
+lifecycle_history array.  Each event has exactly these fields:
+
+| Field | Meaning |
+| --- | --- |
+| action | archive, restore or delete |
+| previous | State before the transition |
+| current | State after the transition |
+| actor | Bounded nonsecret administrative identity |
+| reason | Bounded nonsecret justification |
+| timestamp | UTC YYYY-MM-DDTHH:MM:SS.ffffffZ |
+
+Events are retained in order, must form a contiguous chain and must end
+at the persisted lifecycle.  State and event are published in the same
+record.  Version-one records have no persisted lifecycle_history field;
+they remain readable and are upgraded only upon an actual transition,
+without fabricating older events.  Older readers must be retired before
+version-two writes are enabled.  No history is truncated or discarded.
+
+Ordinary updates cannot change history or lifecycle.  Upstream archival,
+other metadata, UUID and all reservations survive lifecycle changes.
+No source or destination service is called.  CLI administrative
+composition and audit display remain #135; current operational
+eligibility remains #130.  Local success does not establish distributed
+durability or authenticated historical provenance.

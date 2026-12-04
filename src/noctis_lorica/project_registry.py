@@ -8,6 +8,7 @@ Validated snapshots are not evidence of durable identity continuity.
 import re
 import unicodedata
 from dataclasses import dataclass, fields
+from datetime import datetime
 from uuid import UUID, uuid4
 
 from noctis_lorica.errors import ApplicationError
@@ -178,9 +179,51 @@ def _typed_tuple(values: object, item_type: type) -> None:
         raise RegistryValidationError("invalid registry collection")
 
 
+# The explicit transition vocabulary is shared by audit validation and mutation.
+LIFECYCLE_TRANSITIONS = {
+    ("active", "archive"): "archived",
+    ("archived", "restore"): "active",
+    ("active", "delete"): "deleted",
+    ("archived", "delete"): "deleted",
+}
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class LifecycleEvent:
+    """Record one authorized lifecycle change in a version-two record.
+
+    Array order is the durable transition order; wall-clock time is evidence,
+    not a monotonic revision counter. Actor and reason are nonsecret audit
+    metadata supplied by the trusted command boundary.
+    """
+
+    action: str
+    previous: str
+    current: str
+    actor: str
+    reason: str
+    timestamp: str
+
+    def __post_init__(self) -> None:
+        """Reject invalid transitions and noncanonical UTC timestamps."""
+        for value in (self.action, self.previous, self.current):
+            _text(value, 16)
+        if LIFECYCLE_TRANSITIONS.get((self.previous, self.action)) != self.current:
+            raise RegistryValidationError("invalid lifecycle transition event")
+        _text(self.actor)
+        _text(self.reason)
+        value = _text(self.timestamp, 27)
+        if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z", value) is None:
+            raise RegistryValidationError("invalid lifecycle event timestamp")
+        try:
+            datetime.fromisoformat(value)
+        except ValueError:
+            raise RegistryValidationError("invalid lifecycle event timestamp") from None
+
+
 @dataclass(frozen=True, slots=True, repr=False)
 class ProjectRecord:
-    """Represent one version-one project record, including retired reservations.
+    """Represent a versioned project record, including retired reservations.
 
     A record is an immutable value; later authorized operations may replace
     metadata while preserving UUID and reservations. This constructor cannot
@@ -198,13 +241,14 @@ class ProjectRecord:
     historical_sources: tuple[SourceBinding, ...]
     historical_consumers: tuple[ConsumerBinding, ...]
     historical_names: tuple[str, ...]
+    lifecycle_history: tuple[LifecycleEvent, ...] = ()
 
     def __post_init__(self) -> None:
         """Validate record shape, identity and local reservation invariants.
 
         :raises RegistryValidationError: Invalid or inconsistent record.
         """
-        if type(self.schema_version) is not int or self.schema_version != 1:
+        if type(self.schema_version) is not int or self.schema_version not in (1, 2):
             raise RegistryValidationError("unsupported registry record version")
         _identifier(self.deployment_id)
         _uuid(self.project_id)
@@ -217,6 +261,14 @@ class ProjectRecord:
         _typed_tuple(self.historical_sources, SourceBinding)
         _typed_tuple(self.historical_consumers, ConsumerBinding)
         _typed_tuple(self.historical_names, str)
+        _typed_tuple(self.lifecycle_history, LifecycleEvent)
+        if self.schema_version == 1 and self.lifecycle_history:
+            raise RegistryValidationError("unexpected legacy lifecycle history")
+        if self.schema_version == 2:
+            history = self.lifecycle_history
+            if (not history or history[-1].current != self.lifecycle
+                    or any(left.current != right.previous for left, right in zip(history, history[1:]))):
+                raise RegistryValidationError("inconsistent lifecycle history")
         for name in self.historical_names:
             _text(name)
         _unique((self.source, *self.historical_sources))
@@ -267,7 +319,15 @@ def parse_project_record(value: object, *, deployment_id: str) -> ProjectRecord:
     :raises RegistryValidationError: Invalid schema, ownership or invariants.
     """
     _identifier(deployment_id)
-    record = _object(value, ProjectRecord)
+    if isinstance(value, dict) and type(value.get("schema_version")) is int and value["schema_version"] == 1:
+        if value.keys() != {field.name for field in fields(ProjectRecord)} - {"lifecycle_history"}:
+            raise RegistryValidationError("invalid registry record fields")
+        record = dict(value)
+    else:
+        record = _object(value, ProjectRecord)
+        if type(record["schema_version"]) is not int or record["schema_version"] != 2:
+            raise RegistryValidationError("unsupported registry record version")
+        record["lifecycle_history"] = _array(record["lifecycle_history"], LifecycleEvent)
     if record["deployment_id"] != deployment_id:
         raise RegistryValidationError("registry deployment mismatch")
     record["source"] = SourceBinding(**_object(record["source"], SourceBinding))
