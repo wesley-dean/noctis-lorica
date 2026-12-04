@@ -732,3 +732,12 @@ phase commands are provided by this contract.
 [ADR-103](doc/adr/ADR-103-establish-scoped-jenkins-credential-binding.md) adds a
 [scoped Jenkins credential binding helper](jenkins/scoped-credentials.groovy).
 Actual phase wiring and live Jenkins validation remain separate.
+
+## Explicit registry initialization
+
+[ADR-104](doc/adr/ADR-104-establish-explicit-first-use-registry-initialization.md) establishes independently authorized first-use
+registry creation under the registry lock. See the
+[initialization contract](doc/project-registry.md#explicit-first-use-initialization).
+Existing or ambiguous state is rejected; interrupted creation requires
+reconciliation. No initialization CLI or shared-storage qualification is
+introduced.
