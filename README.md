@@ -368,6 +368,10 @@ The [repository source policy](doc/deployment-configuration.md#repository-source
 checks exact account and namespace scope, whole-path globs and eligibility
 flags. Operational authorization and live observation remain separate.
 
+[Authorized source metadata reconciliation](doc/project-registry.md#authorized-source-metadata-reconciliation)
+refreshes current source names without changing project identity or destination
+associations. URLs and branches remain transient.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
