@@ -247,5 +247,34 @@ Status zero means inspection completed; status one covers missing or
 ambiguous projects, invalid registry state and application errors.
 Status two covers invalid arguments; status three covers invalid or
 unavailable expected storage configuration.  Errors do not reflect
-raw selectors or record data.  Path lookup and effective project
-configuration inspection remain separate work.
+raw selectors or record data.  Configured path lookup and effective project configuration are described below.
+
+## Project paths and effective settings
+
+[ADR-065](adr/ADR-065-establish-uuid-keyed-project-path-and-configuration-inspection.md) adds configured-root inspection:
+
+~~~bash
+noctis projects locate org/repo --config /etc/noctis/settings.json \
+  --storage-id "$STORAGE_ID" --registry-id "$REGISTRY_ID" --format json
+
+noctis projects config org/repo --config /etc/noctis/settings.json \
+  --storage-id "$STORAGE_ID" --registry-id "$REGISTRY_ID" --workers 3
+~~~
+
+Both commands resolve a UUID, current allocated name or exact current
+namespace/name source path.  A selector matching multiple projects fails.
+The validated deployment supplies the persistent root and deployment ID;
+supply storage and registry UUIDs independently of candidate markers.
+
+Locate reports the UUID-keyed registry record, project settings and
+report directory with their observed presence.  Absent settings or
+report paths are not created.  Unsafe or missing required state fails.
+Text is the default; JSON contains schema_version, project_id and paths.
+Treat the returned paths as sensitive administrative information.
+
+Config reads the selected UUID-keyed project settings document and uses
+the same resolution options and redacted JSON projection as config show.
+Missing settings fail; a valid empty overrides object inherits defaults.
+The standalone command still rejects nonempty integration settings
+without trusted schema collaborators.  Neither command performs write
+preflight, accesses credentials or contacts a service.

@@ -1,7 +1,7 @@
 """Compose read-only deployment inspection for the CLI boundary.
 
-No trusted production integration schemas or registry adapters exist yet.
-The standalone command therefore rejects nonempty integration settings.
+No trusted production integration schemas exist yet. The standalone
+commands therefore reject nonempty integration settings.
 """
 
 import argparse
@@ -24,11 +24,19 @@ def add_configuration_command(commands: argparse._SubParsersAction) -> None:
     actions = config.add_subparsers(dest="config_action", required=True)
     show = actions.add_parser("show", help="show redacted effective deployment settings", allow_abbrev=False)
     show.add_argument("--config", required=True, metavar="PATH", help="explicit operator JSON configuration")
+    add_runtime_options(show)
+
+
+def add_runtime_options(parser: argparse.ArgumentParser) -> None:
+    """Register shared explicit configuration override options.
+
+    :param parser: Configuration inspection command parser.
+    """
     for key in ("enabled", "include_archived", "include_forks", "include_private"):
-        show.add_argument("--" + key.replace("_", "-"), choices=("true", "false"), default=argparse.SUPPRESS)
+        parser.add_argument("--" + key.replace("_", "-"), choices=("true", "false"), default=argparse.SUPPRESS)
     for key in ("timeout_seconds", "workers"):
-        show.add_argument("--" + key.replace("_", "-"), type=int, default=argparse.SUPPRESS)
-    show.add_argument("--allowed-consumers", metavar="JSON", default=argparse.SUPPRESS,
+        parser.add_argument("--" + key.replace("_", "-"), type=int, default=argparse.SUPPRESS)
+    parser.add_argument("--allowed-consumers", metavar="JSON", default=argparse.SUPPRESS,
                       help="JSON array of configured consumer IDs; [] denies all")
 
 

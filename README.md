@@ -332,6 +332,10 @@ and registry identities.  Inspect current and historical associations
 without running a write probe or contacting integrations.  See
 [registry inspection](doc/project-registry.md#registry-inspection-commands).
 
+[ADR-065](doc/adr/ADR-065-establish-uuid-keyed-project-path-and-configuration-inspection.md) adds configured-root
+project path lookup and redacted effective project settings inspection.
+See [project paths and effective settings](doc/project-registry.md#project-paths-and-effective-settings).
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

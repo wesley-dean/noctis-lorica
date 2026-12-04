@@ -2,7 +2,8 @@
 
 The operator independently supplies expected storage and registry identities
 and ensures stable access. No preflight probe, initialization, credential
-lookup, configuration loading or remote observation occurs here.
+lookup or remote observation occurs here. Locate and config load only an
+explicit deployment file and use its configured root.
 """
 
 import argparse
@@ -49,6 +50,18 @@ def add_registry_command(commands: argparse._SubParsersAction) -> None:
         parser.add_argument("--registry-id", required=True, metavar="UUID")
         parser.add_argument("--format", choices=("text", "json"), default="text")
 
+    locate = actions.add_parser("locate", help="locate UUID-keyed project paths", allow_abbrev=False)
+    config = actions.add_parser("config", help="show redacted effective project settings", allow_abbrev=False)
+    for parser in (locate, config):
+        parser.add_argument("selector", metavar="UUID_NAME_OR_SOURCE_PATH")
+        parser.add_argument("--config", required=True, metavar="PATH", help="explicit deployment JSON configuration")
+        parser.add_argument("--storage-id", required=True, metavar="UUID")
+        parser.add_argument("--registry-id", required=True, metavar="UUID")
+    locate.add_argument("--format", choices=("text", "json"), default="text")
+    from noctis_lorica.configuration_cli import add_runtime_options
+
+    add_runtime_options(config)
+
 
 def _observe_storage(arguments: argparse.Namespace) -> StorageIdentity:
     """Check independent root identity without running the write preflight.
@@ -74,22 +87,24 @@ def _observe_storage(arguments: argparse.Namespace) -> StorageIdentity:
                            info.st_dev, info.st_ino)
 
 
-def _select(snapshot: RegistrySnapshot, selector: str) -> ProjectRecord:
-    """Find exactly one current UUID or allocated name across all states.
+def _select(snapshot: RegistrySnapshot, selector: str, *, include_path: bool = False) -> ProjectRecord:
+    """Find exactly one current UUID, allocated name or optional source path.
 
     UUID matching is exact. Allocated names use ADR-063 ASCII case comparison.
-    The union of both match sets must contain exactly one project; neither
+    The union of enabled match sets must contain exactly one project; neither
     UUID-shaped names nor historical reservations are silently reinterpreted.
 
     :param snapshot: Complete validated observed registry.
     :param selector: Operator-supplied UUID or current allocated name.
+    :param include_path: Also match exact current namespace/name when enabled.
     :returns: Unique matching record.
     :raises ProjectNotFoundError: No match.
     :raises AmbiguousProjectError: Multiple distinct matches.
     """
     key = selector.translate(_ASCII_LOWER)
     matches = [record for record in snapshot.records if record.project_id == selector
-               or record.allocated_name.translate(_ASCII_LOWER) == key]
+               or record.allocated_name.translate(_ASCII_LOWER) == key
+               or (include_path and record.metadata.canonical_path == selector)]
     if not matches:
         raise ProjectNotFoundError("project not found")
     if len(matches) != 1:
@@ -157,6 +172,8 @@ def inspect_projects(arguments: argparse.Namespace) -> int:
     :returns: Zero after successful complete output.
     :raises ApplicationError: Storage, registry, lookup or disclosure failure.
     """
+    if arguments.projects_action in ("locate", "config"):
+        return _inspect_configured_project(arguments)
     identity = _observe_storage(arguments)
     snapshot = JsonRegistryReader(identity, registry_id=arguments.registry_id).read()
     if arguments.projects_action == "show":
@@ -166,4 +183,49 @@ def inspect_projects(arguments: argparse.Namespace) -> int:
                         if arguments.state == "all" or record.lifecycle == arguments.state)
     print(_render([_project_view(record) for record in records],
                   action=arguments.projects_action, output_format=arguments.format))
+    return 0
+
+def _inspect_configured_project(arguments: argparse.Namespace) -> int:
+    """Resolve a project against the configured root before inspection.
+
+    Reuse the established configuration loader and redacted projection.
+    Never substitute the display name for a filesystem key or a missing
+    project document for inherited defaults.
+
+    :param arguments: Parsed locate or config options and independent IDs.
+    :returns: Zero after complete successful output.
+    :raises ApplicationError: Invalid selection, configuration or storage.
+    """
+    from noctis_lorica.configuration_cli import _runtime
+    from noctis_lorica.configuration_resolution import resolve_configuration
+    from noctis_lorica.configuration_snapshot import inspect_configuration
+    from noctis_lorica.deployment_loader import JsonDeploymentLoader
+    from noctis_lorica.project_inspection import load_project_settings, locate_project_paths
+
+    loaded = JsonDeploymentLoader().load(arguments.config)
+    deployment = loaded.settings
+    identity = _observe_storage(argparse.Namespace(
+        storage_root=deployment["storage"]["root"], deployment_id=deployment["deployment_id"],
+        storage_id=arguments.storage_id,
+    ))
+    snapshot = JsonRegistryReader(identity, registry_id=arguments.registry_id).read()
+    record = _select(snapshot, arguments.selector, include_path=True)
+    if arguments.projects_action == "locate":
+        document = locate_project_paths(identity, record)
+        guard_nonsecret_json(document)
+        if arguments.format == "json":
+            output = json.dumps(document, indent=2, ensure_ascii=True)
+        else:
+            lines = [f"project_id: {json.dumps(record.project_id)}"]
+            for label, item in document["paths"].items():
+                status = "present" if item["present"] else "absent"
+                lines.append(f"{label}: {json.dumps(item['path'], ensure_ascii=True)} ({status})")
+            output = "\n".join(lines)
+    else:
+        settings = load_project_settings(identity, record)
+        effective = resolve_configuration(deployment, project=settings,
+                                          expected_project_id=record.project_id,
+                                          environment=os.environ, runtime=_runtime(arguments))
+        output = json.dumps(inspect_configuration(effective), sort_keys=True, indent=2)
+    print(output)
     return 0

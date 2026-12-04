@@ -585,6 +585,14 @@ filtering, ambiguous lookup fails, and guarded output exposes current
 and historical associations.  Availability remains unknown until
 durable observations exist; no write probe or remote call is performed.
 
+### ADR-065: Establish UUID-Keyed Project Path and Configuration Inspection
+
+[ADR-065](ADR-065-establish-uuid-keyed-project-path-and-configuration-inspection.md) adds configured-root project path and effective settings inspection.
+Selection accepts UUID, current name or exact source path and rejects
+ambiguity.  UUID-keyed paths report observed presence without creation;
+effective settings use the existing strict decoder and redacted
+projection.  No write preflight or remote operation is performed.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -654,3 +662,4 @@ durable observations exist; no write probe or remote call is performed.
 - [ADR-062: Establish Explicit Preferred-Name Resolution](ADR-062-establish-explicit-preferred-name-resolution.md)
 - [ADR-063: Establish Deterministic Project Name Candidates](ADR-063-establish-deterministic-project-name-candidates.md)
 - [ADR-064: Establish Read-Only Project Inspection Commands](ADR-064-establish-read-only-project-inspection-commands.md)
+- [ADR-065: Establish UUID-Keyed Project Path and Configuration Inspection](ADR-065-establish-uuid-keyed-project-path-and-configuration-inspection.md)
