@@ -193,22 +193,22 @@ def _unique(pairs: list[tuple[str, object]]) -> dict:
 
 
 def _number(token: str) -> int:
-    """Accept only the exact numeric token used by the version-one schema.
+    """Accept only exact integer tokens used by supported record versions.
 
     :param token: Decoder-supplied numeric token.
-    :returns: Integer one.
+    :returns: Integer one or two.
     :raises RegistryReadError: Unsupported numeric value.
     """
-    if token != "1":
+    if token not in ("1", "2"):
         raise RegistryReadError("invalid registry JSON number")
-    return 1
+    return int(token)
 
 
 def _decode(data: bytes, deployment_id: str) -> ProjectRecord:
     """Decode strict UTF-8 JSON, then apply the closed domain schema.
 
-    Version one contains only one numeric field, schema_version. Reject
-    floats, constants and other integer tokens before numeric conversion.
+    Both supported versions contain only one numeric field, schema_version. Reject
+    floats, constants and unsupported integer tokens before numeric conversion.
 
     :param data: Bounded record bytes.
     :param deployment_id: Independent deployment identity.

@@ -346,6 +346,11 @@ registry mutation with immutable identity and reservation protection.
 See [registry mutation](doc/project-registry.md#coordinated-registry-record-mutation).
 Explicit initialization and operational registration remain separate.
 
+[ADR-068](doc/adr/ADR-068-establish-audited-project-lifecycle-transitions.md) adds explicitly authorized
+lifecycle transitions with atomic state and history publication.
+Version-one records remain readable; actual transitions introduce
+version-two records.  See [audited lifecycle transitions](doc/project-registry.md#audited-lifecycle-transitions).
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

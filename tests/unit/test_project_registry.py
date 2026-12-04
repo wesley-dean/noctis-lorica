@@ -23,6 +23,7 @@ def project() -> ProjectRecord:
 def document() -> dict:
     """Return a decoded JSON-shaped fixture, with tuple collections as arrays."""
     value = asdict(project())
+    del value["lifecycle_history"]
     for key in ("consumer_bindings", "historical_sources", "historical_consumers", "historical_names"):
         value[key] = list(value[key])
     return value

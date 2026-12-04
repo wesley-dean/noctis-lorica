@@ -603,6 +603,15 @@ fail.  Readback and actual observed byte limits are checked under the lock.
 Explicit initialization, audited transitions, multi-file onboarding and
 shared-storage validation remain separate.
 
+### ADR-068: Establish Audited Project Lifecycle Transitions
+
+[ADR-068](adr/ADR-068-establish-audited-project-lifecycle-transitions.md) establishes explicit, currently authorized archive, restore and
+logical-delete transitions under the registry lock.  A version-two
+record publishes state and contiguous audit history atomically while
+retaining version-one compatibility and all identity reservations.
+Deleted projects remain tombstones; CLI policy composition, audit
+display, operational eligibility and shared-storage validation remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
