@@ -830,6 +830,10 @@ and multipart import remain separate.
 
 [ADR-099](adr/ADR-099-establish-bounded-local-scan-worker-admission.md) constrains local worker waves by deployment, scanner and project-effective limits, allocates private workspaces and reserves outer supervision time for cleanup. Independent localized failures can continue, while uncertain quiescence stops new admission after draining the wave. Actual resource enforcement, durable orchestration and cross-runner scheduling remain separate.
 
+### ADR-100: Establish Pure Processing Continuation Policy
+
+[ADR-100](adr/ADR-100-establish-pure-processing-continuation-policy.md) establishes a pure operational outcome and stop policy for contained failures, exclusions, denials and shared integrity failures. Independent work remains conditional on established dependency independence, current authorization and verified integrity; unknown containment stops deployment admission. The caller retains exact affected identities, validates evidence and aggregates failure history; no orchestration or empirical qualification is introduced.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

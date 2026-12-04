@@ -709,3 +709,9 @@ verification and atomic publication remain separate.
 [ADR-099](doc/adr/ADR-099-establish-bounded-local-scan-worker-admission.md) defines
 [bounded worker admission and private workspaces](doc/scan-workers.md).
 Integrated durable dispatch and cross-runner scheduling remain separate.
+
+## Processing continuation policy
+
+[ADR-100](doc/adr/ADR-100-establish-pure-processing-continuation-policy.md) defines the
+[pure processing outcome and continuation policy](doc/continuation.md).
+Actual dependency scheduling, durable aggregation and notification remain separate.
