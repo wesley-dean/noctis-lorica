@@ -414,6 +414,9 @@ references without resolving credentials.
 [Discovery coverage](doc/discovery-dispatch.md#account-and-namespace-coverage)
 accounts for expected scopes and negotiated repository-list page evidence.
 
+[Exact source checkout](doc/checkout.md) retrieves and verifies the
+recorded immutable commit in a private temporary workspace.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

@@ -38,3 +38,10 @@ fixtures compare vendor-normalized observations, distinguish empty and
 unresolved states, exercise changes and missing flags, preserve large IDs
 across installation scopes and compose actual paging over synthetic HTTPS.
 Live compatibility and source object verification remain outstanding.
+
+## Exact checkout
+
+The [shared checkout boundary](checkout.md) now supplies the checkout
+capability under ADR-085. Install the updated executable and manifest
+together; the reference plugin requires Git. Exact recorded objects are
+retrieved without moving branch fallback. Live compatibility remains unverified.

@@ -44,3 +44,10 @@ requires separate authorized validation.
 
 - [GitHub repository REST endpoints](https://docs.github.com/en/rest/repos/repos?apiVersion=2022-11-28)
 - [GitHub branch REST endpoints](https://docs.github.com/en/rest/branches/branches?apiVersion=2022-11-28)
+
+## Exact checkout
+
+The [shared checkout boundary](checkout.md) now supplies the checkout
+capability under ADR-085. Install the updated executable and manifest
+together; the reference plugin requires Git. Exact recorded objects are
+retrieved without moving branch fallback. Live compatibility remains unverified.
