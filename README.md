@@ -421,6 +421,10 @@ The [DefectDojo consumer configuration](doc/defectdojo-configuration.md)
 validates reference integration settings without accessing credentials or
 contacting the service. Actual HTTP and installed API validation remain separate.
 
+The [scoped DefectDojo HTTP client](doc/defectdojo-client.md) adds bounded
+GET and JSON POST transport with explicit scope and conservative outcomes.
+Installed-version compatibility remains unverified.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

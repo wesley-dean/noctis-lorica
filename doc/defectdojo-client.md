@@ -1,0 +1,49 @@
+# Scoped DefectDojo HTTP client
+
+[ADR-087](adr/ADR-087-establish-scoped-defectdojo-http-transport.md) establishes a standard-library adapter-local
+transport. The application core and read-only forge clients are unchanged.
+
+Construct one client per independently authorized attempt with current
+[settings](defectdojo-configuration.md), the scoped child environment
+from ADR-047, and an exact tuple of permitted GET/POST API-relative paths.
+The scope must be supplied by trusted operation composition; the transport
+does not issue grants, verify remote user identity, or infer authorization
+from configured credentials. Query filters and JSON bodies also require
+independent operation-level authorization.
+
+The client preserves the configured origin and deployment/API prefixes,
+uses certificate and hostname verification and the configured HTTP I/O
+timeout, and sends only the selected injected credential using the
+candidate Token authentication scheme. It does not use ambient proxies,
+follow redirects, or automatically retry any request. Request and response
+JSON are bounded to 8 MiB, with strict response framing, duplicate-member
+rejection and the existing disclosure guard. Raw remote response bodies
+and headers do not appear in diagnostics. The client is not serializable;
+guarded decoded response objects are transient untrusted evidence, not
+safe to log or persist wholesale.
+
+| Outcome | Interpretation |
+| --- | --- |
+| local_failure | Local scope, input, credential or pre-request failure; no submission established |
+| read_failure | Unsuccessful or unverifiable GET |
+| http_rejection | Observed 4xx other than 408; not proof of unchanged remote state |
+| indeterminate | Attempted POST with transport failure, 408, 3xx, 5xx or invalid success evidence |
+| AcceptedSubmission | Guarded 200, 201, 202 or empty 204 response; never verified completion |
+
+A 429 blocks further requests on that client. Reconcile uncertain mutations
+before any retry. A new client requires fresh authority and credential
+resolution. The operation layer owns durable intent and verified remote
+completion; this transport alone cannot establish either.
+
+The initial GET pagination contract is a candidate DRF limit/offset
+shape with count, next, previous and results. It uses fixed 100-item
+pages and at most 1000 pages, rejects changed counts and mismatching
+next links, and reconstructs the target rather than following links.
+Normal exhaustion is necessary for complete traversal, not proof of
+a consistent remote snapshot. An installed API that caps page size
+differently or emits a different link shape fails closed.
+
+POST currently accepts only JSON objects. Multipart SARIF uploads,
+remote object identity, installed-version permissions, actual pagination,
+provisioning, reconciliation, and import policy remain later work.
+No live DefectDojo compatibility is claimed.

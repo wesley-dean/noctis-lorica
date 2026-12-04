@@ -774,6 +774,14 @@ reference, requires HTTPS and literal relative endpoints, and defaults to
 unverified observations without automatic closure. Actual authorization, API
 compatibility and remote behavior remain separate.
 
+### ADR-087: Establish Scoped DefectDojo HTTP Transport
+
+[ADR-087](adr/ADR-087-establish-scoped-defectdojo-http-transport.md) establishes a separate adapter-local HTTPS transport
+with exact authorized method/path scopes, bounded JSON and conservative
+pagination. HTTP rejection, ambiguous mutation and accepted submission
+remain distinct from verified remote completion. Actual DefectDojo behavior
+and multipart import remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

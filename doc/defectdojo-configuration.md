@@ -70,3 +70,5 @@ provisioning; they never authorize name-only adoption or replacement of
 existing bindings. No API requests, remote objects, secrets or permission
 checks are involved here. Installed API version, TLS transport, actual
 parser and triage semantics remain separate verification work.
+
+See the [scoped HTTP client](defectdojo-client.md) for the separate transport contract.
