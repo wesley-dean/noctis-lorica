@@ -69,3 +69,7 @@ with confirmed cleanup and matching configuration uses incomplete.
 Do not infer findings, analyzer support, actual version or failure
 of analysis from that response. Synthetic tests exercise the
 boundary without using a real daemon or scanner.
+
+[ADR-099](adr/ADR-099-establish-bounded-local-scan-worker-admission.md) defines
+[local worker admission and supervisor budget](scan-workers.md), including
+private attempt allocation and conservative stop on uncertain cleanup.

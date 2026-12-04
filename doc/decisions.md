@@ -826,6 +826,10 @@ and multipart import remain separate.
 
 [ADR-098](adr/ADR-098-establish-descriptor-relative-verbatim-report-staging.md) stages all original report paths and regular-file bytes under a fresh explicit staging UUID, using no-follow descriptor-relative copying and observed source metadata comparisons. Unsafe objects or detected changes fail closed and incomplete staging remains quarantined. Actual manifest inventory verification, atomic publication and shared-storage qualification remain separate.
 
+### ADR-099: Establish Bounded Local Scan Worker Admission
+
+[ADR-099](adr/ADR-099-establish-bounded-local-scan-worker-admission.md) constrains local worker waves by deployment, scanner and project-effective limits, allocates private workspaces and reserves outer supervision time for cleanup. Independent localized failures can continue, while uncertain quiescence stops new admission after draining the wave. Actual resource enforcement, durable orchestration and cross-runner scheduling remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
