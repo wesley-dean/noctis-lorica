@@ -341,6 +341,11 @@ filesystem coordination primitive. Local multiprocess contention and owner
 death are tested; the actual shared-storage deployment remains unverified.
 See [shared coordination](doc/storage.md#shared-coordination).
 
+[ADR-067](doc/adr/ADR-067-establish-coordinated-single-record-registry-mutation.md) adds coordinated single-record
+registry mutation with immutable identity and reservation protection.
+See [registry mutation](doc/project-registry.md#coordinated-registry-record-mutation).
+Explicit initialization and operational registration remain separate.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

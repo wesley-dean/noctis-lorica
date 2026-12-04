@@ -601,6 +601,15 @@ deleted to break contention; local process-death recovery is verified.
 Shared-storage locking, workflow scope/order, and recovery of protected
 operations remain separate verification and integration requirements.
 
+### ADR-067: Establish Coordinated Single-Record Registry Mutation
+
+[ADR-067](ADR-067-establish-coordinated-single-record-registry-mutation.md) composes the registry reader, exclusive coordination and atomic
+single-record publication.  Duplicate current source bindings preserve
+their owner; stale or protected-field changes and reservation conflicts
+fail.  Readback and actual observed byte limits are checked under the lock.
+Explicit initialization, audited transitions, multi-file onboarding and
+shared-storage validation remain separate.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -672,3 +681,4 @@ operations remain separate verification and integration requirements.
 - [ADR-064: Establish Read-Only Project Inspection Commands](ADR-064-establish-read-only-project-inspection-commands.md)
 - [ADR-065: Establish UUID-Keyed Project Path and Configuration Inspection](ADR-065-establish-uuid-keyed-project-path-and-configuration-inspection.md)
 - [ADR-066: Establish Descriptor-Owned Filesystem Coordination](ADR-066-establish-descriptor-owned-filesystem-coordination.md)
+- [ADR-067: Establish Coordinated Single-Record Registry Mutation](ADR-067-establish-coordinated-single-record-registry-mutation.md)
