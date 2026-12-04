@@ -697,3 +697,9 @@ Actual scanner execution and empirical qualification remain separate.
 [raw scanner adapter](doc/megalinter-scanner.md), with pinned local image
 execution and explicit process/cleanup evidence. Normalized successful
 observations remain blocked pending empirical classification.
+
+## Verbatim report staging
+
+[ADR-098](doc/adr/ADR-098-establish-descriptor-relative-verbatim-report-staging.md) defines
+[complete original-tree staging](doc/report-staging.md). Inventory
+verification and atomic publication remain separate.

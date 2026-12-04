@@ -738,3 +738,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-095: Establish MegaLinter Instance Configuration and Central YAML](ADR-095-establish-megalinter-instance-configuration-and-central-yaml.md)
 - [ADR-096: Establish MegaLinter Runtime Image and YAML Identity](ADR-096-establish-megalinter-runtime-image-and-yaml-identity.md)
 - [ADR-097: Establish Raw MegaLinter Executable Boundary](ADR-097-establish-raw-megalinter-executable-boundary.md)
+- [ADR-098: Establish Descriptor-Relative Verbatim Report Staging](ADR-098-establish-descriptor-relative-verbatim-report-staging.md)

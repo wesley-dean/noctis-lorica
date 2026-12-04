@@ -822,6 +822,10 @@ and multipart import remain separate.
 
 [ADR-097](adr/ADR-097-establish-raw-megalinter-executable-boundary.md) adds an executable scanner that verifies pinned local identity and central configuration before fixed isolated container invocation. Raw exit and cleanup evidence remain separate from the report tree and normalized analyzer coverage. The existing wire contract fails closed until empirical classification, and daemon cleanup or isolation cannot be inferred from client exit.
 
+### ADR-098: Establish Descriptor-Relative Verbatim Report Staging
+
+[ADR-098](adr/ADR-098-establish-descriptor-relative-verbatim-report-staging.md) stages all original report paths and regular-file bytes under a fresh explicit staging UUID, using no-follow descriptor-relative copying and observed source metadata comparisons. Unsafe objects or detected changes fail closed and incomplete staging remains quarantined. Actual manifest inventory verification, atomic publication and shared-storage qualification remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

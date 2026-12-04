@@ -207,3 +207,9 @@ external execution. Missing and ambiguous state require explicit handling.
 [ADR-094](adr/ADR-094-establish-durable-generation-and-destination-stream-ordering.md) establishes protected
 [order records](stream-order.md) directly under runs, independent of run
 retention. Preserve referenced checkpoint history; never reset missing order.
+
+## Verbatim report staging
+
+[ADR-098](adr/ADR-098-establish-descriptor-relative-verbatim-report-staging.md) reserves private
+[staging directories](report-staging.md) beside the future generation.
+Never treat incomplete staging as published evidence.
