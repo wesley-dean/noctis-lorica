@@ -185,5 +185,95 @@ class RegistryDispatchTests(RegistryFixture):
         self.assertNotIn("Traceback", err)
 
 
+class RegistryValidationTests(RegistryFixture):
+    """Exercise public validation and exact independent membership checks."""
+
+    def invoke(self, *args, backup=False, options=None):
+        """Run the public CLI with an explicit root and capture both streams."""
+        from noctis_lorica.cli import main
+
+        selected = list(self.options if options is None else options)
+        if backup:
+            selected[0] = "--backup-root"
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            try:
+                status = main(["projects", "validate", *selected, *args])
+            except SystemExit as error:
+                status = error.code
+        return status, out.getvalue(), err.getvalue()
+
+    def test_backup_and_live_membership(self):
+        """Verify all observed UUIDs, including tombstones, without writes."""
+        self.write_record(_FIRST, "first")
+        self.write_record(_SECOND, "second", "deleted")
+        before = self.contents()
+        with patch("noctis_lorica.storage_preflight._probe", side_effect=AssertionError("write probe")):
+            status, out, err = self.invoke("--expected-project-id", _FIRST,
+                                           "--expected-project-id", _SECOND,
+                                           "--format", "json", backup=True)
+            self.assertEqual((status, err), (0, ""))
+            self.assertEqual(json.loads(out), {
+                "schema_version": 1, "target": "backup", "structural_validation": "passed",
+                "membership_validation": "matched", "observed_projects": 2,
+            })
+            status, out, err = self.invoke("--observed-only", "--format", "json")
+            self.assertEqual((status, err), (0, ""))
+            self.assertEqual(json.loads(out)["membership_validation"], "not_verified")
+        self.assertEqual(self.contents(), before)
+
+    def test_empty_and_membership_mismatch(self):
+        """Distinguish explicit emptiness, missing records and unexpected members."""
+        self.assertEqual(self.invoke("--expect-empty", backup=True)[0], 0)
+        path = self.write_record(_FIRST, "first")
+        status, out, err = self.invoke("--expected-project-id", _SECOND, backup=True)
+        self.assertEqual((status, out), (1, ""))
+        self.assertIn("missing=1, unexpected=1", err)
+        path.unlink()
+        status, out, err = self.invoke("--expected-project-id", _FIRST, backup=True)
+        self.assertEqual((status, out), (1, ""))
+        self.assertIn("missing=1, unexpected=0", err)
+        self.assertNotIn(_FIRST, err)
+
+    def test_invalid_expectations(self):
+        """Require independent backup membership and reject malformed or repeated IDs."""
+        for options in (("--observed-only",), ("--expected-project-id", "synthetic-secret"),
+                        ("--expected-project-id", _FIRST, "--expected-project-id", _FIRST)):
+            status, out, err = self.invoke(*options, backup=True)
+            self.assertEqual((status, out), (3, ""))
+            self.assertNotIn("synthetic-secret", err)
+        self.assertEqual(self.invoke(backup=True)[0], 2)
+
+    def test_corruption_and_historical_conflict(self):
+        """Reject corrupt JSON and duplicated historical names without leaking values."""
+        self.write_record(_FIRST, "first", historical_names=["former"])
+        broken = self.write_record(_SECOND, "second", historical_names=["former"])
+        before = self.contents()
+        status, out, err = self.invoke("--observed-only")
+        self.assertEqual((status, out), (1, ""))
+        self.assertIn("reservations", err)
+        self.assertNotIn("former", err)
+        self.assertEqual(self.contents(), before)
+        broken.write_bytes(b"{synthetic-secret")
+        before = self.contents()
+        status, out, err = self.invoke("--observed-only")
+        self.assertEqual((status, out), (1, ""))
+        self.assertIn("JSON", err)
+        self.assertNotIn("synthetic-secret", err)
+        self.assertEqual(self.contents(), before)
+
+    def test_wrong_identity_and_missing_registry(self):
+        """Validate independent root and registry identities and reject missing state."""
+        options = list(self.options)
+        options[3] = "other-deployment"
+        status, out, err = self.invoke("--expect-empty", backup=True, options=options)
+        self.assertEqual((status, out), (3, ""))
+        self.assertNotIn("other-deployment", err)
+        (self.projects.parent / "identity").unlink()
+        status, out, err = self.invoke("--expect-empty", backup=True)
+        self.assertEqual((status, out), (1, ""))
+        self.assertIn("missing", err)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -351,6 +351,10 @@ be revisited before operational readiness.
 
 [ADR-104](ADR-104-establish-explicit-first-use-registry-initialization.md) establishes explicit, independently authorized empty registry creation under the existing registry lock. The operation rejects any prior-use evidence, uses exclusive directory and marker creation, and verifies the empty registry through the established reader. Interrupted creation requires operator reconciliation rather than automatic retry, repair or deletion. Local behavior does not qualify shared storage or establish historical absence.
 
+### ADR-105: Establish Read-Only Registry and Backup Validation
+
+[ADR-105](ADR-105-establish-read-only-registry-and-backup-validation.md) exposes explicit read-only registry validation against independently supplied identities and expected membership. Backup validation requires exact independent UUID membership, including tombstones; live structural-only validation explicitly leaves membership unverified. Fixed diagnostics and count-only output avoid exposing record contents. Validation does not establish historical equivalence, backup authenticity or restoration authority.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
@@ -765,3 +769,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-102: Establish Jenkins Deployment Configuration Boundary](ADR-102-establish-jenkins-deployment-configuration-boundary.md)
 - [ADR-103: Establish Scoped Jenkins Credential Binding](ADR-103-establish-scoped-jenkins-credential-binding.md)
 - [ADR-104: Establish Explicit First-Use Registry Initialization](ADR-104-establish-explicit-first-use-registry-initialization.md)
+- [ADR-105: Establish Read-Only Registry and Backup Validation](ADR-105-establish-read-only-registry-and-backup-validation.md)

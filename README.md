@@ -741,3 +741,11 @@ registry creation under the registry lock. See the
 Existing or ambiguous state is rejected; interrupted creation requires
 reconciliation. No initialization CLI or shared-storage qualification is
 introduced.
+
+## Registry and backup validation
+
+[ADR-105](doc/adr/ADR-105-establish-read-only-registry-and-backup-validation.md) adds the read-only
+`noctis projects validate` command. Backup validation requires independent
+expected identities and exact UUID membership. Live structural-only
+validation is explicitly limited to observed records. See the
+[validation contract](doc/project-registry.md#registry-and-backup-validation).
