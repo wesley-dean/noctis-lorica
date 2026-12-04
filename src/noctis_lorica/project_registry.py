@@ -1,0 +1,301 @@
+"""Define immutable project registry records and pure identity invariants.
+
+ADR-060 refines ADR-012, ADR-013 and ADR-016. No filesystem, destination,
+credential, authorization, migration or mutation operations occur here.
+Validated snapshots are not evidence of durable identity continuity.
+"""
+
+import re
+import unicodedata
+from dataclasses import dataclass, fields
+from uuid import UUID, uuid4
+
+from noctis_lorica.errors import ApplicationError
+
+
+class RegistryValidationError(ApplicationError):
+    """Indicate invalid registry data using fixed, non-reflecting diagnostics."""
+
+
+def _text(value: object, limit: int = 1024) -> str:
+    """Check opaque nonempty text without normalization or interpretation.
+
+    :param value: Decoded metadata or native identity.
+    :param limit: Maximum character count.
+    :returns: Original text.
+    :raises RegistryValidationError: Invalid text.
+    """
+    if (not isinstance(value, str) or not 1 <= len(value) <= limit
+            or value != value.strip()
+            or any(unicodedata.category(c).startswith("C") for c in value)):
+        raise RegistryValidationError("invalid registry text")
+    return value
+
+
+def _identifier(value: object) -> None:
+    """Require the ADR-039 configured identifier grammar.
+
+    :param value: Deployment or configured installation/instance identifier.
+    :raises RegistryValidationError: Invalid identifier.
+    """
+    if re.fullmatch(r"[a-z0-9]+(?:[-._][a-z0-9]+)*", _text(value, 128)) is None:
+        raise RegistryValidationError("invalid registry instance identifier")
+
+
+def _uuid(value: object) -> None:
+    """Require a canonical non-nil application UUID as in ADR-045.
+
+    :param value: Application-owned identity string.
+    :raises RegistryValidationError: Invalid UUID.
+    """
+    if not isinstance(value, str) or len(value) != 36:
+        raise RegistryValidationError("invalid registry UUID")
+    try:
+        parsed = UUID(value)
+    except ValueError:
+        raise RegistryValidationError("invalid registry UUID") from None
+    if str(parsed) != value or not parsed.int:
+        raise RegistryValidationError("invalid registry UUID")
+
+
+def new_project_id() -> str:
+    """Generate a UUIDv4 candidate; allocation requires coordinated uniqueness checks.
+
+    :returns: Canonical candidate UUID, not a registered identity.
+    """
+    return str(uuid4())
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class SourceBinding:
+    """Identify a source by stable forge installation and opaque native ID.
+
+    Accounts, names and paths do not participate in equality or reservation.
+    """
+
+    forge_instance_id: str
+    native_id: str
+
+    def __post_init__(self) -> None:
+        """Reject malformed identifiers at construction.
+
+        :raises RegistryValidationError: Invalid source identity.
+        """
+        _identifier(self.forge_instance_id)
+        _text(self.native_id)
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class SourceMetadata:
+    """Store replaceable observed source names separately from identity.
+
+    Upstream archival is an observation, not application lifecycle or authority.
+    No account, endpoint, checkout URL or credential is persisted here.
+    """
+
+    namespace: str
+    name: str
+    archived: bool
+
+    def __post_init__(self) -> None:
+        """Validate ADR-044 name components and the observed archive flag.
+
+        :raises RegistryValidationError: Invalid source metadata.
+        """
+        namespace = _text(self.namespace)
+        _text(self.name, 255)
+        for component in (*namespace.split("/"), self.name):
+            _text(component, 255)
+            if component in (".", "..") or "/" in component or "\\" in component:
+                raise RegistryValidationError("invalid registry source name")
+        if type(self.archived) is not bool:
+            raise RegistryValidationError("invalid observed archive flag")
+
+    @property
+    def canonical_path(self) -> str:
+        """Return the observed repository path, not a local path or identity."""
+        return f"{self.namespace}/{self.name}"
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class ConsumerBinding:
+    """Bind a consumer-native object to a project, context or analyzer stream.
+
+    Native IDs are scoped by consumer instance and object kind. Stream slots
+    additionally identify the originating scanner and opaque analyzer ID.
+    """
+
+    consumer_instance_id: str
+    kind: str
+    native_id: str
+    scanner_instance_id: str | None
+    analyzer_id: str | None
+
+    def __post_init__(self) -> None:
+        """Validate the generic ADR-045 binding vocabulary and stream scope.
+
+        :raises RegistryValidationError: Invalid binding or stream scope.
+        """
+        _identifier(self.consumer_instance_id)
+        _text(self.native_id)
+        if self.kind not in ("project", "context", "stream"):
+            raise RegistryValidationError("invalid registry consumer binding kind")
+        if self.kind == "stream":
+            _identifier(self.scanner_instance_id)
+            _text(self.analyzer_id)
+        elif self.scanner_instance_id is not None or self.analyzer_id is not None:
+            raise RegistryValidationError("unexpected registry stream scope")
+
+    @property
+    def reservation(self) -> tuple[str, str, str]:
+        """Return the native-object reservation key, independent of slot."""
+        return self.consumer_instance_id, self.kind, self.native_id
+
+    @property
+    def slot(self) -> tuple[str, str, str | None, str | None]:
+        """Return the per-project active association slot."""
+        return self.consumer_instance_id, self.kind, self.scanner_instance_id, self.analyzer_id
+
+
+def _unique(values: tuple) -> None:
+    """Reject duplicate reservation keys without reflecting their contents.
+
+    :param values: Immutable sequence of validated hashable keys.
+    :raises RegistryValidationError: Duplicate key.
+    """
+    if len(set(values)) != len(values):
+        raise RegistryValidationError("duplicate registry identity or reservation")
+
+
+def _typed_tuple(values: object, item_type: type) -> None:
+    """Require an immutable collection containing exactly the expected type.
+
+    :param values: Candidate immutable collection.
+    :param item_type: Required concrete item type.
+    :raises RegistryValidationError: Mutable or invalid collection.
+    """
+    if type(values) is not tuple or any(type(item) is not item_type for item in values):
+        raise RegistryValidationError("invalid registry collection")
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class ProjectRecord:
+    """Represent one version-one project record, including retired reservations.
+
+    A record is an immutable value; later authorized operations may replace
+    metadata while preserving UUID and reservations. This constructor cannot
+    establish continuity with prior records or permission to mutate storage.
+    """
+
+    schema_version: int
+    deployment_id: str
+    project_id: str
+    source: SourceBinding
+    metadata: SourceMetadata
+    allocated_name: str
+    lifecycle: str
+    consumer_bindings: tuple[ConsumerBinding, ...]
+    historical_sources: tuple[SourceBinding, ...]
+    historical_consumers: tuple[ConsumerBinding, ...]
+    historical_names: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        """Validate record shape, identity and local reservation invariants.
+
+        :raises RegistryValidationError: Invalid or inconsistent record.
+        """
+        if type(self.schema_version) is not int or self.schema_version != 1:
+            raise RegistryValidationError("unsupported registry record version")
+        _identifier(self.deployment_id)
+        _uuid(self.project_id)
+        if type(self.source) is not SourceBinding or type(self.metadata) is not SourceMetadata:
+            raise RegistryValidationError("invalid registry source record")
+        _text(self.allocated_name)
+        if self.lifecycle not in ("active", "archived", "deleted"):
+            raise RegistryValidationError("invalid project lifecycle")
+        _typed_tuple(self.consumer_bindings, ConsumerBinding)
+        _typed_tuple(self.historical_sources, SourceBinding)
+        _typed_tuple(self.historical_consumers, ConsumerBinding)
+        _typed_tuple(self.historical_names, str)
+        for name in self.historical_names:
+            _text(name)
+        _unique((self.source, *self.historical_sources))
+        _unique(tuple(item.reservation for item in self.consumer_bindings + self.historical_consumers))
+        _unique(tuple(item.slot for item in self.consumer_bindings))
+        _unique((self.allocated_name, *self.historical_names))
+
+
+def _object(value: object, record_type: type) -> dict:
+    """Require the exact decoded fields of a version-one record type.
+
+    :param value: Decoded JSON object.
+    :param record_type: Domain record class.
+    :returns: Shallow copy, without mutating the input.
+    :raises RegistryValidationError: Wrong object shape.
+    """
+    if not isinstance(value, dict) or value.keys() != {field.name for field in fields(record_type)}:
+        raise RegistryValidationError("invalid registry record fields")
+    return dict(value)
+
+
+def _array(value: object, record_type: type) -> tuple:
+    """Convert a decoded array to immutable validated domain values.
+
+    :param value: Decoded JSON array.
+    :param record_type: Item class, or str for historical names.
+    :returns: Immutable collection independent of the input array.
+    :raises RegistryValidationError: Invalid array or item.
+    """
+    if not isinstance(value, list):
+        raise RegistryValidationError("invalid registry array")
+    if record_type is str:
+        return tuple(_text(item) for item in value)
+    return tuple(record_type(**_object(item, record_type)) for item in value)
+
+
+def parse_project_record(value: object, *, deployment_id: str) -> ProjectRecord:
+    """Validate a finite decoded record against independent deployment identity.
+
+    Raw JSON limits, duplicate keys, filename identity, filesystem integrity
+    and current configuration references belong to the read adapter. Historical
+    installations need not remain configured. No input is modified.
+
+    :param value: Finite acyclic decoded JSON record.
+    :param deployment_id: Independently selected deployment identifier.
+    :returns: Immutable validated project record.
+    :raises RegistryValidationError: Invalid schema, ownership or invariants.
+    """
+    _identifier(deployment_id)
+    record = _object(value, ProjectRecord)
+    if record["deployment_id"] != deployment_id:
+        raise RegistryValidationError("registry deployment mismatch")
+    record["source"] = SourceBinding(**_object(record["source"], SourceBinding))
+    record["metadata"] = SourceMetadata(**_object(record["metadata"], SourceMetadata))
+    for key, record_type in (("consumer_bindings", ConsumerBinding),
+                             ("historical_sources", SourceBinding),
+                             ("historical_consumers", ConsumerBinding),
+                             ("historical_names", str)):
+        record[key] = _array(record[key], record_type)
+    return ProjectRecord(**record)
+
+
+def validate_registry_records(records: tuple[ProjectRecord, ...], *, deployment_id: str) -> None:
+    """Check complete-snapshot uniqueness, including all logical tombstones.
+
+    Exact allocated-name equality is only the registry invariant; allocation
+    must separately check destination syntax, canonicalization and occupancy.
+    This check grants no authority and does not coordinate competing writers.
+
+    :param records: Complete immutable candidate snapshot, not a partial page.
+    :param deployment_id: Independently selected deployment identifier.
+    :raises RegistryValidationError: Wrong deployment, duplicate UUID or reservation.
+    """
+    _identifier(deployment_id)
+    _typed_tuple(records, ProjectRecord)
+    if any(record.deployment_id != deployment_id for record in records):
+        raise RegistryValidationError("registry deployment mismatch")
+    _unique(tuple(record.project_id for record in records))
+    _unique(tuple(binding for record in records for binding in (record.source, *record.historical_sources)))
+    _unique(tuple(binding.reservation for record in records
+                  for binding in record.consumer_bindings + record.historical_consumers))
+    _unique(tuple(name for record in records for name in (record.allocated_name, *record.historical_names)))

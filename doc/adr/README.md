@@ -544,6 +544,14 @@ must meet phase capabilities and explicit executable prerequisites.
 Local check records exclude raw values and do not establish registry,
 connectivity, credential or operational readiness.
 
+### ADR-060: Establish Version-One Project Registry Domain Records
+
+[ADR-060](ADR-060-establish-version-one-project-registry-domain-records.md) defines frozen version-one project records, scoped source and consumer
+identities, separate observed metadata and current/retired reservations.
+Pure validation rejects malformed records and duplicate complete-snapshot
+identities, including tombstones.  Durable continuity, storage, coordinated
+mutation and remote authority remain separate requirements.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -608,3 +616,4 @@ connectivity, credential or operational readiness.
 - [ADR-057: Establish Explicit Environment Credential Bindings](ADR-057-establish-explicit-environment-credential-bindings.md)
 - [ADR-058: Establish Bounded Credential Disclosure Guards](ADR-058-establish-bounded-credential-disclosure-guards.md)
 - [ADR-059: Establish Phase-Aware Local Preflight](ADR-059-establish-phase-aware-local-preflight.md)
+- [ADR-060: Establish Version-One Project Registry Domain Records](ADR-060-establish-version-one-project-registry-domain-records.md)

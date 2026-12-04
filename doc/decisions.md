@@ -537,6 +537,14 @@ must meet phase capabilities and explicit executable prerequisites.
 Local check records exclude raw values and do not establish registry,
 connectivity, credential or operational readiness.
 
+### ADR-060: Establish Version-One Project Registry Domain Records
+
+[ADR-060](adr/ADR-060-establish-version-one-project-registry-domain-records.md) defines frozen version-one project records, scoped source and consumer
+identities, separate observed metadata and current/retired reservations.
+Pure validation rejects malformed records and duplicate complete-snapshot
+identities, including tombstones.  Durable continuity, storage, coordinated
+mutation and remote authority remain separate requirements.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
