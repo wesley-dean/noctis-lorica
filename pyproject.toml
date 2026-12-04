@@ -16,6 +16,7 @@ dependencies = []
 noctis = "noctis_lorica.cli:main"
 noctis-github-forge = "noctis_lorica.adapters.github_forge:main"
 noctis-gitea-forge = "noctis_lorica.adapters.gitea_forge:main"
+noctis-megalinter-scanner = "noctis_lorica.adapters.megalinter_scanner:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

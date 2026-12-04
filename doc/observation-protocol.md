@@ -152,3 +152,11 @@ The pure validators reuse the common raw JSON and correlation rules.
 They do not execute tools, inspect files, confirm remote effects or establish
 authorization. Run `python -I -B tests/run_tests.py` for synthetic contract
 tests. Actual integrations and executable conformance remain separate.
+
+## Reference scanner raw execution
+
+[ADR-097](adr/ADR-097-establish-raw-megalinter-executable-boundary.md) defines the
+[reference MegaLinter executable](megalinter-scanner.md). Until its
+POC-backed classifier is implemented, it retains separate protected
+raw execution evidence and returns failure with null result; no
+normalized scanner coverage is asserted from a raw process exit.

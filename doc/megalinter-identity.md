@@ -39,3 +39,7 @@ mounted read-only and the verified local image is selected. No
 time-of-check/time-of-use guarantee or publisher verification is
 established by inspection. Synthetic tests do not prove actual Docker
 or scanner compatibility, version, isolation or execution behavior.
+
+[ADR-097](adr/ADR-097-establish-raw-megalinter-executable-boundary.md) uses this identity in the
+[raw scanner executable](megalinter-scanner.md). Runtime qualification
+and semantic coverage remain separate.

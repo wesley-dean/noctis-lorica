@@ -818,6 +818,10 @@ and multipart import remain separate.
 
 [ADR-096](adr/ADR-096-establish-megalinter-runtime-image-and-yaml-identity.md) distinguishes configured image selectors, inspected repository digest and local image ID, and independently confirms pinned resolution before execution. Exact bounded central YAML bytes are hashed and revalidated alongside original policy and pinned identity. OCI version labels are declared metadata; actual scanner execution, publisher trust and isolation remain separate.
 
+### ADR-097: Establish Raw MegaLinter Executable Boundary
+
+[ADR-097](adr/ADR-097-establish-raw-megalinter-executable-boundary.md) adds an executable scanner that verifies pinned local identity and central configuration before fixed isolated container invocation. Raw exit and cleanup evidence remain separate from the report tree and normalized analyzer coverage. The existing wire contract fails closed until empirical classification, and daemon cleanup or isolation cannot be inferred from client exit.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
