@@ -76,3 +76,7 @@ publication, durable allocation and historical inspection are separate
 tasks. Checksums detect divergence from recorded values, not trusted
 origin or replacement of both records and data. No live scanner is
 invoked by the validator or its fixtures.
+
+[ADR-098](adr/ADR-098-establish-descriptor-relative-verbatim-report-staging.md) implements the preceding
+[verbatim staging boundary](report-staging.md). Actual inventory hashes
+and publication remain separately governed.
