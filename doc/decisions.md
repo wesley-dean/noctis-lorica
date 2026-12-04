@@ -513,6 +513,14 @@ file and directory flush, and distinct indeterminate publication failures.
 It requires external writer coordination and prohibits silent initialization,
 immutable evidence replacement and sweeping unrelated staging.
 
+### ADR-057: Establish Explicit Environment Credential Bindings
+
+[ADR-057](adr/ADR-057-establish-explicit-environment-credential-bindings.md) defines explicit deployment-local reference-to-environment-variable bindings
+and an environment provider bound to one exact authorized grant. It reads
+only the selected current value without caching or enumerating the environment,
+and preserves the minimal child environment contract. Live injection and
+remote authorization remain independently verified deployment obligations.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

@@ -94,3 +94,45 @@ credential is used. The builder verifies local consistency, not actual
 remote permissions or isolation. Concrete providers, full diagnostic
 and serialization guard coverage, and subprocess execution remain
 separate tasks.
+
+## Environment-backed provider
+
+[ADR-057](adr/ADR-057-establish-explicit-environment-credential-bindings.md) establishes an explicit reference-to-variable
+mapping supplied by trusted deployment composition. For example:
+
+```python
+from noctis_lorica.environment_credentials import EnvironmentCredentialProvider
+
+bindings = {
+    "forge-personal": "NOCTIS_SECRET_FORGE_PERSONAL",
+    "dd-local": "NOCTIS_SECRET_DD_LOCAL",
+}
+provider = EnvironmentCredentialProvider(
+    grant=authorized_grant,
+    bindings=bindings,
+    environment=operator_injected_environment,
+)
+```
+
+The names must use the reserved NOCTIS_SECRET_ prefix, followed by
+an uppercase ASCII letter or digit and optional uppercase letters,
+digits and underscores, with a total length of at most 255 characters.
+Reference IDs must use ADR-039 syntax. Distinct references cannot share
+a variable name in the mapping. The operator supplies actual values
+outside JSON configuration, command arguments and logs. Standalone
+composition may explicitly inject os.environ; no ambient default exists.
+
+Construct a new provider from the independently authorized grant for
+each attempt. A mismatched reference or context reads nothing. A matching
+request reads only its bound variable, with no cache or fallback. The
+existing builder checks the returned value and reports missing or invalid
+values using CredentialUnavailableError. Only NOCTIS_CREDENTIAL reaches
+the authorized child; scanner work receives no credential from the builder.
+
+Rotation is observed from the injected mapping on a fresh read. Updating
+another process's environment does not refresh an existing process. Actual
+secret injection, remote permissions and deployment separation remain
+operator obligations. The provider's representation is redacted and it
+rejects pickling; this is not memory isolation or universal secret detection.
+Operational CLI/Jenkins composition and live authentication are not yet
+implemented by this adapter.

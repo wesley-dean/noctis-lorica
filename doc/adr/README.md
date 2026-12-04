@@ -520,6 +520,14 @@ file and directory flush, and distinct indeterminate publication failures.
 It requires external writer coordination and prohibits silent initialization,
 immutable evidence replacement and sweeping unrelated staging.
 
+### ADR-057: Establish Explicit Environment Credential Bindings
+
+[ADR-057](ADR-057-establish-explicit-environment-credential-bindings.md) defines explicit deployment-local reference-to-environment-variable bindings
+and an environment provider bound to one exact authorized grant. It reads
+only the selected current value without caching or enumerating the environment,
+and preserves the minimal child environment contract. Live injection and
+remote authorization remain independently verified deployment obligations.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -581,3 +589,4 @@ immutable evidence replacement and sweeping unrelated staging.
 - [ADR-054: Establish Protected Configuration Snapshots and Redacted Inspection](ADR-054-establish-protected-configuration-snapshots-and-redacted-inspection.md)
 - [ADR-055: Establish Persistent Root Identity and Local Preflight](ADR-055-establish-persistent-root-identity-and-local-preflight.md)
 - [ADR-056: Establish Atomic Mutable Filesystem Record Publication](ADR-056-establish-atomic-mutable-filesystem-record-publication.md)
+- [ADR-057: Establish Explicit Environment Credential Bindings](ADR-057-establish-explicit-environment-credential-bindings.md)

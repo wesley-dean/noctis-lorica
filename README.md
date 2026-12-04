@@ -261,6 +261,11 @@ coordination and phase-aware composition remain separate.
 
 ## Scoped credential boundary
 
+[ADR-057](doc/adr/ADR-057-establish-explicit-environment-credential-bindings.md) adds the explicit environment-backed
+provider for per-attempt grants, with a reserved variable namespace and
+no ambient fallback or value cache. See the
+[credential contract](doc/scoped-credentials.md) for composition.
+
 [ADR-047](doc/adr/ADR-047-establish-scoped-credential-provider-and-child-environment.md) and the
 [credential interface](doc/scoped-credentials.md) define the injected
 provider, exact operation grants and explicit child environment builder.
