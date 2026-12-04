@@ -729,3 +729,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-086: Establish DefectDojo Consumer Instance Configuration](ADR-086-establish-defectdojo-consumer-instance-configuration.md)
 - [ADR-087: Establish Scoped DefectDojo HTTP Transport](ADR-087-establish-scoped-defectdojo-http-transport.md)
 - [ADR-088: Establish Phase-Local Registry and Connectivity Preflight](ADR-088-establish-phase-local-registry-and-connectivity-preflight.md)
+- [ADR-089: Establish Preflight CLI and Independent Operator Authority](ADR-089-establish-preflight-cli-and-independent-operator-authority.md)

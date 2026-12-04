@@ -168,7 +168,7 @@ def _anchor_core_paths(value: object, base: Path) -> None:
                 plugins[key] = [_core_path(item, base) for item in plugins[key]]
 
 
-def _read_file(location: str | Path) -> tuple[Path, bytes]:
+def _read_file(location: str | Path, *, protected: bool = False) -> tuple[Path, bytes]:
     """Read one explicitly selected regular file with a bounded allocation.
 
     Resolve the selected path once, then open the resolved final component
@@ -177,6 +177,7 @@ def _read_file(location: str | Path) -> tuple[Path, bytes]:
     files.  Trusted ancestors are an operator precondition, not a sandbox.
 
     :param location: Explicit file name, absolute or relative to caller CWD.
+    :param protected: Require owner or root ownership and no group/other write.
     :returns: Resolved file path and complete bounded file bytes.
     :raises DeploymentLoadError: Missing, unreadable, nonregular or oversized file.
     """
@@ -189,6 +190,8 @@ def _read_file(location: str | Path) -> tuple[Path, bytes]:
             info = os.fstat(descriptor)
             if not stat.S_ISREG(info.st_mode):
                 raise DeploymentLoadError("configuration must be a regular file")
+            if protected and (info.st_uid not in (0, os.geteuid()) or info.st_mode & 0o022):
+                raise DeploymentLoadError("unprotected authority configuration")
             if info.st_size > MAX_CONFIGURATION_BYTES:
                 raise DeploymentLoadError("configuration file exceeds byte limit")
             data = bytearray()

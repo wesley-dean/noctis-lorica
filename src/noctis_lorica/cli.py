@@ -19,6 +19,7 @@ from noctis_lorica.errors import ApplicationError, ConfigurationError
 from noctis_lorica.plugin_diagnostics import diagnose_failure
 from noctis_lorica.plugin_discovery import discover_plugins
 from noctis_lorica.plugin_registry import InMemoryPluginRegistry, PluginRegistry
+from noctis_lorica.preflight_cli import add_preflight_command, execute_preflight
 from noctis_lorica.registry_cli import (
     AmbiguousProjectError, ProjectNotFoundError, add_registry_command, inspect_projects,
 )
@@ -86,6 +87,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     add_configuration_command(commands)
     add_registry_command(commands)
+    add_preflight_command(commands)
     return parser
 
 
@@ -169,6 +171,8 @@ def _dispatch(arguments: argparse.Namespace) -> int:
         return show_configuration(arguments)
     if arguments.command == "projects":
         return inspect_projects(arguments)
+    if arguments.command == "preflight":
+        return execute_preflight(arguments)
 
     print("noctis: application commands are not implemented yet", file=sys.stderr)
     return 1
