@@ -132,6 +132,13 @@ The adapter must use approved endpoints, TLS verification and separately
 scoped credentials. Do not display raw payloads or exception contexts.
 Common validators cannot prove arbitrary nested values are secret-free.
 
+## GitHub reference transport
+
+[ADR-076](adr/ADR-076-establish-read-only-github-rest-transport.md)
+provides the [GitHub read-only REST client](github-client.md), including
+explicit identity verification and bounded pagination. It is adapter-local
+and does not itself emit normalized forge responses or establish coverage.
+
 ## Offline validation
 
 ```python

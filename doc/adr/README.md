@@ -715,3 +715,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-073: Establish Authorized Source Metadata Reconciliation](ADR-073-establish-authorized-source-metadata-reconciliation.md)
 - [ADR-074: Establish Current Project Work Eligibility Guard](ADR-074-establish-current-project-work-eligibility-guard.md)
 - [ADR-075: Establish Explicit Audited Source Binding Migration](ADR-075-establish-explicit-audited-source-binding-migration.md)
+- [ADR-076: Establish Read-Only GitHub REST Transport](ADR-076-establish-read-only-github-rest-transport.md)

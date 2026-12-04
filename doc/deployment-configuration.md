@@ -132,6 +132,8 @@ is selected automatically or resolved by this lookup.
 Endpoints remain integration-specific nonsecret configuration. Actual
 adapter schemas, remote authentication and authorization are separate.
 The synthetic multi-forge tests exercise the boundary without network I/O.
+The [GitHub reference client](github-client.md) defines its closed integration
+settings schema; executable plugin composition remains separate.
 
 ## Repository source policy
 
