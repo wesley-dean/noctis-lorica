@@ -250,6 +250,14 @@ canonical snapshot serialization are available. See
 requires empty integration settings until trusted production schemas are
 composed; run persistence remains separate.
 
+## Persistent storage preflight
+
+[ADR-055](doc/adr/ADR-055-establish-persistent-root-identity-and-local-preflight.md) and the
+[storage contract](doc/storage.md) establish an independently expected
+storage identity and local filesystem probes. Missing or incorrect roots
+fail without fallback or registry initialization. Shared-storage readiness,
+atomic record publication and phase-aware composition remain separate.
+
 ## Scoped credential boundary
 
 [ADR-047](doc/adr/ADR-047-establish-scoped-credential-provider-and-child-environment.md) and the

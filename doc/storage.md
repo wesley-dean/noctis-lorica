@@ -1,0 +1,98 @@
+# Operator-managed persistent storage
+
+[ADR-055](adr/ADR-055-establish-persistent-root-identity-and-local-preflight.md) refines ADR-018's storage identity and
+local preflight requirements. The persistent root is the explicit
+deployment storage.root; the operator provisions and protects it.
+Noctis does not provision mounts, create replacement roots, or transfer
+persistent data using NFS, SCP or SFTP.
+
+## Expected identity
+
+Choose a distinct storage UUID for each independent storage root and
+retain it in trusted operator configuration outside the candidate
+filesystem. Provision the marker .noctis-storage-identity in the
+intended root only, with the following exact ASCII format (including
+the final newline):
+
+```text
+noctis-storage-v1
+example-deployment
+7c5fb5ce-8f34-4be7-a06d-87a4fd74bc51
+```
+
+The example UUID is synthetic, not a default. The deployment ID must
+match the independently selected deployment. Protect the marker from
+group and other writes; it must be a readable, regular single-link
+file on the root filesystem. The root must not be world-writable.
+Trusted group write access to the root is supported. The operator must
+protect the root and all ancestors against untrusted writers. Do not
+copy the marker to the underlying local mountpoint or another volume.
+
+## Reserved storage layout
+
+```text
+<storage.root>/
+    .noctis-storage-identity
+    config/
+        settings.json
+        megalinter.yml
+        repositories.json
+        projects/<project-uuid>.json
+    registry/
+        projects/<project-uuid>.json
+    reports/
+        <project-uuid>/<run-id>/<generation-uuid>/
+            manifest.json
+            megalinter-reports/
+    runs/
+        <run-id>/
+            inventory.json
+            configuration.json
+            discovery/
+            scan/
+            consumption/<consumer-instance>/
+```
+
+The areas and identity hierarchy reserve a stable layout; concrete
+record schemas, explicit initialization and publication are subsequent
+tasks. Configuration is operator-owned, registry and checkpoints are
+application-owned, and evidence generations are immutable. Deployment
+settings and native scanner YAML may also be selected from explicit
+operator paths outside this illustrative config directory. There is
+no required NAS location. The workspace root remains separate.
+
+## Local preflight interface
+
+```python
+from noctis_lorica.storage_preflight import preflight_storage
+
+observed = preflight_storage(
+    validated_deployment["storage"]["root"],
+    deployment_id=validated_deployment["deployment_id"],
+    storage_id=independently_configured_storage_uuid,
+)
+```
+
+The expected UUID is a required independent application input, not
+a value read from the marker. Phase-aware configuration and CLI wiring
+remain #118; there is no standalone preflight command yet.
+
+The adapter opens directory components without following symlinks,
+verifies the marker before writes, tests local exclusive creation,
+flush, same-parent rename of a file and directory, readback and
+cleanup in a private disposable directory, and rechecks root and
+marker identity. Failures raise a fixed StoragePreflightError.
+It creates no registry or report state. A crash or cleanup failure
+can leave a .noctis-probe-* directory. Reconcile such directories
+only after confirming no invocation owns them; do not indiscriminately
+delete them.
+
+## Verification boundary
+
+Passing the local probe does not establish adequate capacity, future
+availability, cross-runner visibility, locking, crash durability, ACL
+safety, or actual NFS compatibility. Directory fsync is required.
+The marker cannot distinguish a cloned or deliberately forged identity.
+Controlled shared-storage testing under POC D remains necessary.
+Missing or wrong storage must never trigger fallback or automatic
+initialization.

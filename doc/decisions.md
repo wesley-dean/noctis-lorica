@@ -497,6 +497,14 @@ revalidates trusted settings and retains nonsecret reference metadata
 without resolving secrets. The standalone CLI fails closed for nonempty
 integration settings until trusted production validators are composed.
 
+### ADR-055: Establish Persistent Root Identity and Local Preflight
+
+[ADR-055](adr/ADR-055-establish-persistent-root-identity-and-local-preflight.md) establishes an independently expected storage UUID and operator-provisioned
+root identity marker. The local adapter checks identity before temporary
+writes, exercises local write, flush and rename behavior, and fails without
+initializing durable state or falling back. Shared filesystem visibility,
+coordination and recovery remain independently verified deployment obligations.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
