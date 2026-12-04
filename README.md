@@ -259,6 +259,14 @@ fail without fallback or registry initialization. [ADR-056](doc/adr/ADR-056-esta
 explicit indeterminate failure semantics. Shared-storage readiness,
 coordination and phase-aware composition remain separate.
 
+## Phase-aware local preflight
+
+[ADR-059](doc/adr/ADR-059-establish-phase-aware-local-preflight.md) and the
+[local preflight contract](doc/local-preflight.md) compose configuration,
+local storage and phase-specific installation/dependency checks without
+credential lookup. Registry, connectivity and CLI composition remain
+separate tasks.
+
 ## Scoped credential boundary
 
 [ADR-057](doc/adr/ADR-057-establish-explicit-environment-credential-bindings.md) adds the explicit environment-backed
