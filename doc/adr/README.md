@@ -536,6 +536,14 @@ boundaries and protected snapshots fail closed; optional diagnostic
 context is suppressed on rejection. Fixed diagnostics remain, and no
 universal secret detection or additional credential retrieval is implied.
 
+### ADR-059: Establish Phase-Aware Local Preflight
+
+[ADR-059](ADR-059-establish-phase-aware-local-preflight.md) composes existing configuration, storage identity and inert plugin
+checks for discovery, scan and consumption. Selected enabled instances
+must meet phase capabilities and explicit executable prerequisites.
+Local check records exclude raw values and do not establish registry,
+connectivity, credential or operational readiness.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -599,3 +607,4 @@ universal secret detection or additional credential retrieval is implied.
 - [ADR-056: Establish Atomic Mutable Filesystem Record Publication](ADR-056-establish-atomic-mutable-filesystem-record-publication.md)
 - [ADR-057: Establish Explicit Environment Credential Bindings](ADR-057-establish-explicit-environment-credential-bindings.md)
 - [ADR-058: Establish Bounded Credential Disclosure Guards](ADR-058-establish-bounded-credential-disclosure-guards.md)
+- [ADR-059: Establish Phase-Aware Local Preflight](ADR-059-establish-phase-aware-local-preflight.md)

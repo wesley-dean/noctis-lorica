@@ -74,8 +74,8 @@ observed = preflight_storage(
 ```
 
 The expected UUID is a required independent application input, not
-a value read from the marker. Phase-aware configuration and CLI wiring
-remain #118; there is no standalone preflight command yet.
+a value read from the marker. [ADR-059](adr/ADR-059-establish-phase-aware-local-preflight.md) composes the local preflight use case.
+The standalone preflight command remains #120.
 
 The adapter opens directory components without following symlinks,
 verifies the marker before writes, tests local exclusive creation,
