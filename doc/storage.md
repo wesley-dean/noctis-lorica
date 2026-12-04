@@ -33,6 +33,8 @@ copy the marker to the underlying local mountpoint or another volume.
 ```text
 <storage.root>/
     .noctis-storage-identity
+    locks/
+        <key-digest>.lock
     config/
         settings.json
         megalinter.yml
@@ -132,3 +134,47 @@ immutable generation publication, or shared-storage crash durability.
 Same-device bind mounts are not detected. Trusted stable filesystem
 layout remains a precondition. Controlled cross-runner evidence remains
 required for Story 3.3 acceptance.
+
+## Shared coordination
+
+[ADR-066](adr/ADR-066-establish-descriptor-owned-filesystem-coordination.md) defines the application coordination port
+and Linux descriptor-owned filesystem adapter.
+
+Provision a protected locks directory under the verified storage root.
+For group access, arrange the correct ownership, setgid directory,
+umask and ACLs independently. Every participating process must access
+the same underlying directory and lock files. Files are empty stable
+rendezvous objects, created when needed with requested mode 0660
+subject to umask. Never remove or replace them during ordinary
+operation or retention.
+
+~~~python
+from noctis_lorica.coordination import FilesystemCoordinator, LockKey
+
+coordinator = FilesystemCoordinator(observed_storage)
+
+with coordinator.acquire(LockKey("registry"), timeout_seconds=30):
+    # Read and validate current state, perform authorized mutation,
+    # and complete applicable publication while holding the lock.
+    pass
+~~~
+
+The other initial keys are run-allocation and destination-stream.
+The latter takes a tuple of consumer instance, project UUID, scanner
+instance and opaque analyzer ID. These scopes do not implicitly lock
+each other. Later use cases define the required scope and lock order.
+
+Zero timeout permits one attempt; positive budgets bound observed
+contention, not blocked filesystem calls. On the locally tested
+filesystem a killed owner releases its descriptor-held lock without
+unlinking the file. Reacquire before reconciling interrupted work;
+lock recovery does not establish transaction recovery.
+
+Never break a lock by age or PID, and never replace an apparently stale
+lock file. Stop affected operations following suspected storage or lock
+service failure. Quiesce all former owners, reconcile durable state and
+revalidate before resuming. The lock is advisory, not fencing.
+
+Cross-runner semantics on the actual shared filesystem remain
+unverified. Complete POC D before enabling consequential operations
+on that storage. Local preflight alone is not sufficient.

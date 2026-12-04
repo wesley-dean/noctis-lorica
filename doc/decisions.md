@@ -586,6 +586,14 @@ ambiguity.  UUID-keyed paths report observed presence without creation;
 effective settings use the existing strict decoder and redacted
 projection.  No write preflight or remote operation is performed.
 
+### ADR-066: Establish Descriptor-Owned Filesystem Coordination
+
+[ADR-066](adr/ADR-066-establish-descriptor-owned-filesystem-coordination.md) introduces exclusive descriptor-owned filesystem locks for registry,
+run allocation and destination streams. Persistent lock files are never
+deleted to break contention; local process-death recovery is verified.
+Shared-storage locking, workflow scope/order, and recovery of protected
+operations remain separate verification and integration requirements.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
