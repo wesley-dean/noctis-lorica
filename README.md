@@ -399,6 +399,10 @@ and revision handling. Operational dispatch and live validation remain separate.
 runtime plugin registry and scoped credential boundary without vendor-specific
 selection. Durable inventory and operational acceptance remain separate.
 
+Discovery dispatch applies [repository restrictions and retention checks](doc/discovery-dispatch.md)
+before returning candidate inventory, recording aggregate exclusion reasons
+without rejected repository metadata.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
