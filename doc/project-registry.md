@@ -495,3 +495,28 @@ registry lock. Recheck for every consequential operation and retry;
 current authority can change during the check-to-use window or while work
 is in flight. Preserve completed history. The guard does not provide
 remote fencing, rollback, checkpoint integration or distributed durability.
+
+## Explicit audited source binding migration
+
+[ADR-075](adr/ADR-075-establish-explicit-audited-source-binding-migration.md)
+defines an explicit source migration use case and coordinated persistence
+operation. Require the exact project UUID, previous and new bindings,
+current verified target observation, target source policy, actor, reason,
+and independent administrative authority. Reject inactive projects and
+any already reserved target. No automatic matching by source path.
+
+A successful migration writes schema_version 3, preserves all previous
+record fields other than source and observed metadata, appends the former
+binding to historical_sources, and adds source_migration_history. Each
+event contains previous and current SourceBinding objects, actor, reason
+and canonical UTC timestamp. The event chain ends at the current binding;
+previous bindings match the suffix of historical_sources. Version three
+also contains lifecycle_history, possibly empty for a legacy record.
+Existing version-one and version-two documents retain their original
+closed shape. Later lifecycle transitions retain version three and its
+migration history. Guarded inspection exposes the new event array.
+
+No remote mutation or migration CLI is introduced. Definite staging
+failure preserves the original record; post-publication uncertainty
+requires reconciliation, not assumed rollback. Deploy compatible readers
+before using version-three writes.

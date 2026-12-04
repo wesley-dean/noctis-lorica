@@ -222,6 +222,39 @@ class LifecycleEvent:
 
 
 @dataclass(frozen=True, slots=True, repr=False)
+class SourceMigrationEvent:
+    """Record one explicit source rebinding; array order is authoritative.
+
+    Actor and reason are nonsecret metadata supplied by trusted administration.
+    The timestamp is evidence, not a monotonic sequence or proof of identity.
+    """
+
+    previous: SourceBinding
+    current: SourceBinding
+    actor: str
+    reason: str
+    timestamp: str
+
+    def __post_init__(self) -> None:
+        """Validate the binding change and audit metadata.
+
+        :raises RegistryValidationError: Invalid event.
+        """
+        if (type(self.previous) is not SourceBinding or type(self.current) is not SourceBinding
+                or self.previous == self.current):
+            raise RegistryValidationError("invalid source migration event")
+        _text(self.actor)
+        _text(self.reason)
+        value = _text(self.timestamp, 27)
+        if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z", value) is None:
+            raise RegistryValidationError("invalid source migration timestamp")
+        try:
+            datetime.fromisoformat(value)
+        except ValueError:
+            raise RegistryValidationError("invalid source migration timestamp") from None
+
+
+@dataclass(frozen=True, slots=True, repr=False)
 class ProjectRecord:
     """Represent a versioned project record, including retired reservations.
 
@@ -242,13 +275,14 @@ class ProjectRecord:
     historical_consumers: tuple[ConsumerBinding, ...]
     historical_names: tuple[str, ...]
     lifecycle_history: tuple[LifecycleEvent, ...] = ()
+    source_migration_history: tuple[SourceMigrationEvent, ...] = ()
 
     def __post_init__(self) -> None:
         """Validate record shape, identity and local reservation invariants.
 
         :raises RegistryValidationError: Invalid or inconsistent record.
         """
-        if type(self.schema_version) is not int or self.schema_version not in (1, 2):
+        if type(self.schema_version) is not int or self.schema_version not in (1, 2, 3):
             raise RegistryValidationError("unsupported registry record version")
         _identifier(self.deployment_id)
         _uuid(self.project_id)
@@ -264,11 +298,22 @@ class ProjectRecord:
         _typed_tuple(self.lifecycle_history, LifecycleEvent)
         if self.schema_version == 1 and self.lifecycle_history:
             raise RegistryValidationError("unexpected legacy lifecycle history")
-        if self.schema_version == 2:
+        if self.schema_version == 2 and not self.lifecycle_history:
+            raise RegistryValidationError("missing lifecycle history")
+        if self.lifecycle_history:
             history = self.lifecycle_history
-            if (not history or history[-1].current != self.lifecycle
+            if (history[-1].current != self.lifecycle
                     or any(left.current != right.previous for left, right in zip(history, history[1:]))):
                 raise RegistryValidationError("inconsistent lifecycle history")
+        _typed_tuple(self.source_migration_history, SourceMigrationEvent)
+        migrations = self.source_migration_history
+        if self.schema_version < 3 and migrations:
+            raise RegistryValidationError("unexpected source migration history")
+        if self.schema_version == 3:
+            if (not migrations or migrations[-1].current != self.source
+                    or any(left.current != right.previous for left, right in zip(migrations, migrations[1:]))
+                    or tuple(event.previous for event in migrations) != self.historical_sources[-len(migrations):]):
+                raise RegistryValidationError("inconsistent source migration history")
         for name in self.historical_names:
             _text(name)
         _unique((self.source, *self.historical_sources))
@@ -319,15 +364,32 @@ def parse_project_record(value: object, *, deployment_id: str) -> ProjectRecord:
     :raises RegistryValidationError: Invalid schema, ownership or invariants.
     """
     _identifier(deployment_id)
-    if isinstance(value, dict) and type(value.get("schema_version")) is int and value["schema_version"] == 1:
-        if value.keys() != {field.name for field in fields(ProjectRecord)} - {"lifecycle_history"}:
-            raise RegistryValidationError("invalid registry record fields")
-        record = dict(value)
-    else:
-        record = _object(value, ProjectRecord)
-        if type(record["schema_version"]) is not int or record["schema_version"] != 2:
-            raise RegistryValidationError("unsupported registry record version")
+    if not isinstance(value, dict) or type(value.get("schema_version")) is not int:
+        raise RegistryValidationError("invalid registry record version")
+    version = value["schema_version"]
+    if version not in (1, 2, 3):
+        raise RegistryValidationError("unsupported registry record version")
+    expected = {field.name for field in fields(ProjectRecord)}
+    if version < 3:
+        expected.remove("source_migration_history")
+    if version == 1:
+        expected.remove("lifecycle_history")
+    if value.keys() != expected:
+        raise RegistryValidationError("invalid registry record fields")
+    record = dict(value)
+    if version >= 2:
         record["lifecycle_history"] = _array(record["lifecycle_history"], LifecycleEvent)
+    if version == 3:
+        events = record["source_migration_history"]
+        if not isinstance(events, list):
+            raise RegistryValidationError("invalid source migration history")
+        decoded = []
+        for event in events:
+            item = _object(event, SourceMigrationEvent)
+            for key in ("previous", "current"):
+                item[key] = SourceBinding(**_object(item[key], SourceBinding))
+            decoded.append(SourceMigrationEvent(**item))
+        record["source_migration_history"] = tuple(decoded)
     if record["deployment_id"] != deployment_id:
         raise RegistryValidationError("registry deployment mismatch")
     record["source"] = SourceBinding(**_object(record["source"], SourceBinding))

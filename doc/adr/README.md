@@ -714,3 +714,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-072: Establish Explicit Repository Source Authorization Policy](ADR-072-establish-explicit-repository-source-authorization-policy.md)
 - [ADR-073: Establish Authorized Source Metadata Reconciliation](ADR-073-establish-authorized-source-metadata-reconciliation.md)
 - [ADR-074: Establish Current Project Work Eligibility Guard](ADR-074-establish-current-project-work-eligibility-guard.md)
+- [ADR-075: Establish Explicit Audited Source Binding Migration](ADR-075-establish-explicit-audited-source-binding-migration.md)

@@ -666,6 +666,15 @@ Optional exclusions remain distinct from denied required work. Execution
 occurs only after normal lock release; the guard does not fence in-flight
 operations, alter prior history or replace independent authorization.
 
+### ADR-075: Establish Explicit Audited Source Binding Migration
+
+[ADR-075](adr/ADR-075-establish-explicit-audited-source-binding-migration.md)
+requires an exact administrative migration request, current target policy
+and independent authorization before atomic rebinding. Version-three records
+retain old bindings and contiguous audit events; legacy records remain
+readable. UUIDs, names, consumer bindings and lifecycle history survive.
+No automatic migration, remote mutation or shared-storage guarantee follows.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
