@@ -20,6 +20,10 @@ operational release.
 
 ## Installation from a local checkout
 
+See the [operator installation and configuration guide](doc/operator-installation.md)
+for trusted plugin installation, independent storage identity, explicit registry
+initialization, configuration layers, scoped credentials and local preflight.
+
 The initial Linux runtime contract is CPython 3.11 or newer, with CPython
 3.11–3.14 targeted for validation under
 [ADR-037](doc/adr/ADR-037-establish-python-packaging-and-runtime-contract.md).

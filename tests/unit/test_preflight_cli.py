@@ -107,6 +107,49 @@ class PreflightCliTests(unittest.TestCase):
             resolve.assert_not_called()
             connect.assert_not_called()
 
+    def test_operator_installation_walkthrough(self) -> None:
+        """Exercise documented initialization, inspection and local preflight together."""
+        from noctis_lorica.registry_initialization import initialize_registry
+
+        fresh = self.root.parent / "fresh-storage"
+        fresh.mkdir(mode=0o700)
+        (fresh / MARKER_NAME).write_bytes(storage_marker("fixture", STORAGE))
+        (fresh / "locks").mkdir(mode=0o700)
+        observed = preflight_storage(fresh, deployment_id="fixture", storage_id=STORAGE)
+        initialize_registry(
+            observed, REGISTRY,
+            authorize_empty=lambda identity, target: identity == observed and target == REGISTRY,
+        )
+        self.settings["storage"]["root"] = str(fresh)
+        example = Path(__file__).resolve().parents[2] / "doc" / "deployment-v1.minimal.json"
+        with patch("noctis_lorica.preflight_authority.PreflightAuthority.resolve") as resolve, \
+                patch("noctis_lorica.adapters.rest_transport.http.client.HTTPSConnection") as connect:
+            status, stdout, stderr = self.invoke("config", "show", "--config", str(example), "--workers", "3")
+            self.assertEqual((status, stderr), (0, ""))
+            self.assertNotIn(TOKEN, stdout)
+            status, stdout, stderr = self.invoke(
+                "projects", "validate", "--storage-root", str(fresh),
+                "--deployment-id", "fixture", "--storage-id", STORAGE,
+                "--registry-id", REGISTRY, "--expect-empty", "--format", "json",
+            )
+            self.assertEqual((status, stderr), (0, ""))
+            self.assertEqual(json.loads(stdout)["membership_validation"], "matched")
+            status, stdout, stderr = self.invoke(
+                "plugins", "list", "--plugin-root", self.settings["plugins"]["search_paths"][0],
+                "--exclude-root", str(fresh),
+                "--exclude-root", self.settings["storage"]["workspace_root"], "--format", "json",
+            )
+            self.assertEqual((status, stderr), (0, ""))
+            self.assertEqual(json.loads(stdout)["plugins"][0]["id"], "fixture-forge")
+            status, stdout, stderr = self.invoke(*self.arguments, "--format", "json")
+            self.assertEqual((status, stderr), (0, ""))
+            report = json.loads(stdout)
+            self.assertTrue(report["passed"])
+            self.assertEqual(report["connectivity"], "not-requested")
+            self.assertNotIn(TOKEN, stdout)
+            resolve.assert_not_called()
+            connect.assert_not_called()
+
     def test_requested_connectivity_and_denial(self) -> None:
         """Only the independently matching target may retrieve a credential or call HTTPS."""
         with patch("noctis_lorica.adapters.rest_transport.http.client.HTTPSConnection") as connect:
