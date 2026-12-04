@@ -561,6 +561,14 @@ storage and rejects conflicting reservations or unsafe files.  Local
 validation does not establish historical membership completeness or
 distributed snapshot isolation; coordinated mutation remains separate.
 
+### ADR-062: Establish Explicit Preferred-Name Resolution
+
+[ADR-062](ADR-062-establish-explicit-preferred-name-resolution.md) defines pure preferred-name resolution with separate bootstrap and
+UUID-specific request semantics.  Existing allocations are retained;
+bootstrap drift is advisory and explicit conflicts fail without suffixing.
+Historical reservations remain protected, while allocation, destination
+occupancy and authorized reconciliation remain separate.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -627,3 +635,4 @@ distributed snapshot isolation; coordinated mutation remains separate.
 - [ADR-059: Establish Phase-Aware Local Preflight](ADR-059-establish-phase-aware-local-preflight.md)
 - [ADR-060: Establish Version-One Project Registry Domain Records](ADR-060-establish-version-one-project-registry-domain-records.md)
 - [ADR-061: Establish Read-Only JSON Project Registry](ADR-061-establish-read-only-json-project-registry.md)
+- [ADR-062: Establish Explicit Preferred-Name Resolution](ADR-062-establish-explicit-preferred-name-resolution.md)

@@ -318,6 +318,10 @@ Pure decoded-record and complete-snapshot validation are available.
 [ADR-061](doc/adr/ADR-061-establish-read-only-json-project-registry.md) adds bounded read-only persistent registry validation and lookup.
 Initialization, coordinated mutation and operational authorization remain separate.
 
+[ADR-062](doc/adr/ADR-062-establish-explicit-preferred-name-resolution.md) adds pure preferred-name resolution
+with explicit conflicts and separate bootstrap drift and UUID-specific
+reconciliation requests.  No name allocation or mutation is performed.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
