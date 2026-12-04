@@ -356,6 +356,11 @@ version-two records.  See [audited lifecycle transitions](doc/project-registry.m
 across current and retired identities and names, including tombstones.
 Report evidence expiry does not reclaim those reservations.
 
+[ADR-070](doc/adr/ADR-070-establish-local-project-lifecycle-administration.md) adds local administrative
+archive, restore and logical-delete commands, with target-bound deletion
+confirmation and guarded audit history.  See
+[local lifecycle administration](doc/project-registry.md#local-lifecycle-administration).
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

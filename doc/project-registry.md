@@ -412,3 +412,50 @@ bindings, tombstones or audit history.  A synthetic evidence-expiry
 fixture verifies that these queries and persisted registry bytes are
 independent of report presence.  Operational retention and recovery
 remain separate implementation and validation work.
+
+## Local lifecycle administration
+
+[ADR-070](adr/ADR-070-establish-local-project-lifecycle-administration.md) composes the coordinated, audited lifecycle
+operation with an explicit local administrative policy.  The invoking
+process's real and effective UID must agree and own both the independently
+identified storage root and the protected registry identity marker.  The
+marker must not be group- or other-writable.  No caller-supplied actor
+name establishes authority; the audit actor is the observed numeric
+POSIX UID (for example, posix-uid:1000).
+
+~~~bash
+noctis projects archive "$PROJECT_UUID" --storage-root /srv/noctis \
+  --deployment-id deployment --storage-id "$STORAGE_ID" \
+  --registry-id "$REGISTRY_ID" --reason "Maintenance"
+
+noctis projects restore "$PROJECT_UUID" --storage-root /srv/noctis \
+  --deployment-id deployment --storage-id "$STORAGE_ID" \
+  --registry-id "$REGISTRY_ID" --reason "Maintenance completed"
+
+noctis projects delete "$PROJECT_UUID" --storage-root /srv/noctis \
+  --deployment-id deployment --storage-id "$STORAGE_ID" \
+  --registry-id "$REGISTRY_ID" --reason "Project retired" \
+  --confirm-delete "$PROJECT_UUID"
+~~~
+
+All three commands require the explicit expected identities and a
+nonsecret reason.  A UUID, allocated name or exact current source path
+can select a project; ambiguous matches fail.  Deletion requires the
+exact selected canonical UUID as confirmation, even if the selector was
+a name or path.  This is logical deletion only; the tombstone and its
+reservations remain.  Existing list and show output includes the ordered
+lifecycle_history array (empty for legacy records without history).
+
+The default lock timeout is ten seconds; --lock-timeout accepts an
+explicit bounded number of seconds.  The default record mode is 0600;
+--record-mode accepts 0600, 0640 or 0660 and must match the selected
+record's existing mode.  No owner or permission migration is attempted.
+The replacement takes the staged file's ownership and ACL behavior under
+ADR-056.  Provision and protect group/ACL access separately.
+
+The policy depends on trusted local filesystem and OS identity.  It
+does not authenticate individual humans sharing one service UID or
+replace actual deployment-specific access control and shared-storage
+validation.  Do not place credentials in reasons or other arguments.
+No remote operation, evidence expiry or operational eligibility decision
+is performed by these commands.

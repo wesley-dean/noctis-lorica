@@ -1,9 +1,9 @@
-"""Compose explicit, read-only registry inspection under ADR-064.
+"""Compose registry inspection and explicit local administration.
 
 The operator independently supplies expected storage and registry identities
 and ensures stable access. No preflight probe, initialization, credential
-lookup or remote observation occurs here. Locate and config load only an
-explicit deployment file and use its configured root.
+lookup or remote observation occurs here. Lifecycle changes follow ADR-070.
+Locate and config load only an explicit deployment file and use its root.
 """
 
 import argparse
@@ -13,6 +13,7 @@ from dataclasses import asdict
 
 from noctis_lorica.disclosure_guard import guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError
+from noctis_lorica.lifecycle_cli import add_lifecycle_actions, execute_lifecycle
 from noctis_lorica.project_registry import ProjectRecord
 from noctis_lorica.registry_reader import JsonRegistryReader, RegistrySnapshot
 from noctis_lorica.storage_preflight import (
@@ -33,11 +34,11 @@ class AmbiguousProjectError(ApplicationError):
 
 
 def add_registry_command(commands: argparse._SubParsersAction) -> None:
-    """Register explicit list and show commands without accessing resources.
+    """Register project commands without accessing resources.
 
     :param commands: Root CLI subcommand collection.
     """
-    projects = commands.add_parser("projects", help="inspect the project registry", allow_abbrev=False)
+    projects = commands.add_parser("projects", help="inspect or administer the project registry", allow_abbrev=False)
     actions = projects.add_subparsers(dest="projects_action", required=True)
     listing = actions.add_parser("list", help="list registered projects", allow_abbrev=False)
     listing.add_argument("--state", choices=("all", *_STATES), default="all")
@@ -61,6 +62,7 @@ def add_registry_command(commands: argparse._SubParsersAction) -> None:
     from noctis_lorica.configuration_cli import add_runtime_options
 
     add_runtime_options(config)
+    add_lifecycle_actions(actions)
 
 
 def _observe_storage(arguments: argparse.Namespace) -> StorageIdentity:
@@ -115,7 +117,7 @@ def _select(snapshot: RegistrySnapshot, selector: str, *, include_path: bool = F
 def _project_view(record: ProjectRecord) -> dict:
     """Project governed nonsecret registry fields without inferring availability.
 
-    Version one records upstream archival separately but has no observation
+    The registry records upstream archival separately but has no observation
     of current availability. The explicit unknown value is not a live result.
     Convert tuple collections to decoded JSON arrays for the disclosure guard.
 
@@ -133,6 +135,7 @@ def _project_view(record: ProjectRecord) -> dict:
         "historical_sources": [asdict(item) for item in record.historical_sources],
         "historical_consumers": [asdict(item) for item in record.historical_consumers],
         "historical_names": list(record.historical_names),
+        "lifecycle_history": [asdict(event) for event in record.lifecycle_history],
     }
 
 
@@ -163,7 +166,7 @@ def _render(rows: list[dict], *, action: str, output_format: str) -> str:
 
 
 def inspect_projects(arguments: argparse.Namespace) -> int:
-    """Validate a complete registry and report the requested inspection.
+    """Dispatch explicit project administration or complete registry inspection.
 
     Never substitute an empty registry on failure. Filtering occurs only
     after full validation, including archived and deleted reservations.
@@ -172,6 +175,8 @@ def inspect_projects(arguments: argparse.Namespace) -> int:
     :returns: Zero after successful complete output.
     :raises ApplicationError: Storage, registry, lookup or disclosure failure.
     """
+    if arguments.projects_action in ("archive", "restore", "delete"):
+        return execute_lifecycle(arguments)
     if arguments.projects_action in ("locate", "config"):
         return _inspect_configured_project(arguments)
     identity = _observe_storage(arguments)
