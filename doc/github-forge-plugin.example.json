@@ -8,7 +8,8 @@
   "entrypoint": "bin/noctis-github-forge",
   "capabilities": [
     "discover_repositories",
-    "resolve_revision"
+    "resolve_revision",
+    "discovery_pages_v1"
   ],
   "requirements": {
     "executables": []

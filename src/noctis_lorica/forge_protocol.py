@@ -10,6 +10,7 @@ from copy import deepcopy
 import unicodedata
 from urllib.parse import urlsplit
 
+from noctis_lorica.page_coverage import PAGE_EVIDENCE_VERSION, parse_page_evidence
 from noctis_lorica.plugin_protocol import (
     ProtocolValidationError, parse_request, parse_response,
 )
@@ -191,6 +192,10 @@ def parse_forge_request(document: bytes) -> dict[str, object]:
     if operation not in _OPERATIONS:
         raise ProtocolValidationError("unsupported forge operation")
     keys = {"scope"}
+    if operation == "discover_repositories" and "coverage_detail" in request["parameters"]:
+        keys.add("coverage_detail")
+        if request["parameters"]["coverage_detail"] != PAGE_EVIDENCE_VERSION:
+            raise ProtocolValidationError("unsupported discovery page evidence")
     if operation != "discover_repositories":
         keys.update(("native_id", "clone_url"))
         keys.update(("branch",) if operation == "resolve_revision" else ("revision", "workspace"))
@@ -222,7 +227,10 @@ def parse_forge_response(document: bytes, *, request: bytes) -> dict[str, object
     if outcome == "failure":
         return response
     if operation == "discover_repositories":
-        result = _object(response["result"], {"scope", "coverage", "repositories"})
+        keys = {"scope", "coverage", "repositories"}
+        if parameters.get("coverage_detail") == PAGE_EVIDENCE_VERSION:
+            keys.add("page_evidence")
+        result = _object(response["result"], keys)
         if result["scope"] != parameters["scope"] or result["coverage"] != (
             "complete" if outcome == "success" else "partial"
         ):
@@ -230,6 +238,8 @@ def parse_forge_response(document: bytes, *, request: bytes) -> dict[str, object
         records = result["repositories"]
         if not isinstance(records, list):
             raise ProtocolValidationError("invalid forge repositories")
+        if "page_evidence" in keys:
+            parse_page_evidence(result["page_evidence"], outcome=outcome, records=len(records))
         seen = set()
         for record in records:
             native_id = _repository(record, parameters["scope"]["namespace"])

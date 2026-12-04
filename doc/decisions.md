@@ -747,6 +747,15 @@ checkout authority must permit the candidate; uncertain authority stops
 selection. The selected reference is not a credential or grant, and actual
 invocation requires fresh lifecycle and authorization checks.
 
+### ADR-084: Negotiate Page Evidence and Aggregate Discovery Coverage
+
+[ADR-084](adr/ADR-084-negotiate-page-evidence-and-aggregate-discovery-coverage.md)
+defines a negotiated forge discovery payload extension for bounded
+repository-list page evidence without changing legacy request shapes.
+Account and namespace summaries distinguish failed, missing, partial,
+excluded and complete empty results. Unknown page evidence stays unknown;
+durable inventory and final run outcomes remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

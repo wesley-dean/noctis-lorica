@@ -65,3 +65,15 @@ eligible candidate only without an override; uncertain authority stops
 selection. The result is an external reference and exact context, not a
 grant or secret. Recheck current lifecycle, full request authority and
 provider resolution at actual invocation. No remote retry occurs here.
+
+## Account and namespace coverage
+
+[ADR-084](adr/ADR-084-negotiate-page-evidence-and-aggregate-discovery-coverage.md)
+defines capability-negotiated repository-page evidence and
+`summarize_discovery_coverage`. Match the expected scope set from the effective
+configuration used for dispatch to the independently admitted attempt results.
+Missing attempts, failed authentication, partial enumeration and complete
+empty discovery remain distinct. Legacy page detail is unknown rather than
+invented. Account coverage is independent of consolidated repository identity.
+The summary is protected in-memory evidence only; it never deletes registry
+records or establishes operational success beyond required discovery scopes.

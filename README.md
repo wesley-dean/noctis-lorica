@@ -411,6 +411,9 @@ selecting credentials or persisting inventory.
 uses current account preference and independently authorized admitted
 references without resolving credentials.
 
+[Discovery coverage](doc/discovery-dispatch.md#account-and-namespace-coverage)
+accounts for expected scopes and negotiated repository-list page evidence.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
