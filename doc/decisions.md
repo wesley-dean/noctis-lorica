@@ -521,6 +521,14 @@ only the selected current value without caching or enumerating the environment,
 and preserves the minimal child environment contract. Live injection and
 remote authorization remain independently verified deployment obligations.
 
+### ADR-058: Establish Bounded Credential Disclosure Guards
+
+[ADR-058](adr/ADR-058-establish-bounded-credential-disclosure-guards.md) adds bounded decoded-data disclosure rejection for known credential
+values and conventional HTTP credential metadata. Request and response
+boundaries and protected snapshots fail closed; optional diagnostic
+context is suppressed on rejection. Fixed diagnostics remain, and no
+universal secret detection or additional credential retrieval is implied.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

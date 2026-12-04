@@ -82,3 +82,10 @@ Run `python -I -B tests/run_tests.py`. The offline tests exercise typed
 categories, redacted hints, context validation, real temporary
 installations and subprocess outcomes. No real credential, remote effect,
 or production orchestration is verified by these fixtures.
+
+[ADR-058](adr/ADR-058-establish-bounded-credential-disclosure-guards.md) permits callers to supply an explicit
+known_credentials tuple to diagnose_failure or report_attempt. If the
+optional context matches a known value or fails the disclosure guard,
+the entire context is omitted. Fixed codes and messages remain unchanged.
+No secret is acquired for reporting; arbitrary exception text and raw
+stderr are still discarded, never pattern-redacted for display.

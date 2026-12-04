@@ -153,3 +153,16 @@ class PluginDiagnosticTests(unittest.TestCase):
                 if result.diagnostic:
                     self.assertEqual(result.diagnostic.context, context)
                 self.assertEqual(result.response is None, expected == "failure")
+
+    def test_known_value_context_suppression(self) -> None:
+        """Drop even lexical identifiers containing a known credential."""
+        context = diagnostics.DiagnosticContext("synthetic-secret", "instance", "scan")
+        error = InvocationTimeout("Authorization: Bearer synthetic-secret")
+        result = diagnostics.diagnose_failure(error, context=context, known_credentials=("synthetic-secret",))
+        self.assertIsNone(result.context)
+        self.assertEqual(result.code, "timeout")
+        self.assertNotIn("synthetic-secret", repr(result))
+        attempt = diagnostics.report_attempt(lambda: {"outcome": "partial"}, context=context,
+                                             known_credentials=("synthetic-secret",))
+        self.assertIsNone(attempt.diagnostic.context)
+        self.assertEqual(attempt.diagnostic.code, "partial_result")

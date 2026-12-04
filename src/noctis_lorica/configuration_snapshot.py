@@ -15,6 +15,7 @@ from pathlib import Path
 
 from noctis_lorica.configuration_resolution import EffectiveConfiguration
 from noctis_lorica.deployment_schema import validate_deployment
+from noctis_lorica.disclosure_guard import CredentialDisclosureError, guard_nonsecret_json
 from noctis_lorica.errors import ConfigurationError
 from noctis_lorica.project_configuration import validate_project_settings
 
@@ -105,6 +106,7 @@ def _validate_effective(
 def capture_configuration_snapshot(
     effective: EffectiveConfiguration, *, base_directory: Path,
     validate_plugin_settings: Callable[[str, str, dict], None] | None = None,
+    known_credentials: tuple[str, ...] = (),
 ) -> ConfigurationSnapshot:
     """Serialize validated nonsecret run inputs deterministically without I/O.
 
@@ -117,6 +119,7 @@ def capture_configuration_snapshot(
     :param effective: Trusted resolved configuration, not modified since resolution.
     :param base_directory: Absolute resolved directory from the deployment loader.
     :param validate_plugin_settings: Trusted validator required for nonempty settings.
+    :param known_credentials: Explicit already-known current values; no secret lookup.
     :returns: Canonical version-one UTF-8 JSON bytes and lowercase SHA-256 digest.
     :raises ConfigurationError: Invalid resolved settings, directory or JSON data.
     """
@@ -128,13 +131,14 @@ def capture_configuration_snapshot(
             or "\\" in base or len(base) > 4096 or base != base.strip()
             or any(unicodedata.category(char).startswith("C") for char in base)):
         raise ConfigurationSnapshotError("invalid configuration base directory")
+    document = {"schema_version": 1, "base_directory": base,
+                "deployment": effective.settings, "project_id": effective.project_id,
+                "preferred_name": effective.preferred_name}
     try:
-        record = json.dumps({"schema_version": 1, "base_directory": base,
-                             "deployment": effective.settings, "project_id": effective.project_id,
-                             "preferred_name": effective.preferred_name},
-                            sort_keys=True, ensure_ascii=True, allow_nan=False,
+        guard_nonsecret_json(document, known_credentials=known_credentials)
+        record = json.dumps(document, sort_keys=True, ensure_ascii=True, allow_nan=False,
                             separators=(",", ":")).encode("utf-8")
-    except (TypeError, ValueError, RecursionError, OverflowError):
+    except (CredentialDisclosureError, TypeError, ValueError, RecursionError, OverflowError):
         raise ConfigurationSnapshotError("invalid configuration snapshot JSON") from None
     return ConfigurationSnapshot(record, hashlib.sha256(record).hexdigest())
 

@@ -15,8 +15,9 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from noctis_lorica.credentials import (
-    CredentialGrant, CredentialProvider, OperationContext, build_child_environment,
+    CREDENTIAL_ENVIRONMENT_NAME, CredentialGrant, CredentialProvider, OperationContext, build_child_environment,
 )
+from noctis_lorica.disclosure_guard import CredentialDisclosureError, guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.forge_protocol import parse_forge_request, parse_forge_response
 from noctis_lorica.observation_protocol import parse_observation_request, parse_observation_response
@@ -199,6 +200,8 @@ def invoke_plugin(
     No process is launched before request, selection and environment checks.
     Reserve direct-child reaping to this adapter; concurrent external waits
     or automatic SIGCHLD reaping are unsupported.
+    Reject recognized credential-shaped metadata before launch and before
+    returning a response; compare the selected current credential as well.
     Return validated but sensitive response data, not proof of remote effects.
     A valid partial or failure response remains an unsuccessful operation.
 
@@ -239,6 +242,10 @@ def invoke_plugin(
                                        (parse_observation_request, parse_observation_response))
     decoded = request_parser(raw)
     _check_context(decoded, context)
+    try:
+        guard_nonsecret_json(decoded)
+    except CredentialDisclosureError:
+        raise ProtocolValidationError("plugin request credential disclosure guard rejected data") from None
     selected = registry.select(context.instance_id, kind=context.kind,
                                required_capabilities=(context.operation,))
     executable = selected.registration.executable_path
@@ -250,7 +257,13 @@ def invoke_plugin(
     run_identity.verify(selected, deployment_id=context.deployment_id)
     environment = build_child_environment(context, nonsecret=nonsecret,
                                           credential_id=credential_id, grant=grant, provider=provider)
+    known = ()
     if context.kind != "scanner":
+        known = (environment[CREDENTIAL_ENVIRONMENT_NAME],)
+        try:
+            guard_nonsecret_json(decoded, known_credentials=known)
+        except CredentialDisclosureError:
+            raise ProtocolValidationError("plugin request credential disclosure guard rejected data") from None
         run_identity.verify(selected, deployment_id=context.deployment_id)
     deadline = time.monotonic() + timeout_seconds
     try:
@@ -271,9 +284,10 @@ def invoke_plugin(
         raise InvocationExitError("unexpected plugin exit status")
     try:
         response = response_parser(output, request=raw)
+        guard_nonsecret_json(response, known_credentials=known)
     except ProtocolCompatibilityError:
         raise IncompatiblePluginResponseError("incompatible plugin response") from None
-    except ProtocolValidationError:
+    except (ProtocolValidationError, CredentialDisclosureError):
         raise InvalidPluginResponseError("invalid plugin response") from None
     if status != (0 if response["outcome"] == "success" else 1):
         raise InvocationExitError("plugin exit outcome mismatch")

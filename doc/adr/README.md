@@ -528,6 +528,14 @@ only the selected current value without caching or enumerating the environment,
 and preserves the minimal child environment contract. Live injection and
 remote authorization remain independently verified deployment obligations.
 
+### ADR-058: Establish Bounded Credential Disclosure Guards
+
+[ADR-058](ADR-058-establish-bounded-credential-disclosure-guards.md) adds bounded decoded-data disclosure rejection for known credential
+values and conventional HTTP credential metadata. Request and response
+boundaries and protected snapshots fail closed; optional diagnostic
+context is suppressed on rejection. Fixed diagnostics remain, and no
+universal secret detection or additional credential retrieval is implied.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -590,3 +598,4 @@ remote authorization remain independently verified deployment obligations.
 - [ADR-055: Establish Persistent Root Identity and Local Preflight](ADR-055-establish-persistent-root-identity-and-local-preflight.md)
 - [ADR-056: Establish Atomic Mutable Filesystem Record Publication](ADR-056-establish-atomic-mutable-filesystem-record-publication.md)
 - [ADR-057: Establish Explicit Environment Credential Bindings](ADR-057-establish-explicit-environment-credential-bindings.md)
+- [ADR-058: Establish Bounded Credential Disclosure Guards](ADR-058-establish-bounded-credential-disclosure-guards.md)
