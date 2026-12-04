@@ -782,6 +782,10 @@ pagination. HTTP rejection, ambiguous mutation and accepted submission
 remain distinct from verified remote completion. Actual DefectDojo behavior
 and multipart import remain separate.
 
+### ADR-088: Establish Phase-Local Registry and Connectivity Preflight
+
+[ADR-088](adr/ADR-088-establish-phase-local-registry-and-connectivity-preflight.md) extends local checks with independent expected registry integrity and a trusted central scanner YAML path. Explicit opt-in selects only applicable forge accounts or allowed consumers. A separate exact read-only probe authorization and credential scope prevents fabricated processing identities; guarded GET evidence does not establish operational readiness or installed compatibility.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

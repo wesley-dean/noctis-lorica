@@ -14,7 +14,7 @@ from pathlib import Path
 from noctis_lorica.configuration_resolution import resolve_configuration
 from noctis_lorica.deployment_configuration import DeploymentConfigurationLoader, DeploymentSettings
 from noctis_lorica.errors import ApplicationError, ConfigurationError
-from noctis_lorica.storage_preflight import preflight_storage
+from noctis_lorica.storage_preflight import StorageIdentity, preflight_storage
 
 PHASE_REQUIREMENTS = {
     "discovery": {"forge": ("discover_repositories",)},
@@ -31,11 +31,12 @@ class LocalCheck:
     passed: bool
     hint: str
     ordinal: int | None = None
+    account_ordinal: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class LocalPreflightReport:
-    """Report local observations only, never overall operational readiness."""
+    """Report selected observations only, never overall operational readiness."""
 
     phase: str
     checks: tuple[LocalCheck, ...]
@@ -54,6 +55,7 @@ class LocalPreflightReport:
 
 
 PluginChecks = Callable[[DeploymentSettings, str], tuple[LocalCheck, ...]]
+AdditionalChecks = Callable[[DeploymentSettings, str, StorageIdentity], tuple[LocalCheck, ...]]
 
 
 def _workspace_ready(path: Path) -> bool:
@@ -71,16 +73,19 @@ def _workspace_ready(path: Path) -> bool:
         return False
 
 
-def run_local_preflight(
+def run_preflight_checks(
     phase: str, location: str | Path, *, storage_id: str,
     loader: DeploymentConfigurationLoader, check_plugins: PluginChecks,
     environment: Mapping[str, str] | None = None, runtime: Mapping[str, object] | None = None,
+    check_additional: AdditionalChecks | None = None,
 ) -> LocalPreflightReport:
     """Load validated settings and run only the selected phase's local checks.
 
     The loader and checker are trusted collaborators. The checker must only
     examine inert local installation metadata and executable prerequisites.
-    No credential provider, connectivity, durable registry or phase is invoked.
+    Additional checks, when explicitly supplied, run only after all local
+    checks pass and receive the same resolved settings and storage observation.
+    The local-only public entry point never supplies this collaborator.
 
     :param phase: Discovery, scan or consume phase identifier.
     :param location: Explicit operator configuration file location.
@@ -89,6 +94,7 @@ def run_local_preflight(
     :param check_plugins: Trusted phase-local installation checker.
     :param environment: Explicit nonsecret override mapping, never ambient by default.
     :param runtime: Explicit decoded runtime overrides.
+    :param check_additional: Optional trusted extended preflight collaborator.
     :returns: Ordered fixed local check records and local outcome.
     :raises ConfigurationError: Unsupported phase selector.
     """
@@ -108,8 +114,9 @@ def run_local_preflight(
     if not selected:
         return LocalPreflightReport(phase, tuple(checks))
     try:
-        preflight_storage(settings["storage"]["root"], deployment_id=settings["deployment_id"], storage_id=storage_id)
+        identity = preflight_storage(settings["storage"]["root"], deployment_id=settings["deployment_id"], storage_id=storage_id)
     except ConfigurationError:
+        identity = None
         checks.append(LocalCheck("storage", False, "check expected storage identity and local filesystem access"))
     else:
         checks.append(LocalCheck("storage", True, "local storage identity and probe passed"))
@@ -124,4 +131,29 @@ def run_local_preflight(
         checks.append(LocalCheck("plugins", False, "check trusted plugin installations"))
     else:
         checks.extend(plugin_checks)
+    if check_additional is not None and identity is not None and all(check.passed for check in checks):
+        checks.extend(check_additional(settings, phase, identity))
     return LocalPreflightReport(phase, tuple(checks))
+
+
+def run_local_preflight(
+    phase: str, location: str | Path, *, storage_id: str,
+    loader: DeploymentConfigurationLoader, check_plugins: PluginChecks,
+    environment: Mapping[str, str] | None = None, runtime: Mapping[str, object] | None = None,
+) -> LocalPreflightReport:
+    """Run only the existing ADR-059 local observations, without credentials.
+
+    :param phase: Discovery, scan or consume phase identifier.
+    :param location: Explicit operator configuration file location.
+    :param storage_id: Independently configured expected storage UUID.
+    :param loader: Trusted deployment configuration loader.
+    :param check_plugins: Trusted inert installation checker.
+    :param environment: Explicit nonsecret override mapping.
+    :param runtime: Explicit decoded runtime overrides.
+    :returns: Selected local checks and outcome.
+    :raises ConfigurationError: Unsupported phase selector.
+    """
+    return run_preflight_checks(
+        phase, location, storage_id=storage_id, loader=loader,
+        check_plugins=check_plugins, environment=environment, runtime=runtime,
+    )
