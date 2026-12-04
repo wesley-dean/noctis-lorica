@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "implementations": {
+    "example-forge": "github",
+    "example-scanner": "megalinter",
+    "example-consumer": "defectdojo"
+  },
+  "defectdojo_paths": {
+    "consumer-one": "products/"
+  },
+  "probes": [
+    {
+      "phase": "discovery",
+      "deployment_id": "example-deployment",
+      "instance_id": "forge-one",
+      "plugin_id": "example-forge",
+      "kind": "forge",
+      "credential_id": "forge-personal",
+      "forge_instance_id": "installation-one",
+      "account_id": "personal",
+      "url": "https://api.example.invalid/v3/user",
+      "expected_login": "Example",
+      "expected_native_id": "42",
+      "environment_name": "NOCTIS_SECRET_FORGE_PERSONAL"
+    },
+    {
+      "phase": "consume",
+      "deployment_id": "example-deployment",
+      "instance_id": "consumer-one",
+      "plugin_id": "example-consumer",
+      "kind": "consumer",
+      "credential_id": "consumer-reference",
+      "forge_instance_id": null,
+      "account_id": null,
+      "url": "https://consumer.example.invalid/api/v2/products/",
+      "expected_login": null,
+      "expected_native_id": null,
+      "environment_name": "NOCTIS_SECRET_CONSUMER"
+    }
+  ]
+}

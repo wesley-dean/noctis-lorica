@@ -786,6 +786,10 @@ and multipart import remain separate.
 
 [ADR-088](adr/ADR-088-establish-phase-local-registry-and-connectivity-preflight.md) extends local checks with independent expected registry integrity and a trusted central scanner YAML path. Explicit opt-in selects only applicable forge accounts or allowed consumers. A separate exact read-only probe authorization and credential scope prevents fabricated processing identities; guarded GET evidence does not establish operational readiness or installed compatibility.
 
+### ADR-089: Establish Preflight CLI and Independent Operator Authority
+
+[ADR-089](adr/ADR-089-establish-preflight-cli-and-independent-operator-authority.md) adds an explicit preflight CLI and version-one safe text/JSON report. A separately selected protected operator policy maps trusted reference schemas and exact read-only probe targets to reserved credential environment names. Connectivity is opt-in and local checks do not resolve credentials. External deadline/egress enforcement and empirical integration compatibility remain independent.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

@@ -264,7 +264,7 @@ coordination and phase-aware composition remain separate.
 [ADR-059](doc/adr/ADR-059-establish-phase-aware-local-preflight.md) and the
 [local preflight contract](doc/local-preflight.md) compose configuration,
 local storage and phase-specific installation/dependency checks without
-credential lookup. [ADR-088](doc/adr/ADR-088-establish-phase-local-registry-and-connectivity-preflight.md) adds expected registry integrity, trusted central scanner YAML path checks and explicitly opted-in phase-local read-only connectivity. The CLI composition remains separate.
+credential lookup. [ADR-088](doc/adr/ADR-088-establish-phase-local-registry-and-connectivity-preflight.md) adds expected registry integrity, trusted central scanner YAML path checks and explicitly opted-in phase-local read-only connectivity. [ADR-089](doc/adr/ADR-089-establish-preflight-cli-and-independent-operator-authority.md) exposes the operator CLI with text/JSON diagnostics and independent authorization for optional connectivity. See the [preflight command](doc/local-preflight.md#operator-cli).
 
 ## Scoped credential boundary
 
