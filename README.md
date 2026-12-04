@@ -395,6 +395,10 @@ The [Gitea discovery and revision adapter](doc/gitea-forge.md) emits the
 same normalized wire shape as GitHub, with Gitea-specific empty metadata
 and revision handling. Operational dispatch and live validation remain separate.
 
+[Multi-forge discovery dispatch](doc/discovery-dispatch.md) composes the
+runtime plugin registry and scoped credential boundary without vendor-specific
+selection. Durable inventory and operational acceptance remain separate.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
