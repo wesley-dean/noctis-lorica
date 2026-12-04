@@ -255,8 +255,9 @@ composed; run persistence remains separate.
 [ADR-055](doc/adr/ADR-055-establish-persistent-root-identity-and-local-preflight.md) and the
 [storage contract](doc/storage.md) establish an independently expected
 storage identity and local filesystem probes. Missing or incorrect roots
-fail without fallback or registry initialization. Shared-storage readiness,
-atomic record publication and phase-aware composition remain separate.
+fail without fallback or registry initialization. [ADR-056](doc/adr/ADR-056-establish-atomic-mutable-filesystem-record-publication.md) adds bounded mutable record publication with
+explicit indeterminate failure semantics. Shared-storage readiness,
+coordination and phase-aware composition remain separate.
 
 ## Scoped credential boundary
 

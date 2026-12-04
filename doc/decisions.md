@@ -505,6 +505,14 @@ writes, exercises local write, flush and rename behavior, and fails without
 initializing durable state or falling back. Shared filesystem visibility,
 coordination and recovery remain independently verified deployment obligations.
 
+### ADR-056: Establish Atomic Mutable Filesystem Record Publication
+
+[ADR-056](adr/ADR-056-establish-atomic-mutable-filesystem-record-publication.md) establishes bounded, descriptor-relative mutable record replacement with
+independent storage identity rechecks, exclusive same-directory staging,
+file and directory flush, and distinct indeterminate publication failures.
+It requires external writer coordination and prohibits silent initialization,
+immutable evidence replacement and sweeping unrelated staging.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
