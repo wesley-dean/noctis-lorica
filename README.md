@@ -703,3 +703,9 @@ observations remain blocked pending empirical classification.
 [ADR-098](doc/adr/ADR-098-establish-descriptor-relative-verbatim-report-staging.md) defines
 [complete original-tree staging](doc/report-staging.md). Inventory
 verification and atomic publication remain separate.
+
+## Bounded local scan workers
+
+[ADR-099](doc/adr/ADR-099-establish-bounded-local-scan-worker-admission.md) defines
+[bounded worker admission and private workspaces](doc/scan-workers.md).
+Integrated durable dispatch and cross-runner scheduling remain separate.
