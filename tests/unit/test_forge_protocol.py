@@ -186,3 +186,26 @@ class ForgeProtocolTests(unittest.TestCase):
         request["operation"] = "mutate_repository"
         with self.assertRaises(ProtocolValidationError):
             parse_forge_request(_raw(request))
+
+
+    def test_negotiated_page_evidence(self) -> None:
+        """Validate the opt-in shape without weakening legacy closed payloads."""
+        request, response = self._pair("discover_repositories")
+        request["parameters"]["coverage_detail"] = "pages-v1"
+        evidence = {
+            "authentication": "verified", "enumeration": "complete", "reason": "completed",
+            "pages": [{"number": 1, "outcome": "received", "rows": len(response["result"]["repositories"]), "reason": "completed"}],
+        }
+        response["result"]["page_evidence"] = evidence
+        parse_forge_response(_raw(response), request=_raw(request))
+        evidence["pages"][0]["number"] = 2
+        with self.assertRaises(ProtocolValidationError):
+            parse_forge_response(_raw(response), request=_raw(request))
+        evidence["pages"][0]["number"] = 1
+        del request["parameters"]["coverage_detail"]
+        with self.assertRaises(ProtocolValidationError):
+            parse_forge_response(_raw(response), request=_raw(request))
+        request["parameters"]["coverage_detail"] = "pages-v1"
+        del response["result"]["page_evidence"]
+        with self.assertRaises(ProtocolValidationError):
+            parse_forge_response(_raw(response), request=_raw(request))

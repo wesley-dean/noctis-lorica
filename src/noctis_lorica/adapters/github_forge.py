@@ -12,11 +12,13 @@ import sys
 from collections.abc import Mapping
 
 from noctis_lorica.adapters.github_client import GitHubClient, GitHubClientError, validate_github_settings
+from noctis_lorica.adapters.page_trace import PageTrace
 from noctis_lorica.disclosure_guard import guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.forge_protocol import (
     parse_forge_request, parse_forge_response, validate_repository_observation,
 )
+from noctis_lorica.page_coverage import PAGE_EVIDENCE_VERSION
 from noctis_lorica.plugin_protocol import MAX_REQUEST_BYTES, MAX_RESPONSE_BYTES
 
 _LOGIN = r"[A-Za-z0-9][A-Za-z0-9-]{0,99}"
@@ -126,7 +128,8 @@ def _revision(client: GitHubClient, record: dict, server_url: str) -> dict:
     )
 
 
-def _discover(client: GitHubClient, settings: dict, scope: dict) -> tuple[str, dict | None]:
+def _discover(client: GitHubClient, settings: dict, scope: dict, *,
+              trace: PageTrace | None = None) -> tuple[str, dict | None]:
     """Enumerate the explicit account-owned personal or organization namespace.
 
     An exact personal namespace uses authenticated owner enumeration. Other
@@ -138,6 +141,7 @@ def _discover(client: GitHubClient, settings: dict, scope: dict) -> tuple[str, d
     :param client: Authenticated attempt-local transport.
     :param settings: Validated integration configuration.
     :param scope: Exact trusted discovery scope.
+    :param trace: Optional negotiated inventory-page evidence collector.
     :returns: Declared outcome and normalized result (or null on ambiguity).
     """
     namespace = scope["namespace"]
@@ -152,9 +156,10 @@ def _discover(client: GitHubClient, settings: dict, scope: dict) -> tuple[str, d
     records, ids, names = [], set(), set()
     incomplete = False
     # Leave generous space for the response envelope and exact echoed scope.
-    remaining = MAX_RESPONSE_BYTES - 16384
+    remaining = MAX_RESPONSE_BYTES - (262144 if trace is not None else 16384)
     try:
-        for page in client.pages(route, query=query):
+        iterator = client.pages(route, query=query)
+        for page in trace.pages(iterator) if trace is not None else iterator:
             for raw in page:
                 try:
                     record = _normalize(raw, namespace, settings["server_url"])
@@ -172,10 +177,14 @@ def _discover(client: GitHubClient, settings: dict, scope: dict) -> tuple[str, d
                     record = _revision(client, record, settings["server_url"])
                 except GitHubDiscoveryError as error:
                     incomplete = True
+                    if trace is not None:
+                        trace.note(error)
                     if str(error) == "repository_changed":
                         continue
-                except ApplicationError:
+                except ApplicationError as error:
                     incomplete = True
+                    if trace is not None:
+                        trace.note(error)
                 if record["source_state"] == "unresolved":
                     incomplete = True
                 cost = len(json.dumps(record, ensure_ascii=True, separators=(",", ":")).encode("ascii")) + 1
@@ -183,8 +192,10 @@ def _discover(client: GitHubClient, settings: dict, scope: dict) -> tuple[str, d
                     raise GitHubDiscoveryError("inventory_limit")
                 remaining -= cost
                 records.append(record)
-    except ApplicationError:
+    except ApplicationError as error:
         incomplete = True
+        if trace is not None:
+            trace.note(error)
     outcome = "partial" if incomplete else "success"
     return outcome, {"scope": scope, "coverage": "partial" if incomplete else "complete",
                      "repositories": records}
@@ -242,6 +253,7 @@ def execute_request(document: bytes, environment: Mapping[str, str]) -> tuple[by
     scope = parameters["scope"]
     outcome, result, code = "failure", None, "operation_failed"
     credential = None
+    trace = None
     try:
         credential = environment.get("NOCTIS_CREDENTIAL")
         known = (credential,) if type(credential) is str and 1 <= len(credential) <= 16384 else ()
@@ -254,19 +266,32 @@ def execute_request(document: bytes, environment: Mapping[str, str]) -> tuple[by
             code = "invalid_configuration"
             validate_github_settings(configuration)
             code = "unauthorized"
+            if parameters.get("coverage_detail") == PAGE_EVIDENCE_VERSION:
+                trace = PageTrace()
             client = GitHubClient(configuration, scope["account_id"], environment)
             client.authenticate()
+            if trace is not None:
+                trace.authentication = "verified"
+                trace.reason = "observation_failed"
             code = "operation_failed"
             if request["operation"] == "discover_repositories":
-                outcome, result = _discover(client, configuration, scope)
+                outcome, result = _discover(client, configuration, scope, trace=trace)
                 code = "incomplete" if outcome == "partial" else "operation_failed"
             else:
                 result = _resolve(client, configuration, parameters)
                 outcome = "success"
-    except ApplicationError:
+    except ApplicationError as error:
         outcome, result = "failure", None
+        if trace is not None:
+            trace.note(error)
+            # A correlated empty partial result conveys the unsuccessful
+            # authentication or namespace stage without claiming inventory.
+            outcome, result = "partial", {"scope": scope, "coverage": "partial", "repositories": []}
+            code = "incomplete" if trace.authentication == "verified" else "unauthorized"
     except Exception:
         outcome, result, code = "failure", None, "internal_error"
+    if trace is not None and result is not None:
+        result["page_evidence"] = trace.evidence(outcome)
     response = dict(shared, outcome=outcome, result=result,
                     errors=[] if outcome == "success" else [{"code": code, "retryable": False}])
     known = (credential,) if type(credential) is str and 1 <= len(credential) <= 16384 else ()

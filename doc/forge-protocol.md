@@ -79,6 +79,23 @@ different outcomes. Partial discovery can retain independently valid records
 but remains incomplete; failure has null result. Missing visibility does not
 imply deletion or reactivation.
 
+### Negotiated repository page evidence
+
+[ADR-084](adr/ADR-084-negotiate-page-evidence-and-aggregate-discovery-coverage.md)
+extends discovery only when the installed manifest advertises the
+discovery_pages_v1 feature and the request explicitly adds coverage_detail
+with value pages-v1. The success/partial result then requires page_evidence
+with exactly authentication, enumeration, reason and pages. Authentication is
+verified or failed; enumeration is complete, incomplete or not_started.
+Pages are sequential one-based records with number, outcome, rows and reason.
+Received pages have nonnegative row counts; failed/not_attempted terminal
+positions have null rows. Reasons are fixed by the validator. Only normal
+exhaustion establishes complete enumeration. Pre-enumeration authentication
+or namespace failures may report empty partial evidence; null failures and
+legacy responses have unknown page detail. No raw vendor metadata is included.
+This extension is not an additional callable operation. Unnegotiated requests
+and results retain their original closed field sets.
+
 ## Resolve revision
 
 Request parameters: `scope`, `native_id`, `clone_url`, `branch`.

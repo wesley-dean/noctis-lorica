@@ -252,3 +252,22 @@ class DiscoveryDispatchTests(unittest.TestCase):
         self.authorize_observation.side_effect = authorize
         result = self.dispatch()
         self.assertEqual(result.attempts[0].repositories[0]["name"], "repo")
+
+
+    def test_scope_coverage_missing_and_complete_empty(self) -> None:
+        """Distinguish missing attempts, successful empty scopes and incomplete work."""
+        from noctis_lorica.discovery_coverage import summarize_discovery_coverage
+        from noctis_lorica.discovery_dispatch import DiscoveryDispatch
+
+        result = self.dispatch()
+        summary = summarize_discovery_coverage(ForgeConfiguration(self.settings), result)
+        self.assertFalse(summary.complete)
+        self.assertEqual([scope.status for account in summary.accounts for scope in account.namespaces],
+                         ["complete", "failed", "partial"] * 3 + ["excluded"] * 3)
+        first = replace(result.attempts[0], repositories=())
+        summary = summarize_discovery_coverage(
+            ForgeConfiguration(self.settings), DiscoveryDispatch((first,)))
+        self.assertEqual(summary.accounts[0].namespaces[0].status, "complete_empty")
+        self.assertEqual(summary.accounts[0].namespaces[1].status, "missing")
+        self.assertIsNone(summary.accounts[0].namespaces[0].page_evidence)
+        self.assertFalse(summary.complete)

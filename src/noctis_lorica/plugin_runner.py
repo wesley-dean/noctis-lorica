@@ -20,6 +20,7 @@ from noctis_lorica.credentials import (
 from noctis_lorica.disclosure_guard import CredentialDisclosureError, guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.forge_protocol import parse_forge_request, parse_forge_response
+from noctis_lorica.page_coverage import PAGE_EVIDENCE_CAPABILITY
 from noctis_lorica.observation_protocol import parse_observation_request, parse_observation_response
 from noctis_lorica.plugin_protocol import (
     MAX_REQUEST_BYTES, MAX_RESPONSE_BYTES, MAX_STDERR_BYTES, MAX_TIMEOUT_SECONDS,
@@ -246,8 +247,11 @@ def invoke_plugin(
         guard_nonsecret_json(decoded)
     except CredentialDisclosureError:
         raise ProtocolValidationError("plugin request credential disclosure guard rejected data") from None
+    capabilities = (context.operation,)
+    if context.kind == "forge" and "coverage_detail" in decoded["parameters"]:
+        capabilities += (PAGE_EVIDENCE_CAPABILITY,)
     selected = registry.select(context.instance_id, kind=context.kind,
-                               required_capabilities=(context.operation,))
+                               required_capabilities=capabilities)
     executable = selected.registration.executable_path
     if (not isinstance(executable, Path) or executable.anchor != "/"
             or ".." in executable.parts or "\x00" in str(executable)):

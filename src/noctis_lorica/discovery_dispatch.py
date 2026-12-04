@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Mapping
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from uuid import uuid4
 
@@ -19,6 +19,9 @@ from noctis_lorica.credentials import CredentialGrant, CredentialProvider, Opera
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.forge_configuration import ForgeConfiguration, ForgeInstanceSettings
 from noctis_lorica.forge_protocol import validate_repository_observation
+from noctis_lorica.page_coverage import (
+    PAGE_EVIDENCE_CAPABILITY, PAGE_EVIDENCE_VERSION, PageEvidence, parse_page_evidence,
+)
 from noctis_lorica.project_registry import SourceBinding, SourceMetadata
 from noctis_lorica.repository_policy import RepositoryPolicyDecision, evaluate_repository_scope
 from noctis_lorica.plugin_identity import PluginIdentityError, RunPluginIdentity
@@ -46,6 +49,8 @@ class DiscoveryAttempt:
     reason: str
     repositories: tuple[dict, ...] = ()
     exclusions: tuple[DiscoveryExclusion, ...] = ()
+    page_evidence: PageEvidence | None = None
+    error_codes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -189,6 +194,8 @@ def _attempt(
                 "account_id": context.account_id, "namespace": context.namespace,
             }},
         }
+        if PAGE_EVIDENCE_CAPABILITY in selected.registration.manifest.capabilities:
+            request["parameters"]["coverage_detail"] = PAGE_EVIDENCE_VERSION
         reference = account["credential_id"]
         grant = authorize(context, deepcopy(request), reference)
         if (type(grant) is not CredentialGrant or grant.context != context
@@ -201,12 +208,22 @@ def _attempt(
             credential_id=reference, grant=grant, provider=provider,
         )
         outcome = response["outcome"]
+        codes = tuple(sorted({error["code"] for error in response["errors"]}))
         if outcome == "failure":
-            return DiscoveryAttempt(context, "failure", "plugin_failure")
-        return _restrict(
-            configuration, context, outcome, response["result"]["repositories"],
+            return DiscoveryAttempt(context, "failure", "plugin_failure", error_codes=codes)
+        result = response["result"]
+        evidence = None
+        if "page_evidence" in result:
+            evidence = parse_page_evidence(result["page_evidence"], outcome=outcome,
+                                           records=len(result["repositories"]))
+            if evidence.enumeration == "not_started":
+                return DiscoveryAttempt(context, "failure", evidence.reason,
+                                        page_evidence=evidence, error_codes=codes)
+        admitted = _restrict(
+            configuration, context, outcome, result["repositories"],
             authorize_observation=authorize_observation,
         )
+        return replace(admitted, page_evidence=evidence, error_codes=codes)
     except (InvocationCleanupError, PluginIdentityError, DiscoveryDispatchError):
         # Unsafe shared execution state must not be treated as a routine account error.
         raise
