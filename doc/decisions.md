@@ -554,6 +554,14 @@ storage and rejects conflicting reservations or unsafe files.  Local
 validation does not establish historical membership completeness or
 distributed snapshot isolation; coordinated mutation remains separate.
 
+### ADR-062: Establish Explicit Preferred-Name Resolution
+
+[ADR-062](adr/ADR-062-establish-explicit-preferred-name-resolution.md) defines pure preferred-name resolution with separate bootstrap and
+UUID-specific request semantics.  Existing allocations are retained;
+bootstrap drift is advisory and explicit conflicts fail without suffixing.
+Historical reservations remain protected, while allocation, destination
+occupancy and authorized reconciliation remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

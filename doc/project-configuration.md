@@ -99,3 +99,33 @@ identity checks. Any future raw loader must preserve the strict JSON
 boundary in ADR-051. No files are generated or read by these validators,
 no credentials are resolved, and no authorization or name allocation is
 implied. The examples contain only synthetic identities.
+
+## Explicit preferred-name resolution
+
+[ADR-062](adr/ADR-062-establish-explicit-preferred-name-resolution.md) defines the pure
+resolve_preferred_name function in noctis_lorica.preferred_names.  Supply
+the exact source binding, validated deployment settings, the complete
+observed registry record tuple, and optional decoded bootstrap and
+UUID-keyed project documents.
+
+| Result action | Meaning |
+| --- | --- |
+| automatic | Unregistered source without an explicit request |
+| preferred | Unregistered source with a bootstrap request |
+| retain | Existing assignment remains unchanged |
+| reconcile | UUID-specific request differs from the current assignment |
+| bootstrap_drift | Bootstrap-only change requires a UUID-specific request |
+
+A UUID override takes precedence for a registered project.  Missing
+declarations never release existing assignments.  Reject explicit
+collisions against current and historical names and another unregistered
+source's bootstrap claim.  Explicit conflicts are errors, not requests
+for suffix allocation.  Historical source identities cannot be
+registered anew.
+
+The immutable result contains the existing UUID and allocation when
+applicable, and the exact requested name when present.  It does not
+change inputs or persist anything.  It cannot determine destination
+occupancy or compare unprovided project override documents; it neither
+allocates an automatic name nor authorizes registration, renaming or
+adoption.  Later coordinated operations must revalidate these conditions.
