@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "enabled": false,
+  "deployment_id": "example-deployment",
+  "deployment_config_path": "/example/noctis/deployment.json",
+  "expected_storage_id": null,
+  "expected_registry_id": null,
+  "schedule": {
+    "cron": null,
+    "timezone": null
+  },
+  "jobs": {
+    "parent": "example/noctis-nightly",
+    "discovery": "example/noctis-discovery",
+    "scan": "example/noctis-scan",
+    "consume": "example/noctis-consume"
+  },
+  "runner_labels": {
+    "discovery": "example-discovery",
+    "scan": "example-scan",
+    "consume": "example-consume"
+  },
+  "credential_bindings": [
+    {
+      "credential_id": "forge-personal",
+      "jenkins_credential_id": "example-forge-credential",
+      "environment_name": "NOCTIS_SECRET_FORGE_PERSONAL"
+    },
+    {
+      "credential_id": "consumer-reference",
+      "jenkins_credential_id": "example-consumer-credential",
+      "environment_name": "NOCTIS_SECRET_CONSUMER"
+    }
+  ]
+}

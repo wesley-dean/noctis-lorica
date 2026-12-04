@@ -721,3 +721,10 @@ Actual dependency scheduling, durable aggregation and notification remain separa
 [ADR-101](doc/adr/ADR-101-establish-required-work-operational-aggregation.md) defines
 [pure required-work aggregation](doc/outcome-aggregation.md).
 Durable summaries, executable exit translation and integration remain separate.
+
+## Jenkins deployment configuration
+
+[ADR-102](doc/adr/ADR-102-establish-jenkins-deployment-configuration-boundary.md) defines the
+[external orchestration configuration](doc/jenkins-configuration.md).
+The versioned example is disabled; no live Jenkins jobs or operational
+phase commands are provided by this contract.
