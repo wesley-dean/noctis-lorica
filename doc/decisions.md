@@ -814,6 +814,10 @@ and multipart import remain separate.
 
 [ADR-095](adr/ADR-095-establish-megalinter-instance-configuration-and-central-yaml.md) defines a closed reference scanner schema with mutually exclusive tag/digest selection, fixed mount roles, isolated initial network policy and bounded resource defaults. Generic execution limits retain existing precedence, while central YAML remains operator-owned and locally checked. Actual image resolution, runtime enforcement and empirical compatibility remain separate.
 
+### ADR-096: Establish MegaLinter Runtime Image and YAML Identity
+
+[ADR-096](adr/ADR-096-establish-megalinter-runtime-image-and-yaml-identity.md) distinguishes configured image selectors, inspected repository digest and local image ID, and independently confirms pinned resolution before execution. Exact bounded central YAML bytes are hashed and revalidated alongside original policy and pinned identity. OCI version labels are declared metadata; actual scanner execution, publisher trust and isolation remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
