@@ -677,3 +677,10 @@ and reconciliation remain separately governed.
 [durable generation ordering](doc/stream-order.md) and cross-run stream
 admission before mutation. Historical override and remote reconciliation
 remain separate.
+
+## MegaLinter reference configuration
+
+[ADR-095](doc/adr/ADR-095-establish-megalinter-instance-configuration-and-central-yaml.md) defines the
+[reference scanner configuration](doc/megalinter-configuration.md),
+central YAML observation and bounded isolation policy. Actual runtime
+identity and enforcement remain separate.

@@ -227,3 +227,10 @@ settings supply the trusted `validate_plugin_settings` collaborator to the
 loader constructor. Integration-specific settings are not rewritten;
 path handling remains the responsibility of their schema and adapter.
 No credential resolution or executable configuration is performed.
+
+## Reference scanner configuration
+
+[ADR-095](adr/ADR-095-establish-megalinter-instance-configuration-and-central-yaml.md) defines the
+[MegaLinter-specific settings](megalinter-configuration.md). Generic worker
+and timeout overrides retain their existing precedence; project settings
+cannot replace the deployment-owned image or central YAML.

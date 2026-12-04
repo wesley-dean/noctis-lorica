@@ -810,6 +810,10 @@ and multipart import remain separate.
 
 [ADR-094](adr/ADR-094-establish-durable-generation-and-destination-stream-ordering.md) reserves scan attempt sequence before execution and persists a cross-run destination stream pointer before mutation. Exact checkpoint history resolves the pointer; uncertain or missing evidence blocks subsequent delivery. Stale and equal confirmed delivery are rejected without a historical override, and shared-storage and installed remote behavior remain unverified.
 
+### ADR-095: Establish MegaLinter Instance Configuration and Central YAML
+
+[ADR-095](adr/ADR-095-establish-megalinter-instance-configuration-and-central-yaml.md) defines a closed reference scanner schema with mutually exclusive tag/digest selection, fixed mount roles, isolated initial network policy and bounded resource defaults. Generic execution limits retain existing precedence, while central YAML remains operator-owned and locally checked. Actual image resolution, runtime enforcement and empirical compatibility remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
