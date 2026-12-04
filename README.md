@@ -715,3 +715,9 @@ Integrated durable dispatch and cross-runner scheduling remain separate.
 [ADR-100](doc/adr/ADR-100-establish-pure-processing-continuation-policy.md) defines the
 [pure processing outcome and continuation policy](doc/continuation.md).
 Actual dependency scheduling, durable aggregation and notification remain separate.
+
+## Required-work operational aggregation
+
+[ADR-101](doc/adr/ADR-101-establish-required-work-operational-aggregation.md) defines
+[pure required-work aggregation](doc/outcome-aggregation.md).
+Durable summaries, executable exit translation and integration remain separate.

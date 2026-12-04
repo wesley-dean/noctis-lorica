@@ -335,6 +335,10 @@ be revisited before operational readiness.
 
 [ADR-100](ADR-100-establish-pure-processing-continuation-policy.md) establishes a pure operational outcome and stop policy for contained failures, exclusions, denials and shared integrity failures. Independent work remains conditional on established dependency independence, current authorization and verified integrity; unknown containment stops deployment admission. The caller retains exact affected identities, validates evidence and aggregates failure history; no orchestration or empirical qualification is introduced.
 
+### ADR-101: Establish Required-Work Operational Aggregation
+
+[ADR-101](ADR-101-establish-required-work-operational-aggregation.md) matches independently established expected work against exact validated outcome histories. Missing required work and unknown coverage fail, while legitimate exclusions and independently verified recovery retain their distinct meanings. Current operational completion preserves historical failure status and remains independent of security findings; durable summaries and executable exit translation are separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
@@ -745,3 +749,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-098: Establish Descriptor-Relative Verbatim Report Staging](ADR-098-establish-descriptor-relative-verbatim-report-staging.md)
 - [ADR-099: Establish Bounded Local Scan Worker Admission](ADR-099-establish-bounded-local-scan-worker-admission.md)
 - [ADR-100: Establish Pure Processing Continuation Policy](ADR-100-establish-pure-processing-continuation-policy.md)
+- [ADR-101: Establish Required-Work Operational Aggregation](ADR-101-establish-required-work-operational-aggregation.md)
