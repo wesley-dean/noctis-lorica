@@ -765,6 +765,15 @@ temporary workspace, independently verify detached HEAD and remove Git
 metadata before exposing source. Live compatibility and scanner isolation
 remain separate.
 
+### ADR-086: Establish DefectDojo Consumer Instance Configuration
+
+[ADR-086](adr/ADR-086-establish-defectdojo-consumer-instance-configuration.md) defines the
+adapter-local nonsecret settings schema for an explicitly configured DefectDojo
+destination. It retains the existing consumer instance identity and credential
+reference, requires HTTPS and literal relative endpoints, and defaults to
+unverified observations without automatic closure. Actual authorization, API
+compatibility and remote behavior remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
