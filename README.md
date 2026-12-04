@@ -383,6 +383,10 @@ The [GitHub read-only REST client](doc/github-client.md) provides a bounded
 reference adapter transport with explicit account identity and verified TLS.
 Normalized discovery and live integration remain separate.
 
+The [GitHub discovery and revision adapter](doc/github-forge.md) provides
+an operator-installable reference executable with normalized observations.
+Operational dispatch, checkout and live validation remain separate.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
