@@ -637,14 +637,6 @@ identity is not individual human authentication or shared-storage proof.
 
 <!-- adrctl-generated-footer -->
 
-### ADR-086: Establish DefectDojo Consumer Instance Configuration
-
-[ADR-086](ADR-086-establish-defectdojo-consumer-instance-configuration.md) defines the
-adapter-local nonsecret settings schema for an explicitly configured DefectDojo
-destination. It retains the existing consumer instance identity and credential
-reference, requires HTTPS and literal relative endpoints, and defaults to
-unverified observations without automatic closure. Actual authorization, API
-compatibility and remote behavior remain separate.
 
 ## Complete ADR inventory
 
