@@ -52,3 +52,16 @@ sources remain available. Rejected rows contribute only aggregate reason
 counts. Ordering is lexical, not checkout credential preference. No grant,
 registry mutation, remote retry or durable publication occurs. Revalidate
 current independent authority before retention or subsequent operations.
+
+## Selecting authorized checkout access
+
+[ADR-083](adr/ADR-083-select-current-authorized-checkout-access-deterministically.md)
+defines `select_checkout_access`. Use current account declaration order
+and only independently admitted access references for the exact resolved
+source. An explicit account override is strict; no fallback occurs.
+Current declared policy and independent exact checkout authority must
+permit each candidate. Explicit denial permits another independently
+eligible candidate only without an override; uncertain authority stops
+selection. The result is an external reference and exact context, not a
+grant or secret. Recheck current lifecycle, full request authority and
+provider resolution at actual invocation. No remote retry occurs here.

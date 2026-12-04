@@ -738,6 +738,15 @@ the affected identity rather than choosing arbitrary metadata. Independent
 consistent sources remain available; current authority and incomplete
 coverage remain explicit.
 
+### ADR-083: Select Current Authorized Checkout Access Deterministically
+
+[ADR-083](adr/ADR-083-select-current-authorized-checkout-access-deterministically.md)
+selects only admitted access references using current configured account
+order or a strict explicit override. Current source policy and independent
+checkout authority must permit the candidate; uncertain authority stops
+selection. The selected reference is not a credential or grant, and actual
+invocation requires fresh lifecycle and authorization checks.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

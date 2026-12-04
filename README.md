@@ -407,6 +407,10 @@ without rejected repository metadata.
 groups consistent admitted observations by stable source identity without
 selecting credentials or persisting inventory.
 
+[Checkout access selection](doc/discovery-dispatch.md#selecting-authorized-checkout-access)
+uses current account preference and independently authorized admitted
+references without resolving credentials.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
