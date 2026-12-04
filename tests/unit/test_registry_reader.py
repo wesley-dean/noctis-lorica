@@ -118,6 +118,31 @@ class RegistryReaderTests(unittest.TestCase):
                     self.reader.read()
                 self.assertEqual(path.read_bytes(), invalid)
 
+    def test_version_three_readback_and_numeric_boundary(self):
+        """Read a migrated record without weakening strict numeric validation."""
+        self.initialize_fixture()
+        previous = {"forge_instance_id": "old-forge", "native_id": "42"}
+        current = {"forge_instance_id": "new-forge", "native_id": "42"}
+        path = self.write_record(
+            schema_version=3, source=current, historical_sources=[previous],
+            lifecycle_history=[], source_migration_history=[{
+                "previous": previous, "current": current, "actor": "fixture-actor",
+                "reason": "verified migration", "timestamp": "2026-12-04T18:19:33.942018Z",
+            }],
+        )
+        original = path.read_bytes()
+        record = self.reader.read().by_id(_FIRST)
+        self.assertEqual(record.schema_version, 3)
+        self.assertEqual(record.source, SourceBinding("new-forge", "42"))
+        self.assertEqual(record.historical_sources, (SourceBinding("old-forge", "42"),))
+        self.assertEqual(record.source_migration_history[0].reason, "verified migration")
+        self.assertEqual(path.read_bytes(), original)
+        for invalid in (b"0", b"4", b"3.0", b"3e0", b"-3", b"true", b"NaN"):
+            with self.subTest(version=invalid):
+                path.write_bytes(original.replace(b'"schema_version": 3', b'"schema_version": ' + invalid))
+                with self.assertRaises(RegistryReadError):
+                    self.reader.read()
+
     def test_unsafe_files_and_entries(self):
         """Reject links, special files, permissive modes and leftover staging."""
         self.initialize_fixture()
