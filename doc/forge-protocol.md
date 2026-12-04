@@ -142,6 +142,10 @@ and does not itself emit normalized forge responses or establish coverage.
 The [GitHub discovery and revision adapter](github-forge.md) implements
 these two operations using the reference transport. Checkout is not advertised.
 
+The [Gitea discovery and revision adapter](gitea-forge.md) emits the same
+version-one normalized observations using Gitea-specific API semantics.
+Checkout is not advertised by either reference forge executable.
+
 ## Offline validation
 
 ```python

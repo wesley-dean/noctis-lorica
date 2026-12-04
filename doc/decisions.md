@@ -702,6 +702,15 @@ pagination. Consistent count evidence or a terminal empty page is
 required; incomplete attempts fail closed. Normalization and live
 compatibility remain separate.
 
+### ADR-079: Establish Normalized Gitea Discovery and Revision Observations
+
+[ADR-079](adr/ADR-079-establish-normalized-gitea-discovery-and-revision.md)
+composes the Gitea REST transport into a normalized discovery and revision
+executable. Exact namespace, identity, explicit visibility and empty metadata
+checks preserve the common wire shape; declared object format governs
+revision validation. Partial evidence remains explicit, and checkout,
+core dispatch and authorized live compatibility remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
