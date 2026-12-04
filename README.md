@@ -336,6 +336,11 @@ without running a write probe or contacting integrations.  See
 project path lookup and redacted effective project settings inspection.
 See [project paths and effective settings](doc/project-registry.md#project-paths-and-effective-settings).
 
+[ADR-066](doc/adr/ADR-066-establish-descriptor-owned-filesystem-coordination.md) adds an exclusive
+filesystem coordination primitive. Local multiprocess contention and owner
+death are tested; the actual shared-storage deployment remains unverified.
+See [shared coordination](doc/storage.md#shared-coordination).
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

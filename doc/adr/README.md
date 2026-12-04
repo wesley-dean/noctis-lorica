@@ -593,6 +593,14 @@ ambiguity.  UUID-keyed paths report observed presence without creation;
 effective settings use the existing strict decoder and redacted
 projection.  No write preflight or remote operation is performed.
 
+### ADR-066: Establish Descriptor-Owned Filesystem Coordination
+
+[ADR-066](ADR-066-establish-descriptor-owned-filesystem-coordination.md) introduces exclusive descriptor-owned filesystem locks for registry,
+run allocation and destination streams. Persistent lock files are never
+deleted to break contention; local process-death recovery is verified.
+Shared-storage locking, workflow scope/order, and recovery of protected
+operations remain separate verification and integration requirements.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -663,3 +671,4 @@ projection.  No write preflight or remote operation is performed.
 - [ADR-063: Establish Deterministic Project Name Candidates](ADR-063-establish-deterministic-project-name-candidates.md)
 - [ADR-064: Establish Read-Only Project Inspection Commands](ADR-064-establish-read-only-project-inspection-commands.md)
 - [ADR-065: Establish UUID-Keyed Project Path and Configuration Inspection](ADR-065-establish-uuid-keyed-project-path-and-configuration-inspection.md)
+- [ADR-066: Establish Descriptor-Owned Filesystem Coordination](ADR-066-establish-descriptor-owned-filesystem-coordination.md)
