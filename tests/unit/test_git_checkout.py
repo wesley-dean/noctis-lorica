@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from noctis_lorica.errors import ApplicationError
 from noctis_lorica.git_checkout import GitCheckoutError, GitWorkspace
 
 
@@ -79,7 +80,7 @@ class GitCheckoutTests(unittest.TestCase):
     def test_missing_object_and_invalid_url(self) -> None:
         """An invalid URL is rejected before retrieval; missing object fails."""
         with patch.object(self.git, "_fetch") as fetch:
-            with self.assertRaises(Exception):
+            with self.assertRaises(ApplicationError):
                 self.git.retrieve("file:///outside", self.revision, login="Fixture", credential=self.token)
             fetch.assert_not_called()
         with self.assertRaises(GitCheckoutError):

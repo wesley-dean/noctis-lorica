@@ -24,8 +24,8 @@ The empty flag must agree with matching current detail observations before
 empty is emitted. Nonempty repositories require an observed matching
 default branch and full commit.id; an absent branch or failed read is
 unresolved, not empty. An explicit SHA-256 object format uses a 64-digit
-OID; legacy omitted format requires SHA-1. No Git object checkout is
-performed. Repository metadata and relevant Gitea flags are checked around
+OID; legacy omitted format requires SHA-1. Discovery and revision resolution
+perform no Git object checkout. Repository metadata and relevant Gitea flags are checked around
 revision reads, which cannot establish atomic remote state.
 
 Count-consistent paging and normalized record limits apply. Invalid rows,

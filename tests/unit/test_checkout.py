@@ -12,7 +12,7 @@ from noctis_lorica.credentials import CredentialGrant, OperationContext, build_c
 from noctis_lorica.discovery_consolidation import ConsolidatedSource
 from noctis_lorica.forge_configuration import ForgeConfiguration
 from noctis_lorica.registry_mutation import LifecycleCommand
-from test_project_eligibility import ProjectEligibilityTests
+import test_project_eligibility
 
 
 class CheckoutTests(unittest.TestCase):
@@ -20,7 +20,7 @@ class CheckoutTests(unittest.TestCase):
 
     def setUp(self) -> None:
         """Use the real initialized registry and synthetic trusted plugin boundary."""
-        fixture = ProjectEligibilityTests()
+        fixture = test_project_eligibility.ProjectEligibilityTests()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
         self.fixture = fixture
