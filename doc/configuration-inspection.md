@@ -67,3 +67,11 @@ and no persistence or replay behavior is implemented here. A digest does
 not establish authenticated origin, current authorization, external file
 content identity or actual integration compatibility. Arbitrary secrets
 hidden in plausible metadata cannot be detected by generic validation.
+
+[ADR-058](adr/ADR-058-establish-bounded-credential-disclosure-guards.md) adds a decoded-document disclosure guard before
+canonical snapshot encoding. Supply known_credentials only for already
+available authorized values; the snapshot boundary never retrieves
+secrets. Recognized credential-shaped metadata is rejected, not rewritten.
+Accepted records preserve the canonical encoding. Unknown or transformed
+credentials may evade the guard; trusted nonsecret schema validation
+remains required.

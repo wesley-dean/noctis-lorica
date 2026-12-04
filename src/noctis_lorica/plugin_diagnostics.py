@@ -13,6 +13,7 @@ from typing import Literal
 from noctis_lorica.credentials import (
     CredentialAuthorizationError, CredentialUnavailableError, EnvironmentValidationError,
 )
+from noctis_lorica.disclosure_guard import CredentialDisclosureError, guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.plugin_discovery import (
     PluginDiscoveryError, PluginUnavailableError, UnsafeInstallationError,
@@ -96,16 +97,37 @@ _FAILURES = (
 )
 
 
-def diagnose_failure(error: ApplicationError, *, context: DiagnosticContext | None = None) -> PluginDiagnostic:
+def _safe_context(context: DiagnosticContext | None, known_credentials: tuple[str, ...]) -> DiagnosticContext | None:
+    """Drop optional context when a known-value disclosure check fails.
+
+    :param context: Independently approved nonsecret diagnostic identifiers.
+    :param known_credentials: Already-known values, never looked up here.
+    :returns: Original approved context or no context.
+    :raises ValueError: Invalid context type.
+    """
+    if context is not None and type(context) is not DiagnosticContext:
+        raise ValueError("invalid diagnostic context")
+    if context is None:
+        return None
+    try:
+        guard_nonsecret_json([context.plugin_id, context.instance_id, context.operation],
+                             known_credentials=known_credentials)
+    except CredentialDisclosureError:
+        return None
+    return context
+
+
+def diagnose_failure(error: ApplicationError, *, context: DiagnosticContext | None = None,
+                     known_credentials: tuple[str, ...] = ()) -> PluginDiagnostic:
     """Classify by exception type only, never by exception text or causes.
 
     :param error: Application-owned failure, possibly containing sensitive data.
     :param context: Independently approved nonsecret diagnostic identifiers.
+    :param known_credentials: Already-known values for optional context suppression.
     :returns: Fixed category and actionable hint; generic for unknown types.
     :raises ValueError: Context is not a diagnostic context.
     """
-    if context is not None and type(context) is not DiagnosticContext:
-        raise ValueError("invalid diagnostic context")
+    context = _safe_context(context, known_credentials)
     for category, code, message in _FAILURES:
         if isinstance(error, category):
             return PluginDiagnostic(code, message, context)
@@ -134,6 +156,7 @@ class PluginAttemptResult:
 
 def report_attempt(
     invoke: Callable[[], dict[str, object]], *, context: DiagnosticContext | None = None,
+    known_credentials: tuple[str, ...] = (),
 ) -> PluginAttemptResult:
     """Execute one trusted invocation callback and classify its outcome.
 
@@ -144,12 +167,12 @@ def report_attempt(
 
     :param invoke: One operation returning a validated correlated response.
     :param context: Independently approved nonsecret diagnostic identifiers.
+    :param known_credentials: Already-known values for optional context suppression.
     :returns: Normalized outcome and optional sensitive validated response.
     :raises ValueError: Context is not a diagnostic context.
     :raises Exception: Unexpected callback failure propagates.
     """
-    if context is not None and type(context) is not DiagnosticContext:
-        raise ValueError("invalid diagnostic context")
+    context = _safe_context(context, known_credentials)
     try:
         response = invoke()
     except ApplicationError as error:

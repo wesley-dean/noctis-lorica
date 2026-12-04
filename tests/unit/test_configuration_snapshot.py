@@ -116,3 +116,18 @@ class ConfigurationSnapshotTests(unittest.TestCase):
             self.assertNotIn(SECRET, str(caught.exception))
         with self.assertRaises(ConfigurationSnapshotError):
             self.capture(self.resolve(), Path("relative"))
+
+    def test_disclosure_guard_in_protected_snapshot(self) -> None:
+        """Reject known credential values in otherwise valid project metadata."""
+        self.project["overrides"]["preferred_name"] = SECRET
+        effective = self.resolve()
+        with self.assertRaises(ConfigurationSnapshotError) as caught:
+            capture_configuration_snapshot(effective, base_directory=self.base,
+                                           validate_plugin_settings=self.validate_plugin,
+                                           known_credentials=(SECRET,))
+        self.assertNotIn(SECRET, str(caught.exception))
+        self.project["overrides"] = {}
+        snapshot = capture_configuration_snapshot(self.resolve(), base_directory=self.base,
+                                                  validate_plugin_settings=self.validate_plugin,
+                                                  known_credentials=(SECRET,))
+        self.assertNotIn(SECRET.encode(), snapshot.record)

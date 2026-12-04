@@ -136,3 +136,13 @@ operator obligations. The provider's representation is redacted and it
 rejects pickling; this is not memory isolation or universal secret detection.
 Operational CLI/Jenkins composition and live authentication are not yet
 implemented by this adapter.
+
+## Disclosure guards
+
+[ADR-058](adr/ADR-058-establish-bounded-credential-disclosure-guards.md) rejects recognized credential disclosures in
+validated request/response and protected snapshot metadata. The runner
+checks the current selected credential without acquiring unrelated
+values. Known literal substrings, conventional credential fields and
+HTTP header/URL credential shapes fail closed. Unknown or transformed
+values can evade the guard, and coincidental matches can be rejected.
+Do not use it as proof of secret-free data or process isolation.

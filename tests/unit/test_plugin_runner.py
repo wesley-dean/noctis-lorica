@@ -175,3 +175,22 @@ class RunnerTests(unittest.TestCase):
         """Enforce the same deadline if a live process closes every pipe."""
         with self.assertRaises(InvocationTimeout):
             self._run("os.close(1); os.close(2); time.sleep(30)", timeout_seconds=1)
+
+    def test_credential_disclosure_boundaries(self) -> None:
+        """Discard stderr and reject known credentials in otherwise valid wire data."""
+        with patch.dict(os.environ, {"UNRELATED_SENTINEL": "synthetic-unrelated"}):
+            result = self._run("sys.stderr.write(os.environ['NOCTIS_CREDENTIAL'])\n"
+                               "print(json.dumps(response))", kind="forge")
+        self.assertEqual(result, self.forge["response"])
+        self.assertNotIn("synthetic-token", json.dumps(result))
+        with self.assertRaises(ProtocolValidationError) as caught:
+            self._run("response['result']['repositories'][0]['native_id'] = os.environ['NOCTIS_CREDENTIAL']\n"
+                      "print(json.dumps(response))", kind="forge")
+        self.assertNotIn("synthetic-token", str(caught.exception))
+        for configuration in ({"label": "synthetic-token"}, {"Authorization": "Bearer unknown"},
+                              {"url": "https://user:unknown@host.invalid/path"}):
+            self.forge["request"]["configuration"] = configuration
+            with self.subTest(configuration=configuration), self.assertRaises(ProtocolValidationError) as caught:
+                self._run("open('executed', 'w').close(); print(json.dumps(response))", kind="forge")
+            self.assertNotIn("synthetic-token", str(caught.exception))
+            self.assertFalse((self.control / "executed").exists())
