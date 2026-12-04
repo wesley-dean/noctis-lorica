@@ -620,6 +620,14 @@ and tombstones.  Registration uses the complete occupied-name inventory.
 Reservations remain independent of report evidence; a synthetic expiry
 fixture verifies that separation without claiming operational retention.
 
+### ADR-070: Establish Local Project Lifecycle Administration
+
+[ADR-070](adr/ADR-070-establish-local-project-lifecycle-administration.md) composes audited project lifecycle transitions with a narrow local POSIX
+ownership policy, coordinated target selection and UUID-bound deletion
+confirmation.  Existing list and show projections expose guarded audit
+history.  Logical deletion preserves tombstones and reservations; local
+identity is not individual human authentication or shared-storage proof.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

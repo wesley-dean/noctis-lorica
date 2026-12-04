@@ -627,6 +627,14 @@ and tombstones.  Registration uses the complete occupied-name inventory.
 Reservations remain independent of report evidence; a synthetic expiry
 fixture verifies that separation without claiming operational retention.
 
+### ADR-070: Establish Local Project Lifecycle Administration
+
+[ADR-070](ADR-070-establish-local-project-lifecycle-administration.md) composes audited project lifecycle transitions with a narrow local POSIX
+ownership policy, coordinated target selection and UUID-bound deletion
+confirmation.  Existing list and show projections expose guarded audit
+history.  Logical deletion preserves tombstones and reservations; local
+identity is not individual human authentication or shared-storage proof.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -701,3 +709,4 @@ fixture verifies that separation without claiming operational retention.
 - [ADR-067: Establish Coordinated Single-Record Registry Mutation](ADR-067-establish-coordinated-single-record-registry-mutation.md)
 - [ADR-068: Establish Audited Project Lifecycle Transitions](ADR-068-establish-audited-project-lifecycle-transitions.md)
 - [ADR-069: Establish Historical Reservation Queries](ADR-069-establish-historical-reservation-queries.md)
+- [ADR-070: Establish Local Project Lifecycle Administration](ADR-070-establish-local-project-lifecycle-administration.md)
