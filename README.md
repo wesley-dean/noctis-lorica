@@ -391,6 +391,10 @@ The [Gitea read-only REST client](doc/gitea-client.md) shares adapter-local
 HTTPS safeguards with GitHub and implements Gitea-specific bounded pagination.
 Normalized Gitea discovery and live validation remain separate.
 
+The [Gitea discovery and revision adapter](doc/gitea-forge.md) emits the
+same normalized wire shape as GitHub, with Gitea-specific empty metadata
+and revision handling. Operational dispatch and live validation remain separate.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

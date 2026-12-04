@@ -57,6 +57,9 @@ Synthetic HTTP fixtures cover scoped authentication, custom path prefixes,
 counts, links, bounded paging and fixed failures. No live Gitea compatibility,
 permission or completeness guarantee follows.
 
+The [Gitea discovery adapter](gitea-forge.md) composes this transport
+into normalized discovery and revision responses under ADR-079.
+
 ## References
 
 - [Gitea API usage](https://docs.gitea.com/1.26/development/api-usage/)

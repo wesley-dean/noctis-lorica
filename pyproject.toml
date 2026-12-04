@@ -15,6 +15,7 @@ dependencies = []
 [project.scripts]
 noctis = "noctis_lorica.cli:main"
 noctis-github-forge = "noctis_lorica.adapters.github_forge:main"
+noctis-gitea-forge = "noctis_lorica.adapters.gitea_forge:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

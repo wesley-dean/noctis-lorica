@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "gitea",
+  "name": "Gitea reference forge",
+  "version": "0.0.0.dev0",
+  "type": "forge",
+  "contract_version": 1,
+  "entrypoint": "bin/noctis-gitea-forge",
+  "capabilities": [
+    "discover_repositories",
+    "resolve_revision"
+  ],
+  "requirements": {
+    "executables": []
+  }
+}
