@@ -309,6 +309,14 @@ protected content fingerprints, resume comparison and prelaunch identity
 verification. Installation provenance and update isolation remain operator
 responsibilities.
 
+## Project registry domain records
+
+[ADR-060](doc/adr/ADR-060-establish-version-one-project-registry-domain-records.md) and the
+[registry domain contract](doc/project-registry.md) define immutable
+version-one identity records, scoped bindings and historical reservations.
+Pure decoded-record and complete-snapshot validation are available;
+persistent registry reading, mutation and authorization remain separate.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
