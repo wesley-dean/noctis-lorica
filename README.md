@@ -684,3 +684,9 @@ remain separate.
 [reference scanner configuration](doc/megalinter-configuration.md),
 central YAML observation and bounded isolation policy. Actual runtime
 identity and enforcement remain separate.
+
+## Scanner runtime identity
+
+[ADR-096](doc/adr/ADR-096-establish-megalinter-runtime-image-and-yaml-identity.md) defines
+[pre-execution image and central YAML identity](doc/megalinter-identity.md).
+Actual scanner execution and empirical qualification remain separate.

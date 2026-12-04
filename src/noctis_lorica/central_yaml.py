@@ -5,8 +5,10 @@ must maintain trusted ancestors and stable publication through execution.
 It does not parse YAML, hash content, or establish container isolation.
 """
 
+import hashlib
 import os
 import stat
+from contextlib import contextmanager
 from pathlib import Path
 
 from noctis_lorica.errors import ConfigurationError
@@ -34,8 +36,9 @@ def _stamp(info: os.stat_result) -> tuple:
             info.st_mtime_ns, info.st_ctime_ns)
 
 
-def observe_central_yaml(value: str | Path, settings: dict) -> Path:
-    """Check the selected path against trusted deployment roots and metadata.
+@contextmanager
+def _open_central_yaml(value: str | Path, settings: dict):
+    """Open the selected path with trusted root and identity checks.
 
     Reject symlinked paths, hard links, nonregular, empty, unreadable and
     group/other-writable files. Open without following the final link,
@@ -44,7 +47,7 @@ def observe_central_yaml(value: str | Path, settings: dict) -> Path:
 
     :param value: Trusted adapter-selected central configuration path.
     :param settings: Independently validated effective deployment settings.
-    :returns: Observed absolute path.
+    :yields: Observed absolute path, open descriptor and initial file metadata.
     :raises ConfigurationError: Unsafe, unavailable or changed configuration.
     """
     try:
@@ -68,8 +71,55 @@ def observe_central_yaml(value: str | Path, settings: dict) -> Path:
                     or _stamp(path.lstat()) != _stamp(before)
                     or path.resolve(strict=True) != path):
                 raise ConfigurationError("central scanner YAML changed")
+            yield path, descriptor, before
+            if (_stamp(os.fstat(descriptor)) != _stamp(before)
+                    or _stamp(path.lstat()) != _stamp(before)
+                    or path.resolve(strict=True) != path):
+                raise ConfigurationError("central scanner YAML changed")
         finally:
             os.close(descriptor)
-        return path
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, ConfigurationError):
         raise ConfigurationError("central scanner YAML unavailable or unsafe") from None
+
+MAX_YAML_BYTES = 16 * 1024 * 1024
+
+
+def observe_central_yaml(value: str | Path, settings: dict) -> Path:
+    """Observe the central path without reading or interpreting its contents.
+
+    :param value: Trusted selected configuration path.
+    :param settings: Independently validated deployment settings.
+    :returns: Observed canonical absolute path.
+    :raises ConfigurationError: Unsafe or changed configuration.
+    """
+    with _open_central_yaml(value, settings) as (path, _, _info):
+        return path
+
+
+def checksum_central_yaml(value: str | Path, settings: dict) -> tuple[Path, str]:
+    """Hash exact bounded YAML bytes with the same protected open checks.
+
+    No parsing, normalization, raw content retention or secret lookup occurs.
+    The caller must maintain stable trusted publication through use.
+
+    :param value: Trusted selected configuration path.
+    :param settings: Independently validated deployment settings.
+    :returns: Canonical path and lowercase SHA-256 of observed bytes.
+    :raises ConfigurationError: Unsafe, oversized or changed configuration.
+    """
+    with _open_central_yaml(value, settings) as (path, descriptor, info):
+        if info.st_size > MAX_YAML_BYTES:
+            raise ConfigurationError("central scanner YAML exceeds byte limit")
+        digest = hashlib.sha256()
+        total = 0
+        while True:
+            chunk = os.read(descriptor, min(65536, MAX_YAML_BYTES + 1 - total))
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > MAX_YAML_BYTES:
+                raise ConfigurationError("central scanner YAML exceeds byte limit")
+            digest.update(chunk)
+        if total != info.st_size:
+            raise ConfigurationError("central scanner YAML changed")
+        return path, digest.hexdigest()

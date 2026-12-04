@@ -54,3 +54,7 @@ settings. resolve_megalinter_settings selects one enabled instance
 from an already resolved EffectiveConfiguration and checks its
 effective limits and central file. Preflight uses the same path
 observation. It does not authorize execution or resolve credentials.
+
+[ADR-096](adr/ADR-096-establish-megalinter-runtime-image-and-yaml-identity.md) defines the separate
+[runtime identity and checksum boundary](megalinter-identity.md), including
+pinned image revalidation before execution.
