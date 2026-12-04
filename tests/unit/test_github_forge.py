@@ -111,6 +111,11 @@ class GitHubForgeTests(unittest.TestCase):
         response, status = self.invoke(request())
         self.assertEqual(status, 1)
         self.assertEqual(response["result"]["repositories"], [])
+        self.client.pages.side_effect = [iter([[raw]])]
+        self.client.get.return_value = repository("Other")
+        response, status = self.invoke(request())
+        self.assertEqual(status, 1)
+        self.assertEqual(response["result"]["repositories"], [])
         self.client.pages.side_effect = [iter([[raw, repository(name="renamed")]]), iter([[]])]
         self.client.get.side_effect = [raw, raw]
         response, status = self.invoke(request())

@@ -90,7 +90,11 @@ def _revision(client: GitHubClient, record: dict, server_url: str) -> dict:
     """
     path = "repos/" + record["canonical_path"]
     namespace = record["namespace"]
-    before = _normalize(client.get(path), namespace, server_url)
+    raw_before = client.get(path)
+    try:
+        before = _normalize(raw_before, namespace, server_url)
+    except ApplicationError:
+        raise GitHubDiscoveryError("repository_changed") from None
     if before != record:
         raise GitHubDiscoveryError("repository_changed")
     branch = record["default_branch"]
@@ -109,7 +113,11 @@ def _revision(client: GitHubClient, record: dict, server_url: str) -> dict:
                 revision = {"algorithm": "sha1", "oid": commit["sha"]}
         if revision is not None:
             break
-    after = _normalize(client.get(path), namespace, server_url)
+    raw_after = client.get(path)
+    try:
+        after = _normalize(raw_after, namespace, server_url)
+    except ApplicationError:
+        raise GitHubDiscoveryError("repository_changed") from None
     if after != before:
         raise GitHubDiscoveryError("repository_changed")
     state = "resolved" if revision is not None else "unresolved" if seen else "empty"
