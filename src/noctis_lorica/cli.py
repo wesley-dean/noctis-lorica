@@ -14,6 +14,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import NoReturn
 
+from noctis_lorica.configuration_cli import add_configuration_command, show_configuration
 from noctis_lorica.errors import ApplicationError, ConfigurationError
 from noctis_lorica.plugin_diagnostics import diagnose_failure
 from noctis_lorica.plugin_discovery import discover_plugins
@@ -79,6 +80,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--format", choices=("text", "json"), default="text",
         help="inventory output format (default: text)",
     )
+    add_configuration_command(commands)
     return parser
 
 
@@ -158,6 +160,8 @@ def _dispatch(arguments: argparse.Namespace) -> int:
         return 0
     if arguments.command == "plugins":
         return _list_plugins(arguments)
+    if arguments.command == "config":
+        return show_configuration(arguments)
 
     print("noctis: application commands are not implemented yet", file=sys.stderr)
     return 1

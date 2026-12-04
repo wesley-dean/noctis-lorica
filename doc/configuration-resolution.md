@@ -60,4 +60,5 @@ The caller must supply validated deployment settings and independently
 selected project identity. The result contains fresh settings, optional
 project ID, and optional preferred-name request. It does not allocate
 names or grant execution permission. Actual authorization and lifecycle
-remain independent checks. CLI and snapshot serialization are task #112.
+remain independent checks. [ADR-054](adr/ADR-054-establish-protected-configuration-snapshots-and-redacted-inspection.md) defines
+[redacted inspection and protected snapshot serialization](configuration-inspection.md).

@@ -243,8 +243,12 @@ Central scanner configuration remains deployment-controlled.
 [ADR-053](doc/adr/ADR-053-establish-layered-configuration-resolution.md) and the
 [resolution contract](doc/configuration-resolution.md) define explicit
 numeric precedence, inherited defaults and monotonic deny restrictions.
-Pure resolution is available; effective configuration CLI and snapshot
-serialization remain separate tasks.
+Pure resolution, read-only redacted configuration inspection, and protected
+canonical snapshot serialization are available. See
+[ADR-054](doc/adr/ADR-054-establish-protected-configuration-snapshots-and-redacted-inspection.md) and the
+[inspection contract](doc/configuration-inspection.md). The standalone CLI
+requires empty integration settings until trusted production schemas are
+composed; run persistence remains separate.
 
 ## Scoped credential boundary
 

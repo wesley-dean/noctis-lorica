@@ -496,6 +496,14 @@ eligibility denials remain monotonic, and consumer lists narrow without union.
 The resolver preserves identity, central integration settings and credential
 references; actual authorization and safe serialization remain separate.
 
+### ADR-054: Establish Protected Configuration Snapshots and Redacted Inspection
+
+[ADR-054](ADR-054-establish-protected-configuration-snapshots-and-redacted-inspection.md) separates redacted effective configuration inspection from complete
+protected canonical run input records and their SHA-256 digests. It
+revalidates trusted settings and retains nonsecret reference metadata
+without resolving secrets. The standalone CLI fails closed for nonempty
+integration settings until trusted production validators are composed.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -554,3 +562,4 @@ references; actual authorization and safe serialization remain separate.
 - [ADR-051: Establish Bounded Deployment Configuration Loading](ADR-051-establish-bounded-deployment-configuration-loading.md)
 - [ADR-052: Establish Project Settings and Bootstrap Mapping Contracts](ADR-052-establish-project-settings-and-bootstrap-mapping-contracts.md)
 - [ADR-053: Establish Layered Configuration Resolution](ADR-053-establish-layered-configuration-resolution.md)
+- [ADR-054: Establish Protected Configuration Snapshots and Redacted Inspection](ADR-054-establish-protected-configuration-snapshots-and-redacted-inspection.md)

@@ -489,6 +489,14 @@ eligibility denials remain monotonic, and consumer lists narrow without union.
 The resolver preserves identity, central integration settings and credential
 references; actual authorization and safe serialization remain separate.
 
+### ADR-054: Establish Protected Configuration Snapshots and Redacted Inspection
+
+[ADR-054](adr/ADR-054-establish-protected-configuration-snapshots-and-redacted-inspection.md) separates redacted effective configuration inspection from complete
+protected canonical run input records and their SHA-256 digests. It
+revalidates trusted settings and retains nonsecret reference metadata
+without resolving secrets. The standalone CLI fails closed for nonempty
+integration settings until trusted production validators are composed.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
