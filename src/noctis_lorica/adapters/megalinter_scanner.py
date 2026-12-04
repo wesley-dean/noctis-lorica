@@ -1,0 +1,430 @@
+"""Execute an explicitly authorized, locally pinned MegaLinter container.
+
+ADR-097 records raw process evidence without inventing analyzer coverage.
+The caller owns trusted deployment policy, exact checkout, workspace
+allocation, daemon authority, and independent reconciliation of uncertain
+container cleanup. This executable is not a sandbox or publisher.
+"""
+
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+import time
+from collections.abc import Callable, Mapping
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from noctis_lorica.adapters.megalinter_configuration import MegaLinterSettings, parse_megalinter_settings
+from noctis_lorica.adapters.megalinter_identity import (
+    DockerImageInspector, _FORMAT, _digest, parse_image_observation,
+)
+from noctis_lorica.central_yaml import checksum_central_yaml
+from noctis_lorica.disclosure_guard import guard_nonsecret_json
+from noctis_lorica.errors import ApplicationError
+from noctis_lorica.git_checkout import private_directory
+from noctis_lorica.observation_protocol import (
+    _path, parse_observation_request, parse_observation_response,
+)
+from noctis_lorica.plugin_protocol import MAX_REQUEST_BYTES
+from noctis_lorica.plugin_runner import InvocationTimeout, _cleanup, _exchange, _remaining
+
+RAW_EVIDENCE_NAME = "raw-execution.json"
+REPORT_NAME = "megalinter-reports"
+CLEANUP_SECONDS = 15
+MAX_COMMAND_BYTES = 1024 * 1024
+_CONTAINER_ID = r"[0-9a-f]{64}"
+_SETTINGS = {"policy", "repository_digest", "local_image_id", "declared_version",
+             "runtime", "storage_root", "workspace_root", "excluded_roots", "timeout_seconds"}
+
+
+class ScannerExecutionError(ApplicationError):
+    """Indicate invalid scanner preparation or unavailable runtime evidence."""
+
+
+class DockerScanRuntime:
+    """Execute fixed Docker CLI operations against the explicitly selected daemon.
+
+    Reuse ADR-096 local CLI selection checks. The subprocess receives only
+    fixed nonsecret variables and no ambient context or credentials. The
+    caller must trust the daemon and ensure it sees the same host paths.
+    CLI process termination alone cannot establish container termination.
+    """
+
+    def __init__(self, executable: Path, socket: Path, config_directory: Path) -> None:
+        """Validate explicit local runtime endpoints before using them.
+
+        :param executable: Trusted canonical Docker CLI.
+        :param socket: Trusted canonical local Unix daemon socket.
+        :param config_directory: Protected empty Docker configuration directory.
+        """
+        DockerImageInspector(executable, socket, config_directory)
+        self._executable = executable
+        self._socket = socket
+        self._config = config_directory
+
+    def command(self, arguments: tuple[str, ...], deadline: float) -> bytes:
+        """Execute one bounded direct command with fixed environment and no shell.
+
+        :param arguments: Trusted adapter-owned command arguments.
+        :param deadline: Absolute monotonic CLI execution deadline.
+        :returns: Bounded raw stdout on CLI exit zero.
+        :raises ApplicationError: Timeout, transport, cleanup or CLI failure.
+        """
+        _remaining(deadline)
+        try:
+            process = subprocess.Popen(
+                [str(self._executable), "--host", "unix://" + str(self._socket),
+                 "--config", str(self._config), *arguments],
+                cwd=self._config, env={"PATH": "/usr/bin:/bin", "HOME": str(self._config),
+                                      "LANG": "C", "LC_ALL": "C"},
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                shell=False, close_fds=True, start_new_session=True, bufsize=0,
+            )
+            try:
+                output = _exchange(process, b"", deadline, MAX_COMMAND_BYTES, 65536)
+            finally:
+                status = _cleanup(process)
+            if status != 0:
+                raise ScannerExecutionError("runtime command failed")
+            return output
+        except (OSError, ValueError, subprocess.SubprocessError):
+            raise ScannerExecutionError("runtime command unavailable") from None
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class ScanPlan:
+    """Retain independently authorized and checked adapter launch inputs."""
+
+    policy: MegaLinterSettings
+    repository_digest: str
+    local_image_id: str
+    declared_version: str | None
+    source: Path
+    output: Path
+    storage_root: Path
+    workspace_root: Path
+    excluded_roots: tuple[str, ...]
+    executable: Path
+    socket: Path
+    config_directory: Path
+    timeout_seconds: int
+
+    @property
+    def reports(self) -> Path:
+        """Return the only writable host directory mounted into the scanner."""
+        return self.output / REPORT_NAME
+
+    def yaml_roots(self) -> dict:
+        """Return the central YAML observation roots, not a new deployment policy."""
+        return {"storage": {"root": str(self.storage_root), "workspace_root": str(self.workspace_root)},
+                "plugins": {"excluded_roots": list(self.excluded_roots)}}
+
+
+def _absolute(value: object) -> Path:
+    """Validate an absolute literal path without following or normalizing it."""
+    return Path(_path(value, absolute=True))
+
+
+def _overlap(left: Path, right: Path) -> bool:
+    """Check lexical overlap after canonical-path verification."""
+    return left.is_relative_to(right) or right.is_relative_to(left)
+
+
+def _directory(value: object) -> Path:
+    """Require an existing canonical absolute directory under trusted ancestry."""
+    path = _absolute(value)
+    if path.resolve(strict=True) != path or not stat.S_ISDIR(path.lstat().st_mode):
+        raise ScannerExecutionError("invalid scanner root")
+    return path
+
+
+def _mount(path: Path, destination: str, *, readonly: bool) -> str:
+    """Encode one literal bind mount with submount inclusion disabled.
+
+    Docker parses mount options as CSV. Reject delimiters and quotes rather
+    than allow a path to introduce another mount option.
+    """
+    text = str(path)
+    if any(char in text for char in (",", '"', "\r", "\n")):
+        raise ScannerExecutionError("unsupported scanner mount path")
+    return ("type=bind,src=" + text + ",dst=" + destination
+            + ",bind-recursive=disabled,bind-propagation=rprivate"
+            + (",readonly" if readonly else ""))
+
+
+def prepare_scan(request: dict) -> ScanPlan:
+    """Validate the trusted launch envelope and private attempt workspace.
+
+    The integration-specific wire configuration is a derived launch
+    envelope, not the editable ADR-095 deployment configuration. The
+    caller independently supplies original resolved identity and roots.
+    The adapter never selects an image tag at execution time.
+
+    :param request: Validated correlated scan request.
+    :returns: Checked immutable launch plan.
+    :raises ScannerExecutionError: Invalid or unsafe preparation.
+    """
+    try:
+        config, params = request["configuration"], request["parameters"]
+        if set(config) != _SETTINGS or type(config["runtime"]) is not dict or set(config["runtime"]) != {
+                "executable", "socket", "config_directory"}:
+            raise ScannerExecutionError("invalid scanner launch fields")
+        policy = parse_megalinter_settings(config["policy"])
+        digest, local_id = _digest(config["repository_digest"]), _digest(config["local_image_id"])
+        if policy.digest is not None and policy.digest != digest:
+            raise ScannerExecutionError("configured scanner digest changed")
+        version = config["declared_version"]
+        if version is not None and (type(version) is not str or not 1 <= len(version) <= 128
+                                    or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]*", version) is None):
+            raise ScannerExecutionError("invalid scanner image label")
+        timeout = config["timeout_seconds"]
+        if type(timeout) is not int or not 1 <= timeout <= 86400:
+            raise ScannerExecutionError("invalid scanner timeout")
+        storage, workspace = _directory(config["storage_root"]), _directory(config["workspace_root"])
+        source, output = _absolute(params["source_workspace"]), _absolute(params["output_root"])
+        if (_overlap(storage, workspace) or source.parent != output.parent
+                or source.parent == workspace or not source.parent.is_relative_to(workspace)
+                or _overlap(source, output)):
+            raise ScannerExecutionError("invalid isolated attempt layout")
+        for path in (source.parent, source, output):
+            private_directory(path)
+        with os.scandir(output) as entries:
+            if next(entries, None) is not None:
+                raise ScannerExecutionError("scanner output root is not empty")
+        excluded = config["excluded_roots"]
+        if type(excluded) is not list or len(excluded) > 1024:
+            raise ScannerExecutionError("invalid excluded roots")
+        excluded = tuple(str(_absolute(item)) for item in excluded)
+        runtime = config["runtime"]
+        executable, socket, directory = (_absolute(runtime[key])
+                                          for key in ("executable", "socket", "config_directory"))
+        if any(_overlap(path, root) for path in (executable, socket, directory)
+               for root in (storage, workspace)):
+            raise ScannerExecutionError("runtime selection overlaps scanner workspace or storage")
+        plan = ScanPlan(policy, digest, local_id, version, source, output, storage, workspace,
+                        excluded, executable, socket, directory, timeout)
+        # Check mount syntax and the central bytes before any runtime operation.
+        create_arguments(plan, "noctis-scan-" + params["generation_id"])
+        _verify_yaml(plan, params["configuration_digest"])
+        return plan
+    except (ApplicationError, OSError, RuntimeError, ValueError, TypeError, KeyError):
+        raise ScannerExecutionError("scanner preparation unavailable or invalid") from None
+
+
+def _verify_yaml(plan: ScanPlan, expected: str) -> None:
+    """Require the exact independently resolved central configuration digest."""
+    _, actual = checksum_central_yaml(plan.policy.config_path, plan.yaml_roots())
+    if actual != expected:
+        raise ScannerExecutionError("central scanner configuration changed")
+
+
+def create_arguments(plan: ScanPlan, name: str) -> tuple[str, ...]:
+    """Build the fixed direct Docker create vector for one pinned scanner.
+
+    No shell, caller-controlled extra arguments, host network, privileged
+    flag, daemon socket mount, unrelated workspace or persistent storage
+    mount is permitted. Image-defined user and writable root filesystem
+    remain part of the unqualified trusted runtime/image policy.
+
+    :param plan: Checked adapter plan.
+    :param name: Deterministic generation-specific container name.
+    :returns: Fixed Docker container-create argument vector.
+    """
+    resources = plan.policy.resources
+    return (
+        "container", "create", "--name", name, "--pull=never", "--restart=no",
+        "--network=none", "--ipc=private", "--cap-drop=ALL", "--security-opt=no-new-privileges",
+        "--log-driver=none", "--cpus", str(resources.cpu_count),
+        "--memory", str(resources.memory_mib) + "m", "--memory-swap", str(resources.memory_mib) + "m",
+        "--pids-limit", str(resources.pids_limit),
+        "--mount", _mount(plan.source, "/tmp/lint", readonly=True),
+        "--mount", _mount(Path(plan.policy.config_path), "/etc/noctis/central.yml", readonly=True),
+        "--mount", _mount(plan.reports, "/tmp/noctis-reports", readonly=False),
+        "--workdir", "/tmp/lint",
+        "--env", "DEFAULT_WORKSPACE=/tmp/lint",
+        "--env", "MEGALINTER_CONFIG=/etc/noctis/central.yml",
+        "--env", "REPORT_OUTPUT_FOLDER=/tmp/noctis-reports",
+        "--env", "APPLY_FIXES=none",
+        "--env", "CLEAR_REPORT_FOLDER=false",
+        "--", plan.local_image_id,
+    )
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class RawScanEvidence:
+    """Record raw runtime observations, not scanner success or analyzer coverage."""
+
+    stage: str
+    exit_code: int | None
+    timed_out: bool
+    cleanup: str
+    container_name: str
+    container_id: str | None
+    report_state: str
+    configuration_unchanged: bool | None
+
+
+def _report_state(path: Path) -> str:
+    """Observe only whether the expected report root has entries after cleanup."""
+    try:
+        if path.resolve(strict=True) != path or not stat.S_ISDIR(path.lstat().st_mode):
+            return "unavailable"
+        with os.scandir(path) as entries:
+            return "present" if next(entries, None) is not None else "empty"
+    except (OSError, RuntimeError):
+        return "unavailable"
+
+
+def execute_raw(plan: ScanPlan, request: dict, runtime: DockerScanRuntime) -> RawScanEvidence:
+    """Create, verify, start, wait and remove one container without classifying results.
+
+    Inspect the pinned reference again and require the original local ID.
+    Verify the created container's image before starting. Keep cleanup
+    independent of the expired execution budget. Never remove by an
+    unverified name after an uncertain create; the operator must reconcile.
+    If the outer process is killed, missing evidence is not cleanup proof.
+
+    :param plan: Checked independently authorized launch plan.
+    :param request: Original correlated scan request.
+    :param runtime: Trusted direct-command runtime collaborator.
+    :returns: Raw process evidence including explicit cleanup uncertainty.
+    """
+    params = request["parameters"]
+    name = "noctis-scan-" + params["generation_id"]
+    deadline = time.monotonic() + plan.timeout_seconds
+    stage, cleanup = "prepare", "not_attempted"
+    container_id, exit_code, unchanged = None, None, None
+    timed_out = False
+    plan.reports.mkdir(mode=0o700)
+    try:
+        stage = "inspect_image"
+        reference = plan.policy.image + "@" + plan.repository_digest
+        pinned = parse_image_observation(runtime.command(
+            ("image", "inspect", "--format", _FORMAT, "--", reference), deadline))
+        if (pinned.image_id != plan.local_image_id or reference not in pinned.digests
+                or pinned.declared_version != plan.declared_version):
+            raise ScannerExecutionError("scanner image metadata changed")
+        _verify_yaml(plan, params["configuration_digest"])
+        stage, cleanup = "create", "uncertain"
+        identifier = runtime.command(create_arguments(plan, name), deadline).decode("ascii").strip()
+        if re.fullmatch(_CONTAINER_ID, identifier) is None or not identifier.strip("0"):
+            raise ScannerExecutionError("invalid created container identity")
+        container_id = identifier
+        stage = "verify_container"
+        actual = runtime.command(("container", "inspect", "--format", "{{.Image}}", "--", container_id),
+                                 deadline).decode("ascii").strip()
+        if actual != plan.local_image_id:
+            raise ScannerExecutionError("created container image mismatch")
+        _verify_yaml(plan, params["configuration_digest"])
+        stage = "start"
+        runtime.command(("container", "start", "--", container_id), deadline)
+        stage = "wait"
+        status = runtime.command(("container", "wait", "--", container_id), deadline).decode("ascii").strip()
+        if re.fullmatch(r"0|[1-9][0-9]{0,2}", status) is None or int(status) > 255:
+            raise ScannerExecutionError("invalid raw container exit evidence")
+        exit_code, stage = int(status), "exited"
+    except InvocationTimeout:
+        timed_out = True
+    except (ApplicationError, OSError, ValueError, TypeError):
+        pass
+    finally:
+        if container_id is not None:
+            try:
+                runtime.command(("container", "rm", "--force", "--volumes", "--", container_id),
+                                time.monotonic() + CLEANUP_SECONDS)
+                cleanup = "confirmed"
+            except (ApplicationError, OSError, ValueError, TypeError):
+                cleanup = "uncertain"
+    if cleanup in ("confirmed", "not_attempted"):
+        try:
+            _verify_yaml(plan, params["configuration_digest"])
+            unchanged = True
+        except (ApplicationError, OSError, ValueError, TypeError):
+            unchanged = False
+    reports = _report_state(plan.reports) if cleanup in ("confirmed", "not_attempted") else "unobserved"
+    return RawScanEvidence(stage, exit_code, timed_out, cleanup, name, container_id, reports, unchanged)
+
+
+def _write_evidence(plan: ScanPlan, request: dict, evidence: RawScanEvidence) -> None:
+    """Write one protected raw record outside the scanner-mounted report tree.
+
+    The caller owns exclusive stable output-root ancestry. Exclusive
+    no-follow creation prevents replacing a prior record. Interruption may
+    leave an incomplete record; the reader must validate before trusting it.
+    This is transient workspace evidence, not a durable generation manifest.
+    """
+    private_directory(plan.output)
+    record = {"schema_version": 1,
+              "request_id": request["request_id"], "instance_id": request["instance_id"],
+              "identity": {key: request["parameters"][key] for key in
+                           ("project_id", "generation_id", "revision", "configuration_digest")},
+              "repository_digest": plan.repository_digest, "local_image_id": plan.local_image_id,
+              "declared_version": plan.declared_version, "report_path": REPORT_NAME,
+              "process": asdict(evidence)}
+    guard_nonsecret_json(record)
+    data = json.dumps(record, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("ascii")
+    descriptor = os.open(plan.output / RAW_EVIDENCE_NAME,
+                         os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    with os.fdopen(descriptor, "wb") as stream:
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def execute_request(document: bytes, environment: Mapping[str, str], *,
+                    runtime_factory: Callable = DockerScanRuntime) -> tuple[bytes, int]:
+    """Execute one validated scan and return a conservative correlated response.
+
+    ADR-045 requires actual tool version and analyzer evidence for a
+    nonfailure response. Until the POC-backed classifier exists, retain raw
+    evidence separately and return failure with no result, even for exit
+    zero. Do not represent process evidence as normalized coverage.
+
+    :param document: Complete bounded request bytes.
+    :param environment: Explicit plugin environment; scanner credential is prohibited.
+    :param runtime_factory: Trusted local-runtime construction collaborator.
+    :returns: Validated failure response and protocol status one.
+    """
+    request = parse_observation_request(document)
+    shared = {key: request[key] for key in ("contract_version", "request_id", "instance_id", "operation")}
+    code = "invalid_request"
+    try:
+        guard_nonsecret_json(request)
+        if request["operation"] == "scan":
+            if "NOCTIS_CREDENTIAL" in environment:
+                code = "unauthorized"
+            else:
+                code = "invalid_configuration"
+                plan = prepare_scan(request)
+                runtime = runtime_factory(plan.executable, plan.socket, plan.config_directory)
+                code = "operation_failed"
+                evidence = execute_raw(plan, request, runtime)
+                _write_evidence(plan, request, evidence)
+                if (evidence.stage == "exited" and evidence.cleanup == "confirmed"
+                        and evidence.configuration_unchanged is True):
+                    code = "incomplete"
+    except (ApplicationError, OSError, ValueError, TypeError):
+        pass
+    response = dict(shared, outcome="failure", result=None, errors=[{"code": code, "retryable": False}])
+    guard_nonsecret_json(response)
+    data = json.dumps(response, ensure_ascii=True, separators=(",", ":")).encode("ascii")
+    parse_observation_response(data, request=document)
+    return data, 1
+
+
+def main() -> int:
+    """Read one bounded request and emit only the correlated protocol response."""
+    try:
+        document = sys.stdin.buffer.read(MAX_REQUEST_BYTES + 1)
+        response, status = execute_request(document, os.environ)
+        sys.stdout.buffer.write(response)
+        return status
+    except Exception:
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

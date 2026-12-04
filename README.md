@@ -690,3 +690,10 @@ identity and enforcement remain separate.
 [ADR-096](doc/adr/ADR-096-establish-megalinter-runtime-image-and-yaml-identity.md) defines
 [pre-execution image and central YAML identity](doc/megalinter-identity.md).
 Actual scanner execution and empirical qualification remain separate.
+
+## Reference MegaLinter executable
+
+[ADR-097](doc/adr/ADR-097-establish-raw-megalinter-executable-boundary.md) defines the
+[raw scanner adapter](doc/megalinter-scanner.md), with pinned local image
+execution and explicit process/cleanup evidence. Normalized successful
+observations remain blocked pending empirical classification.
