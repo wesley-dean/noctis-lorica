@@ -477,3 +477,21 @@ in memory, never in the persisted registry. No implicit registration,
 migration, reactivation, checkout or remote mutation occurs. Current
 observation provenance, endpoint authority, and shared-storage behavior
 remain independently verified requirements.
+
+## Current project work eligibility
+
+[ADR-074](adr/ADR-074-establish-current-project-work-eligibility-guard.md)
+defines the `run_guarded_work` use case. Supply an explicit project UUID,
+original source binding, operation, selected instance and attempt identity,
+and whether the work is outstanding required work. The guard reads current
+registry state under coordination and checks active lifecycle, current
+effective configuration, independently current source evidence and an
+independent exact-operation authorizer. An optional candidate excluded by
+policy is distinct from required work denied by the same policy.
+
+The execution callback runs only on an allowed decision after successful
+registry scope release. No external operation is performed under the
+registry lock. Recheck for every consequential operation and retry;
+current authority can change during the check-to-use window or while work
+is in flight. Preserve completed history. The guard does not provide
+remote fencing, rollback, checkpoint integration or distributed durability.

@@ -372,6 +372,10 @@ flags. Operational authorization and live observation remain separate.
 refreshes current source names without changing project identity or destination
 associations. URLs and branches remain transient.
 
+The [current project work eligibility guard](doc/project-registry.md#current-project-work-eligibility)
+checks current lifecycle and policy before consequential work; operational
+phase integration remains separate.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

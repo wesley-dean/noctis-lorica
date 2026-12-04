@@ -63,7 +63,7 @@ class ForgeConfiguration:
     it is neither a durable identity record nor an authorization token.
     """
 
-    __slots__ = ("_deployment_id", "_enabled", "_instances", "_policy")
+    __slots__ = ("_deployment_id", "_enabled", "_instances", "_policy", "_enabled_instances")
 
     def __init__(
         self, deployment: object, *,
@@ -86,9 +86,27 @@ class ForgeConfiguration:
         self._deployment_id = snapshot["deployment_id"]
         self._enabled = snapshot["enabled"]
         self._policy: DiscoveryPolicy = snapshot["policy"]
+        self._enabled_instances = frozenset(
+            (item["id"], item["kind"]) for item in snapshot["instances"]
+            if self._enabled and item["enabled"]
+            and (item["kind"] != "consumer" or item["id"] in self._policy["allowed_consumers"])
+        )
         self._instances: dict[str, ForgeInstanceSettings] = {
             item["id"]: item for item in snapshot["instances"] if item["kind"] == "forge"
         }
+
+    def permits_instance(self, instance_id: str, *, kind: str) -> bool:
+        """Check the current configured enable and destination allowlist bounds.
+
+        This declaration check neither selects a plugin nor authorizes an
+        operation. Consumers must also be explicitly allowed destinations.
+
+        :param instance_id: Exact selected configured instance identifier.
+        :param kind: Required plugin kind.
+        :returns: Whether that instance satisfies the declared upper bounds.
+        """
+        return (type(instance_id) is str and type(kind) is str
+                and (instance_id, kind) in self._enabled_instances)
 
     @property
     def discovery_policy(self) -> DiscoveryPolicy:
