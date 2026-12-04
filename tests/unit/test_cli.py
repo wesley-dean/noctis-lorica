@@ -8,11 +8,14 @@ contract is verified separately by clean-install testing.
 """
 
 import io
+import json
+import tempfile
 import os
 import unittest
 from collections.abc import Sequence
 from contextlib import redirect_stderr, redirect_stdout
 from importlib.metadata import PackageNotFoundError
+from pathlib import Path
 from unittest.mock import patch
 
 from noctis_lorica import cli
@@ -134,3 +137,29 @@ class CliTests(unittest.TestCase):
         self.assertIn("reinstall noctis-lorica", stderr)
         self.assertNotIn("synthetic-secret", stderr)
         self.assertNotIn("Traceback", stderr)
+
+    def test_configuration_inspection(self) -> None:
+        """Dispatch read-only inspection through the main CLI and safe error boundary."""
+        root = Path(__file__).resolve().parents[2]
+        fixture = root / "doc" / "deployment-v1.minimal.json"
+        status, stdout, stderr = self._invoke(["config", "show", "--help"])
+        self.assertEqual(status, 0)
+        self.assertIn("--config", stdout)
+        self.assertEqual(stderr, "")
+        status, stdout, stderr = self._invoke(["config", "show", "--config", str(fixture), "--workers", "3"])
+        self.assertEqual((status, stderr), (0, ""))
+        self.assertEqual(json.loads(stdout)["execution"]["workers"], 3)
+        self.assertTrue(json.loads(stdout)["redacted"])
+        self.assertNotIn("example-deployment", stdout)
+        with tempfile.TemporaryDirectory() as directory:
+            location = Path(directory) / "synthetic-secret.json"
+            location.write_text('{"token":"synthetic-secret"}', encoding="utf-8")
+            status, stdout, stderr = self._invoke(["config", "show", "--config", str(location)])
+            self.assertEqual((status, stdout), (3, ""))
+            self.assertIn("invalid configuration", stderr)
+            self.assertNotIn("synthetic-secret", stderr)
+        status, stdout, stderr = self._invoke(
+            ["config", "show", "--config", str(fixture), "--workers", "synthetic-secret"]
+        )
+        self.assertEqual((status, stdout), (2, ""))
+        self.assertNotIn("synthetic-secret", stderr)
