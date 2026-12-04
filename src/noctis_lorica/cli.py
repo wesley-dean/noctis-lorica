@@ -19,6 +19,10 @@ from noctis_lorica.errors import ApplicationError, ConfigurationError
 from noctis_lorica.plugin_diagnostics import diagnose_failure
 from noctis_lorica.plugin_discovery import discover_plugins
 from noctis_lorica.plugin_registry import InMemoryPluginRegistry, PluginRegistry
+from noctis_lorica.registry_cli import (
+    AmbiguousProjectError, ProjectNotFoundError, add_registry_command, inspect_projects,
+)
+from noctis_lorica.registry_reader import RegistryReadError
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -81,6 +85,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="inventory output format (default: text)",
     )
     add_configuration_command(commands)
+    add_registry_command(commands)
     return parser
 
 
@@ -162,6 +167,8 @@ def _dispatch(arguments: argparse.Namespace) -> int:
         return _list_plugins(arguments)
     if arguments.command == "config":
         return show_configuration(arguments)
+    if arguments.command == "projects":
+        return inspect_projects(arguments)
 
     print("noctis: application commands are not implemented yet", file=sys.stderr)
     return 1
@@ -194,6 +201,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 3
     except PackageNotFoundError:
         print("noctis: package metadata unavailable; reinstall noctis-lorica", file=sys.stderr)
+        return 1
+    except AmbiguousProjectError:
+        print("noctis: ambiguous project selector; inspect the registry", file=sys.stderr)
+        return 1
+    except ProjectNotFoundError:
+        print("noctis: project not found", file=sys.stderr)
+        return 1
+    except RegistryReadError:
+        print("noctis: registry unavailable or invalid; inspect expected storage and records", file=sys.stderr)
         return 1
     except ApplicationError as error:
         print(f"noctis: {diagnose_failure(error).message}", file=sys.stderr)

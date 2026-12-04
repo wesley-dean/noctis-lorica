@@ -570,6 +570,14 @@ reservations, and explicit requests retain their spelling or fail.
 Destination validation, stable coordinated allocation and persistent
 assignment remain separate.
 
+### ADR-064: Establish Read-Only Project Inspection Commands
+
+[ADR-064](adr/ADR-064-establish-read-only-project-inspection-commands.md) exposes read-only list and show commands with independently expected
+storage and registry identities.  Full-inventory validation precedes
+filtering, ambiguous lookup fails, and guarded output exposes current
+and historical associations.  Availability remains unknown until
+durable observations exist; no write probe or remote call is performed.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

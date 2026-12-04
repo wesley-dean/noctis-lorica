@@ -577,6 +577,14 @@ reservations, and explicit requests retain their spelling or fail.
 Destination validation, stable coordinated allocation and persistent
 assignment remain separate.
 
+### ADR-064: Establish Read-Only Project Inspection Commands
+
+[ADR-064](ADR-064-establish-read-only-project-inspection-commands.md) exposes read-only list and show commands with independently expected
+storage and registry identities.  Full-inventory validation precedes
+filtering, ambiguous lookup fails, and guarded output exposes current
+and historical associations.  Availability remains unknown until
+durable observations exist; no write probe or remote call is performed.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -645,3 +653,4 @@ assignment remain separate.
 - [ADR-061: Establish Read-Only JSON Project Registry](ADR-061-establish-read-only-json-project-registry.md)
 - [ADR-062: Establish Explicit Preferred-Name Resolution](ADR-062-establish-explicit-preferred-name-resolution.md)
 - [ADR-063: Establish Deterministic Project Name Candidates](ADR-063-establish-deterministic-project-name-candidates.md)
+- [ADR-064: Establish Read-Only Project Inspection Commands](ADR-064-establish-read-only-project-inspection-commands.md)
