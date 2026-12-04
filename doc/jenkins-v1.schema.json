@@ -25,7 +25,9 @@
     },
     "deployment_id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$"
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9]+(?:[-._][a-z0-9]+)*(?![\\s\\S])"
     },
     "deployment_config_path": {
       "type": "string",
@@ -36,14 +38,14 @@
         "string",
         "null"
       ],
-      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\\s\\S])"
     },
     "expected_registry_id": {
       "type": [
         "string",
         "null"
       ],
-      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\\s\\S])"
     },
     "schedule": {
       "type": "object",
@@ -134,7 +136,9 @@
         "properties": {
           "credential_id": {
             "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$"
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z0-9]+(?:[-._][a-z0-9]+)*(?![\\s\\S])"
           },
           "jenkins_credential_id": {
             "type": "string",
@@ -143,7 +147,7 @@
           "environment_name": {
             "type": "string",
             "maxLength": 255,
-            "pattern": "^NOCTIS_SECRET_[A-Z0-9][A-Z0-9_]*$"
+            "pattern": "^NOCTIS_SECRET_[A-Z0-9][A-Z0-9_]*(?![\\s\\S])"
           }
         }
       }
