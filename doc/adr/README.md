@@ -504,6 +504,14 @@ revalidates trusted settings and retains nonsecret reference metadata
 without resolving secrets. The standalone CLI fails closed for nonempty
 integration settings until trusted production validators are composed.
 
+### ADR-055: Establish Persistent Root Identity and Local Preflight
+
+[ADR-055](ADR-055-establish-persistent-root-identity-and-local-preflight.md) establishes an independently expected storage UUID and operator-provisioned
+root identity marker. The local adapter checks identity before temporary
+writes, exercises local write, flush and rename behavior, and fails without
+initializing durable state or falling back. Shared filesystem visibility,
+coordination and recovery remain independently verified deployment obligations.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -563,3 +571,4 @@ integration settings until trusted production validators are composed.
 - [ADR-052: Establish Project Settings and Bootstrap Mapping Contracts](ADR-052-establish-project-settings-and-bootstrap-mapping-contracts.md)
 - [ADR-053: Establish Layered Configuration Resolution](ADR-053-establish-layered-configuration-resolution.md)
 - [ADR-054: Establish Protected Configuration Snapshots and Redacted Inspection](ADR-054-establish-protected-configuration-snapshots-and-redacted-inspection.md)
+- [ADR-055: Establish Persistent Root Identity and Local Preflight](ADR-055-establish-persistent-root-identity-and-local-preflight.md)
