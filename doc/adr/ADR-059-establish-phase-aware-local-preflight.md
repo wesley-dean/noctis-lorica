@@ -124,7 +124,7 @@ connectivity and CLI reports without silently weakening local failures.
 - [ADR-028](ADR-028-abstract-credential-resolution-and-enforce-least-privilege.md)
 - [ADR-036](ADR-036-establish-external-tool-and-dependency-version-management.md)
 - [ADR-038](ADR-038-establish-cli-exit-status-and-diagnostic-boundary.md)
-- [ADR-041](ADR-041-establish-validated-registry-and-instance-selection.md)
+- [ADR-041](ADR-041-establish-plugin-registry-and-instance-selection.md)
 - [ADR-046](ADR-046-establish-version-one-deployment-configuration-schema.md)
 - [ADR-051](ADR-051-establish-bounded-deployment-configuration-loading.md)
 - [ADR-053](ADR-053-establish-layered-configuration-resolution.md)
