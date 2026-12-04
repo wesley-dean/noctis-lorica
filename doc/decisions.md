@@ -711,6 +711,15 @@ checks preserve the common wire shape; declared object format governs
 revision validation. Partial evidence remains explicit, and checkout,
 core dispatch and authorized live compatibility remain separate.
 
+### ADR-080: Establish Scoped Multi-Forge Discovery Dispatch
+
+[ADR-080](adr/ADR-080-establish-scoped-multi-forge-discovery-dispatch.md)
+uses runtime capability selection and exact per-attempt credential grants
+to invoke independent configured account/namespace scopes. Localized
+failures retain their scope; unsafe shared execution failures stop
+dispatch. Results remain in memory pending current repository policy,
+consolidation and durable coverage integration.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

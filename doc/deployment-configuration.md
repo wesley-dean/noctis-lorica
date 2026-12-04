@@ -159,6 +159,9 @@ Rebuild from current effective settings and obtain current observations
 before consequential operations. An allowed decision is not a credential
 grant or proof of lifecycle, retention, export or remote authorization.
 
+The [multi-forge discovery dispatcher](discovery-dispatch.md) uses current
+effective configuration to invoke each explicit account and namespace.
+
 ## Offline validation
 
 ```python

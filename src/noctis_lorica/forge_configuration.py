@@ -63,7 +63,7 @@ class ForgeConfiguration:
     it is neither a durable identity record nor an authorization token.
     """
 
-    __slots__ = ("_deployment_id", "_enabled", "_instances", "_policy", "_enabled_instances")
+    __slots__ = ("_deployment_id", "_enabled", "_instances", "_policy", "_enabled_instances", "_timeout_seconds")
 
     def __init__(
         self, deployment: object, *,
@@ -85,6 +85,7 @@ class ForgeConfiguration:
         validate_deployment(snapshot, validate_plugin_settings=validate_plugin_settings)
         self._deployment_id = snapshot["deployment_id"]
         self._enabled = snapshot["enabled"]
+        self._timeout_seconds = snapshot["execution"]["timeout_seconds"]
         self._policy: DiscoveryPolicy = snapshot["policy"]
         self._enabled_instances = frozenset(
             (item["id"], item["kind"]) for item in snapshot["instances"]
@@ -94,6 +95,24 @@ class ForgeConfiguration:
         self._instances: dict[str, ForgeInstanceSettings] = {
             item["id"]: item for item in snapshot["instances"] if item["kind"] == "forge"
         }
+
+    @property
+    def deployment_id(self) -> str:
+        """Return the validated deployment identifier.
+
+        :returns: Stable administrative deployment identifier.
+        """
+        return self._deployment_id
+
+    @property
+    def timeout_seconds(self) -> int:
+        """Return the validated deployment-level invocation timeout.
+
+        Resolved per-instance settings take precedence when supplied.
+
+        :returns: Deployment-level process deadline in seconds.
+        """
+        return self._timeout_seconds
 
     def permits_instance(self, instance_id: str, *, kind: str) -> bool:
         """Check the current configured enable and destination allowlist bounds.
