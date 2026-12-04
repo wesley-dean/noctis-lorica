@@ -343,6 +343,10 @@ be revisited before operational readiness.
 
 [ADR-102](ADR-102-establish-jenkins-deployment-configuration-boundary.md) establishes a separate versioned Jenkins configuration for the operator-selected nightly schedule, phase job names, runner labels and exact credential references. The parent propagates a durable run identity and uses the application-selected storage root with independently expected identities. The disabled example establishes no operational CLI, actual job behavior, credential authority or shared-storage qualification.
 
+### ADR-103: Establish Scoped Jenkins Credential Binding
+
+[ADR-103](ADR-103-establish-scoped-jenkins-credential-binding.md) defines a narrow Jenkins secret-text binding helper for one independently authorized operation routing scope. Exact phase, deployment, instance, account and reference checks precede a single credential binding; duplicate routing metadata fails closed. The trusted body receives only reference-to-variable metadata, while actual Jenkins behavior, isolation and authorization remain independently governed and subject to POC E.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
@@ -755,3 +759,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-100: Establish Pure Processing Continuation Policy](ADR-100-establish-pure-processing-continuation-policy.md)
 - [ADR-101: Establish Required-Work Operational Aggregation](ADR-101-establish-required-work-operational-aggregation.md)
 - [ADR-102: Establish Jenkins Deployment Configuration Boundary](ADR-102-establish-jenkins-deployment-configuration-boundary.md)
+- [ADR-103: Establish Scoped Jenkins Credential Binding](ADR-103-establish-scoped-jenkins-credential-binding.md)

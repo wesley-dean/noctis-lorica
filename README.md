@@ -728,3 +728,7 @@ Durable summaries, executable exit translation and integration remain separate.
 [external orchestration configuration](doc/jenkins-configuration.md).
 The versioned example is disabled; no live Jenkins jobs or operational
 phase commands are provided by this contract.
+
+[ADR-103](doc/adr/ADR-103-establish-scoped-jenkins-credential-binding.md) adds a
+[scoped Jenkins credential binding helper](jenkins/scoped-credentials.groovy).
+Actual phase wiring and live Jenkins validation remain separate.
