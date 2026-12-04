@@ -10,7 +10,11 @@ from unittest.mock import patch
 from noctis_lorica.credentials import OperationContext
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.forge_configuration import ForgeConfiguration
-from noctis_lorica.project_registry import ConsumerBinding, SourceBinding, SourceMetadata, parse_project_record
+from noctis_lorica.project_registry import (
+    ConsumerBinding, RegistryValidationError, SourceBinding, SourceMetadata,
+    SourceMigrationEvent, parse_project_record,
+)
+from noctis_lorica.record_publication import RecordPublicationError
 from noctis_lorica.registry_mutation import JsonRegistryWriter, LifecycleCommand, SourceMigrationCommand
 from noctis_lorica.registry_reader import JsonRegistryReader, registry_marker
 from noctis_lorica.source_migration import migrate_source
@@ -132,7 +136,7 @@ class SourceMigrationTests(unittest.TestCase):
         """Preserve original bytes on prepublication failure; reject broken audit chains."""
         before = self.path.read_bytes()
         with patch("noctis_lorica.record_publication.os.fsync", side_effect=OSError("fixture failure")):
-            with self.assertRaises(ApplicationError):
+            with self.assertRaises(RecordPublicationError):
                 self.migrate()
         self.assertEqual(self.path.read_bytes(), before)
         self.migrate()
@@ -140,3 +144,18 @@ class SourceMigrationTests(unittest.TestCase):
         document["source_migration_history"][0]["current"]["native_id"] = "wrong"
         with self.assertRaises(ApplicationError):
             parse_project_record(document, deployment_id="deployment")
+
+
+    def test_migration_event_timestamp(self) -> None:
+        """Accept canonical UTC timestamps and reject malformed audit values."""
+        timestamp = "2026-12-04T18:19:33.942018Z"
+        event = SourceMigrationEvent(self.previous, self.target, "actor", "reason", timestamp)
+        self.assertEqual(event.timestamp, timestamp)
+        for invalid in (
+            "2026-12-04T18:19:33Z",
+            "2026-12-04T18:19:33x942018Z",
+            "2026-12-04T18:19:33.942018+00:00",
+            "2026-02-30T18:19:33.942018Z",
+        ):
+            with self.subTest(timestamp=invalid), self.assertRaises(RegistryValidationError):
+                replace(event, timestamp=invalid)

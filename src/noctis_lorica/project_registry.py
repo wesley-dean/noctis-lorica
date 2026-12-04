@@ -246,7 +246,7 @@ class SourceMigrationEvent:
         _text(self.actor)
         _text(self.reason)
         value = _text(self.timestamp, 27)
-        if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z", value) is None:
+        if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z", value) is None:
             raise RegistryValidationError("invalid source migration timestamp")
         try:
             datetime.fromisoformat(value)
