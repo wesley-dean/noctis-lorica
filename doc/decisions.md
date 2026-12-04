@@ -578,6 +578,14 @@ filtering, ambiguous lookup fails, and guarded output exposes current
 and historical associations.  Availability remains unknown until
 durable observations exist; no write probe or remote call is performed.
 
+### ADR-065: Establish UUID-Keyed Project Path and Configuration Inspection
+
+[ADR-065](adr/ADR-065-establish-uuid-keyed-project-path-and-configuration-inspection.md) adds configured-root project path and effective settings inspection.
+Selection accepts UUID, current name or exact source path and rejects
+ambiguity.  UUID-keyed paths report observed presence without creation;
+effective settings use the existing strict decoder and redacted
+projection.  No write preflight or remote operation is performed.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
