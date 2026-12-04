@@ -548,3 +548,30 @@ state and independent identity and backup evidence under maintenance
 coordination; do not remove partial state or regenerate an identity.
 Restoration of an established registry is a separate operation. No CLI or
 shared-storage qualification is introduced.
+
+## Registry and backup validation
+
+[ADR-105](adr/ADR-105-establish-read-only-registry-and-backup-validation.md) provides read-only validation without adoption:
+
+~~~sh
+noctis projects validate --backup-root /protected/backup \
+    --deployment-id example --storage-id "$STORAGE_ID" \
+    --registry-id "$REGISTRY_ID" --expected-project-id "$PROJECT_ID" \
+    --format json
+~~~
+
+Supply identities and the exact expected membership from independent
+trusted records for the intended backup snapshot. Repeat the UUID
+option for every project, including archived and deleted records.
+Use --expect-empty only for independently established empty membership.
+A backup root must contain the original storage identity marker and
+registry layout. No unpacking, migration or restoration occurs.
+
+For live inspection use --storage-root instead. Live inspection can
+explicitly select --observed-only to validate the observed structure
+without claiming complete membership. This mode is rejected for backup
+validation. Output includes target kind, structural and membership
+results and observed project count; errors omit paths and record values.
+Keep the root stable and protected while reading. A successful comparison
+does not authenticate the backup or establish that historical record
+contents match a previous snapshot. Restoration is separate.

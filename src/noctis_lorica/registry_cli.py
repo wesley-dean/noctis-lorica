@@ -51,6 +51,10 @@ def add_registry_command(commands: argparse._SubParsersAction) -> None:
         parser.add_argument("--registry-id", required=True, metavar="UUID")
         parser.add_argument("--format", choices=("text", "json"), default="text")
 
+    from noctis_lorica.registry_validation_cli import add_validation_action
+
+    add_validation_action(actions)
+
     locate = actions.add_parser("locate", help="locate UUID-keyed project paths", allow_abbrev=False)
     config = actions.add_parser("config", help="show redacted effective project settings", allow_abbrev=False)
     for parser in (locate, config):
@@ -176,6 +180,10 @@ def inspect_projects(arguments: argparse.Namespace) -> int:
     :returns: Zero after successful complete output.
     :raises ApplicationError: Storage, registry, lookup or disclosure failure.
     """
+    if arguments.projects_action == "validate":
+        from noctis_lorica.registry_validation_cli import validate_registry
+
+        return validate_registry(arguments, observe_storage=_observe_storage)
     if arguments.projects_action in ("archive", "restore", "delete"):
         return execute_lifecycle(arguments)
     if arguments.projects_action in ("locate", "config"):
