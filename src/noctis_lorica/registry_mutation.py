@@ -17,6 +17,7 @@ from noctis_lorica.errors import ApplicationError
 from noctis_lorica.name_allocation import select_explicit_name
 from noctis_lorica.project_registry import (
     LIFECYCLE_TRANSITIONS, LifecycleEvent, ProjectRecord, SourceBinding, SourceMetadata,
+    SourceMigrationEvent,
     _identifier, _text, _uuid, new_project_id,
     validate_registry_records,
 )
@@ -59,6 +60,38 @@ class LifecycleCommand:
 LifecycleAuthorizer = Callable[[ProjectRecord, LifecycleCommand], bool]
 
 
+@dataclass(frozen=True, slots=True, repr=False)
+class SourceMigrationCommand:
+    """Request an explicit, target-bound migration, not a grant.
+
+    The expected previous binding prevents accidental replay or substitution.
+    The trusted composition boundary establishes administrative identity.
+    """
+
+    deployment_id: str
+    project_id: str
+    previous: SourceBinding
+    target: SourceBinding
+    actor: str
+    reason: str
+
+    def __post_init__(self) -> None:
+        """Require an exact project, distinct bindings and explicit audit fields.
+
+        :raises ApplicationError: Invalid migration request.
+        """
+        _identifier(self.deployment_id)
+        _uuid(self.project_id)
+        _text(self.actor)
+        _text(self.reason)
+        if (type(self.previous) is not SourceBinding or type(self.target) is not SourceBinding
+                or self.previous == self.target):
+            raise RegistryMutationError("invalid source migration command")
+
+
+SourceMigrationAuthorizer = Callable[[ProjectRecord, SourceMigrationCommand, SourceMetadata], bool]
+
+
 class RegistryMutation(Protocol):
     """One lock-scoped starting snapshot and at most one mutation attempt."""
 
@@ -78,6 +111,12 @@ class RegistryMutation(Protocol):
     def transition(self, expected: ProjectRecord, command: LifecycleCommand, *,
                    authorize: LifecycleAuthorizer) -> ProjectRecord:
         """Apply an independently authorized, audited lifecycle change."""
+        ...
+
+
+    def migrate_source(self, expected: ProjectRecord, command: SourceMigrationCommand,
+                       metadata: SourceMetadata, *, authorize: SourceMigrationAuthorizer) -> ProjectRecord:
+        """Publish an independently authorized binding migration and audit event."""
         ...
 
 
@@ -103,6 +142,10 @@ def _encode(record: ProjectRecord) -> bytes:
         del document["lifecycle_history"]
     else:
         document["lifecycle_history"] = list(document["lifecycle_history"])
+    if record.schema_version < 3:
+        del document["source_migration_history"]
+    else:
+        document["source_migration_history"] = list(document["source_migration_history"])
     guard_nonsecret_json(document)
     data = json.dumps(document, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
     if len(data) > MAX_RECORD_BYTES:
@@ -198,7 +241,7 @@ class _Transaction:
             return expected
         protected = ("schema_version", "deployment_id", "project_id", "source", "allocated_name",
                      "lifecycle", "historical_sources", "historical_consumers", "historical_names",
-                     "lifecycle_history")
+                     "lifecycle_history", "source_migration_history")
         if (expected.lifecycle == "deleted"
                 or any(getattr(expected, key) != getattr(replacement, key) for key in protected)
                 or replacement.consumer_bindings[:len(expected.consumer_bindings)] != expected.consumer_bindings):
@@ -240,8 +283,49 @@ class _Transaction:
             raise RegistryMutationError("invalid lifecycle transition")
         timestamp = datetime.now(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
         event = LifecycleEvent(command.action, expected.lifecycle, target, command.actor, command.reason, timestamp)
-        replacement = replace(expected, schema_version=2, lifecycle=target,
+        replacement = replace(expected, schema_version=max(2, expected.schema_version), lifecycle=target,
                               lifecycle_history=expected.lifecycle_history + (event,))
+        self._publish(replacement, previous=expected)
+        return replacement
+
+    def migrate_source(self, expected: ProjectRecord, command: SourceMigrationCommand,
+                       metadata: SourceMetadata, *, authorize: SourceMigrationAuthorizer) -> ProjectRecord:
+        """Publish one explicit migration with reservation and history preservation.
+
+        This persistence boundary requires independent current administrative
+        and destination-source authorization, not simply a matching path.
+        The authorizer is called under coordination; it must not perform
+        remote I/O or acquire nested registry locks.
+
+        :param expected: Complete expected current record.
+        :param command: Exact previous and target bindings, actor and reason.
+        :param metadata: Independently verified current target metadata.
+        :param authorize: Trusted exact-target authorization callback.
+        :returns: Published version-three record.
+        :raises ApplicationError: Stale, inactive, reserved, denied or failed mutation.
+        """
+        snapshot = self._begin()
+        if (type(expected) is not ProjectRecord or type(command) is not SourceMigrationCommand
+                or type(metadata) is not SourceMetadata
+                or command.deployment_id != expected.deployment_id
+                or command.project_id != expected.project_id or command.previous != expected.source
+                or snapshot.by_id(expected.project_id) != expected or expected.lifecycle != "active"):
+            raise RegistryMutationError("stale or ineligible source migration target")
+        if snapshot.source_reservations(command.target):
+            raise RegistryMutationError("source migration target is reserved")
+        try:
+            allowed = authorize(expected, command, metadata)
+        except Exception:
+            raise RegistryMutationError("source migration authorization unavailable") from None
+        if allowed is not True:
+            raise RegistryMutationError("source migration authorization denied")
+        timestamp = datetime.now(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
+        event = SourceMigrationEvent(expected.source, command.target, command.actor, command.reason, timestamp)
+        replacement = replace(
+            expected, schema_version=3, source=command.target, metadata=metadata,
+            historical_sources=expected.historical_sources + (expected.source,),
+            source_migration_history=expected.source_migration_history + (event,),
+        )
         self._publish(replacement, previous=expected)
         return replacement
 

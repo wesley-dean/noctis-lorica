@@ -272,10 +272,10 @@ def _number(token: str) -> int:
     """Accept only exact integer tokens used by supported record versions.
 
     :param token: Decoder-supplied numeric token.
-    :returns: Integer one or two.
+    :returns: Integer one, two or three.
     :raises RegistryReadError: Unsupported numeric value.
     """
-    if token not in ("1", "2"):
+    if token not in ("1", "2", "3"):
         raise RegistryReadError("invalid registry JSON number")
     return int(token)
 
@@ -283,7 +283,7 @@ def _number(token: str) -> int:
 def _decode(data: bytes, deployment_id: str) -> ProjectRecord:
     """Decode strict UTF-8 JSON, then apply the closed domain schema.
 
-    Both supported versions contain only one numeric field, schema_version. Reject
+    All supported versions contain only one numeric field, schema_version. Reject
     floats, constants and unsupported integer tokens before numeric conversion.
 
     :param data: Bounded record bytes.

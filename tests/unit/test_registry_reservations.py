@@ -59,6 +59,7 @@ class ReservationTests(unittest.TestCase):
         """Write a protected legacy fixture without inventing audit events."""
         document = asdict(record)
         del document["lifecycle_history"]
+        del document["source_migration_history"]
         path = self.projects / (record.project_id + ".json")
         path.write_text(json.dumps(document), encoding="utf-8")
         path.chmod(0o600)

@@ -136,6 +136,7 @@ def _project_view(record: ProjectRecord) -> dict:
         "historical_consumers": [asdict(item) for item in record.historical_consumers],
         "historical_names": list(record.historical_names),
         "lifecycle_history": [asdict(event) for event in record.lifecycle_history],
+        "source_migration_history": [asdict(event) for event in record.source_migration_history],
     }
 
 

@@ -376,6 +376,9 @@ The [current project work eligibility guard](doc/project-registry.md#current-pro
 checks current lifecycle and policy before consequential work; operational
 phase integration remains separate.
 
+[Explicit audited source binding migration](doc/project-registry.md#explicit-audited-source-binding-migration)
+retains old bindings and audit history under coordinated publication.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
