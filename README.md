@@ -351,6 +351,11 @@ lifecycle transitions with atomic state and history publication.
 Version-one records remain readable; actual transitions introduce
 version-two records.  See [audited lifecycle transitions](doc/project-registry.md#audited-lifecycle-transitions).
 
+[ADR-069](doc/adr/ADR-069-establish-historical-reservation-queries.md) adds
+[historical reservation queries](doc/project-registry.md#historical-reservation-queries)
+across current and retired identities and names, including tombstones.
+Report evidence expiry does not reclaim those reservations.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

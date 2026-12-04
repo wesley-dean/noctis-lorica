@@ -619,6 +619,14 @@ retaining version-one compatibility and all identity reservations.
 Deleted projects remain tombstones; CLI policy composition, audit
 display, operational eligibility and shared-storage validation remain separate.
 
+### ADR-069: Establish Historical Reservation Queries
+
+[ADR-069](ADR-069-establish-historical-reservation-queries.md) exposes exact scoped source and consumer reservations and all
+ASCII-case-equivalent allocated-name matches, including retired values
+and tombstones.  Registration uses the complete occupied-name inventory.
+Reservations remain independent of report evidence; a synthetic expiry
+fixture verifies that separation without claiming operational retention.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -692,3 +700,4 @@ display, operational eligibility and shared-storage validation remain separate.
 - [ADR-066: Establish Descriptor-Owned Filesystem Coordination](ADR-066-establish-descriptor-owned-filesystem-coordination.md)
 - [ADR-067: Establish Coordinated Single-Record Registry Mutation](ADR-067-establish-coordinated-single-record-registry-mutation.md)
 - [ADR-068: Establish Audited Project Lifecycle Transitions](ADR-068-establish-audited-project-lifecycle-transitions.md)
+- [ADR-069: Establish Historical Reservation Queries](ADR-069-establish-historical-reservation-queries.md)

@@ -156,7 +156,8 @@ project = snapshot.by_id(expected_project_uuid)
 The immutable snapshot exposes all records in UUID order, including
 archived and deleted projects.  Lookup by source uses the current
 installation-scoped SourceBinding.  Historical reservations participate
-in global uniqueness validation; historical lookup is separate work.
+in global uniqueness validation and are exposed by the reservation queries
+below.
 
 The reader rejects missing expected state, unsafe entries, inconsistent
 identity, malformed JSON, duplicate reservations and detectable changes.
@@ -378,3 +379,36 @@ No source or destination service is called.  CLI administrative
 composition and audit display remain #135; current operational
 eligibility remains #130.  Local success does not establish distributed
 durability or authenticated historical provenance.
+
+## Historical reservation queries
+
+[ADR-069](adr/ADR-069-establish-historical-reservation-queries.md) exposes current and retired reservations on
+the complete validated registry snapshot, including archived and deleted
+projects.
+
+~~~python
+snapshot = reader.read()
+source_matches = snapshot.source_reservations(source_binding)
+consumer_matches = snapshot.consumer_reservations("dd", "project", "42")
+name_matches = snapshot.name_reservations("example")
+occupied = snapshot.occupied_names
+~~~
+
+Each matching value includes its owning record, exact value and
+historical flag.  Native source and consumer keys compare exactly within
+their installation or instance and object kind.  Name lookup compares
+ASCII case variants and returns every match, preserving stored spelling.
+A retired source is not a current-source lookup alias; a tombstone's
+current bindings remain reserved.
+
+The occupied-name tuple includes all current and historical names and
+can be supplied to the local allocator.  Registration checks the same
+inventory under coordination.  These queries do not confer allocation
+authority or establish destination occupancy.  Use a complete current
+snapshot under the applicable coordination boundary.
+
+Report retention must never remove or modify registry identities, names,
+bindings, tombstones or audit history.  A synthetic evidence-expiry
+fixture verifies that these queries and persisted registry bytes are
+independent of report presence.  Operational retention and recovery
+remain separate implementation and validation work.

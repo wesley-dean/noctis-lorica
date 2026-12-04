@@ -167,11 +167,9 @@ class _Transaction:
         existing = snapshot.by_source(source)
         if existing is not None:
             return existing
-        if any(source in record.historical_sources for record in snapshot.records):
+        if snapshot.source_reservations(source):
             raise RegistryMutationError("source has a historical reservation")
-        occupied = tuple(name for record in snapshot.records
-                         for name in (record.allocated_name, *record.historical_names))
-        select_explicit_name(allocated_name, occupied=occupied)
+        select_explicit_name(allocated_name, occupied=snapshot.occupied_names)
         record = ProjectRecord(1, self._identity.deployment_id, new_project_id(), source,
                                metadata, allocated_name, "active", (), (), (), ())
         self._publish(record, previous=None)
