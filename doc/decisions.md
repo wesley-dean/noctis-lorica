@@ -802,6 +802,10 @@ and multipart import remain separate.
 
 [ADR-092](adr/ADR-092-establish-durable-operation-checkpoint-transitions.md) binds operation checkpoints to immutable run headers and preserves append-only transition history, exact generation evidence and scoped native IDs. Confirmed success is terminal and abandoned remote attempts are indeterminate until independently reconciled. Coordinated compare-and-swap publication prevents stale local updates; remote authority, ownership and distributed storage qualification remain separate.
 
+### ADR-093: Establish Durable Remote Operation Intent
+
+[ADR-093](adr/ADR-093-establish-durable-remote-operation-intent.md) holds the exact destination-stream lock while persisting original intent, invoking an independently authorized mutation and recording a separately verified outcome. Unverified effects remain indeterminate, including interrupted attempts, and cannot be blindly retried. Production freshness, actual remote reconciliation and shared-storage qualification remain independent.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

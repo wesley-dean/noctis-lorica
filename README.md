@@ -663,3 +663,10 @@ qualification remain separate.
 [ADR-092](doc/adr/ADR-092-establish-durable-operation-checkpoint-transitions.md) defines
 [operation checkpoints](doc/checkpoints.md), attempt history and coordinated
 compare-and-swap persistence. Remote completion and recovery remain separate.
+
+## Durable remote operation intent
+
+[ADR-093](doc/adr/ADR-093-establish-durable-remote-operation-intent.md) defines the
+[remote operation wrapper](doc/remote-operation.md), which preserves intent
+and ambiguity across consumer mutations. Actual remote semantics, ordering
+and reconciliation remain separately governed.

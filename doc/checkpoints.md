@@ -71,3 +71,9 @@ nonsecret metadata belongs in history; the guard cannot detect arbitrary
 unknown secrets. No raw tool or HTTP responses belong here. Local tests
 do not establish distributed locking, storage durability, remote completion
 or exactly-once delivery. Complete POC D before consequential shared use.
+
+## Remote operation composition
+
+[ADR-093](adr/ADR-093-establish-durable-remote-operation-intent.md) composes the
+[remote operation wrapper](remote-operation.md) with the exact stream lock.
+It persists running intent before mutation and refuses blind retries.

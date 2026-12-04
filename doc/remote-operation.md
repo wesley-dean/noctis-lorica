@@ -1,0 +1,59 @@
+# Durable remote operation intent
+
+[ADR-093](adr/ADR-093-establish-durable-remote-operation-intent.md) composes the existing
+[checkpoint store](checkpoints.md) with the destination-stream lock.
+The wrapper is a trusted application boundary, not a production
+DefectDojo adapter or proof of remote completion.
+
+Create and load the explicitly selected consumer checkpoint first.
+Supply its exact digest, generation evidence and native bindings.
+The wrapper persists running intent before either current guard or
+the mutation is invoked. Both guards must independently approve the
+persisted intent without mutation. Actual lifecycle, authorization,
+artifact integrity, destination associations and freshness remain
+trusted caller responsibilities.
+
+~~~python
+from noctis_lorica.remote_operation import RemoteOperation
+
+wrapper = RemoteOperation(
+    observed_storage, clock=trusted_clock,
+    validate_plugin_settings=trusted_schema_validator,
+)
+result = wrapper.execute(
+    key, expected_sha256=pending.sha256,
+    generation=verified_generation, bindings=verified_bindings,
+    authorize=current_authority_guard, freshness=current_freshness_guard,
+    invoke=authorized_mutation, verify=semantic_verifier,
+)
+~~~
+
+The verifier returns RemoteAssessment with outcome confirmed,
+no_effect or uncertain. Confirmed requires actual validated completion;
+no_effect requires independently established absence of relevant remote
+effects. Optional bindings is a tuple of project, context and stream
+native IDs, and remote_operation_id is optional verified metadata.
+An HTTP success or rejection alone is insufficient. Unknown or invalid
+assessment and invocation or verifier exceptions become indeterminate.
+No raw responses or exception messages are persisted.
+
+Inspect result.state; returned failed or indeterminate is not success.
+A known failed operation requires explicit retry=True, current guards
+and the same generation evidence. Confirmed success, running and
+indeterminate cannot be executed again. Publication or coordination
+failure requires inspection of the original durable state, never an
+automatic retry.
+
+After an interruption, use mark_abandoned with the exact running
+checkpoint digest and a trusted quiescence verifier. It records
+indeterminate, even if the external call might not have started.
+Do not infer quiescence from lock acquisition. Remote reconciliation
+is separate work; unresolved ambiguity requires operator intervention.
+
+The stream lock covers intent, invocation and outcome; the nested
+run-allocation lock protects short local transactions only. All
+participants must cooperate. Shared project/context provisioning
+needs its own coordination. Actual freshness implementation (#183),
+remote reconciliation (#182), POC C and POC D remain necessary.
+Synthetic fixtures are not evidence of installed integration behavior
+or cross-host locking. No exactly-once delivery is asserted.
