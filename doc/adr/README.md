@@ -512,6 +512,14 @@ writes, exercises local write, flush and rename behavior, and fails without
 initializing durable state or falling back. Shared filesystem visibility,
 coordination and recovery remain independently verified deployment obligations.
 
+### ADR-056: Establish Atomic Mutable Filesystem Record Publication
+
+[ADR-056](ADR-056-establish-atomic-mutable-filesystem-record-publication.md) establishes bounded, descriptor-relative mutable record replacement with
+independent storage identity rechecks, exclusive same-directory staging,
+file and directory flush, and distinct indeterminate publication failures.
+It requires external writer coordination and prohibits silent initialization,
+immutable evidence replacement and sweeping unrelated staging.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -572,3 +580,4 @@ coordination and recovery remain independently verified deployment obligations.
 - [ADR-053: Establish Layered Configuration Resolution](ADR-053-establish-layered-configuration-resolution.md)
 - [ADR-054: Establish Protected Configuration Snapshots and Redacted Inspection](ADR-054-establish-protected-configuration-snapshots-and-redacted-inspection.md)
 - [ADR-055: Establish Persistent Root Identity and Local Preflight](ADR-055-establish-persistent-root-identity-and-local-preflight.md)
+- [ADR-056: Establish Atomic Mutable Filesystem Record Publication](ADR-056-establish-atomic-mutable-filesystem-record-publication.md)

@@ -96,3 +96,38 @@ The marker cannot distinguish a cloned or deliberately forged identity.
 Controlled shared-storage testing under POC D remains necessary.
 Missing or wrong storage must never trigger fallback or automatic
 initialization.
+
+## Mutable record publication
+
+[ADR-056](adr/ADR-056-establish-atomic-mutable-filesystem-record-publication.md) defines the bounded local record primitive.
+
+```python
+from noctis_lorica.record_publication import publish_record
+
+publish_record(observed, "registry/projects/example.json", validated_record_bytes)
+```
+
+Use only while holding the applicable external writer coordination. The
+path must be a literal relative name beneath registry or runs, with
+existing parents and no hidden, empty or traversal components. Records
+must be nonempty bytes of at most 16 MiB. The destination must already
+exist unless the caller explicitly permits an absent filename through
+allow_missing=True. That option does not provide exclusive creation.
+Do not use this helper for operator settings or immutable evidence.
+The replacement takes the new file's ownership and chosen mode (0600 by
+default, or explicitly 0640 or 0660); provision trusted group ownership
+and ACLs separately.
+
+Publication rechecks root and marker identity, stages privately in the
+same directory, flushes the file, replaces the destination, flushes the
+parent and rechecks identity. RecordPublicationError means replacement
+was not attempted. IndeterminatePublicationError means replacement was
+attempted but the final durable outcome is uncertain. Reconcile before
+retrying. The helper attempts to clean only its own staging filename;
+do not sweep orphan staging without coordination.
+
+The primitive does not establish distributed locking, registry integrity,
+immutable generation publication, or shared-storage crash durability.
+Same-device bind mounts are not detected. Trusted stable filesystem
+layout remains a precondition. Controlled cross-runner evidence remains
+required for Story 3.3 acceptance.
