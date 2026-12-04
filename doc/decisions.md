@@ -846,6 +846,10 @@ and multipart import remain separate.
 
 [ADR-103](adr/ADR-103-establish-scoped-jenkins-credential-binding.md) defines a narrow Jenkins secret-text binding helper for one independently authorized operation routing scope. Exact phase, deployment, instance, account and reference checks precede a single credential binding; duplicate routing metadata fails closed. The trusted body receives only reference-to-variable metadata, while actual Jenkins behavior, isolation and authorization remain independently governed and subject to POC E.
 
+### ADR-104: Establish Explicit First-Use Registry Initialization
+
+[ADR-104](adr/ADR-104-establish-explicit-first-use-registry-initialization.md) establishes explicit, independently authorized empty registry creation under the existing registry lock. The operation rejects any prior-use evidence, uses exclusive directory and marker creation, and verifies the empty registry through the established reader. Interrupted creation requires operator reconciliation rather than automatic retry, repair or deletion. Local behavior does not qualify shared storage or establish historical absence.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

@@ -520,3 +520,31 @@ No remote mutation or migration CLI is introduced. Definite staging
 failure preserves the original record; post-publication uncertainty
 requires reconciliation, not assumed rollback. Deploy compatible readers
 before using version-three writes.
+
+## Explicit first-use initialization
+
+[ADR-104](adr/ADR-104-establish-explicit-first-use-registry-initialization.md) establishes a separate library operation:
+
+~~~python
+from noctis_lorica.registry_initialization import initialize_registry
+
+initialize_registry(
+    observed_storage,
+    independently_retained_registry_uuid,
+    authorize_empty=trusted_first_use_guard,
+)
+~~~
+
+The guard independently establishes genuine first use and quiescence for
+the exact storage observation and chosen registry UUID. Retain the expected
+UUID outside the candidate root before creation. The operator provisions
+the root identity and locks directory; config, reports and runs must be
+absent or empty. Keep initial settings outside the root until initialization.
+Other entries, other lock files and any existing registry cause rejection.
+
+The registry lock spans exclusive creation, flushing and empty readback.
+An interrupted or uncertain creation is not safe to retry. Inspect actual
+state and independent identity and backup evidence under maintenance
+coordination; do not remove partial state or regenerate an identity.
+Restoration of an established registry is a separate operation. No CLI or
+shared-storage qualification is introduced.
