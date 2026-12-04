@@ -1,0 +1,244 @@
+"""Coordinate single-record registry mutations under ADR-067.
+
+This is a persistence boundary for already authorized application decisions.
+It does not initialize missing storage, allocate destination names remotely,
+create project settings, or perform audited lifecycle or migration operations.
+"""
+
+import json
+from contextlib import contextmanager
+from dataclasses import asdict
+from typing import ContextManager, Iterator, Protocol
+
+from noctis_lorica.coordination import FilesystemCoordinator, LockKey
+from noctis_lorica.disclosure_guard import guard_nonsecret_json
+from noctis_lorica.errors import ApplicationError
+from noctis_lorica.name_allocation import select_explicit_name
+from noctis_lorica.project_registry import (
+    ProjectRecord, SourceBinding, SourceMetadata, _text, new_project_id,
+    validate_registry_records,
+)
+from noctis_lorica.record_publication import IndeterminatePublicationError, publish_record
+from noctis_lorica.registry_reader import (
+    MAX_PROJECTS, MAX_RECORD_BYTES, MAX_REGISTRY_BYTES, JsonRegistryReader, RegistrySnapshot,
+)
+from noctis_lorica.storage_preflight import StorageIdentity
+
+
+class RegistryMutationError(ApplicationError):
+    """Indicate an invalid, stale or out-of-scope registry mutation."""
+
+
+class RegistryMutation(Protocol):
+    """One lock-scoped starting snapshot and at most one mutation attempt."""
+
+    @property
+    def snapshot(self) -> RegistrySnapshot:
+        """Return the validated starting snapshot while the scope is active."""
+        ...
+
+    def register(self, source: SourceBinding, metadata: SourceMetadata, allocated_name: str) -> ProjectRecord:
+        """Reserve one new identity or return its existing source owner."""
+        ...
+
+    def update(self, expected: ProjectRecord, replacement: ProjectRecord) -> ProjectRecord:
+        """Replace one unchanged expected record within protected-field policy."""
+        ...
+
+
+class RegistryWriter(Protocol):
+    """Application-owned coordinated registry mutation port."""
+
+    def transaction(self) -> ContextManager[RegistryMutation]:
+        """Hold registry coordination through one mutation scope."""
+        ...
+
+
+def _encode(record: ProjectRecord) -> bytes:
+    """Serialize the closed version-one record after structural disclosure checks.
+
+    :param record: Validated domain value.
+    :returns: Deterministic ASCII-escaped UTF-8 JSON bytes.
+    :raises ApplicationError: Recognized credential disclosure or excessive size.
+    """
+    document = asdict(record)
+    for key in ("consumer_bindings", "historical_sources", "historical_consumers", "historical_names"):
+        document[key] = list(document[key])
+    guard_nonsecret_json(document)
+    data = json.dumps(document, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
+    if len(data) > MAX_RECORD_BYTES:
+        raise RegistryMutationError("registry record exceeds byte limit")
+    return data
+
+
+class _Transaction:
+    """Hold a starting snapshot inside a cooperative exclusive lock scope.
+
+    This object is valid only during its owner's context and is not a security
+    capability. Callers must not fork, share it across threads, or catch and
+    retry an uncertain mutation inside the same scope.
+    """
+
+    def __init__(self, identity: StorageIdentity, reader: JsonRegistryReader,
+                 snapshot: RegistrySnapshot, mode: int):
+        """Retain already validated starting state and publication policy."""
+        self._identity = identity
+        self._reader = reader
+        self._snapshot = snapshot
+        self._mode = mode
+        self._active = True
+        self._attempted = False
+
+    @property
+    def snapshot(self) -> RegistrySnapshot:
+        """Return the immutable starting inventory only while the scope is active."""
+        if not self._active:
+            raise RegistryMutationError("registry mutation scope closed")
+        return self._snapshot
+
+    def close(self) -> None:
+        """Invalidate this scope before the coordinator releases ownership."""
+        self._active = False
+
+    def _begin(self) -> RegistrySnapshot:
+        """Consume the single attempt, including a rejected or no-op mutation."""
+        snapshot = self.snapshot
+        if self._attempted:
+            raise RegistryMutationError("registry mutation scope already used")
+        self._attempted = True
+        return snapshot
+
+    def register(self, source: SourceBinding, metadata: SourceMetadata, allocated_name: str) -> ProjectRecord:
+        """Return an existing current source owner or publish a new active record.
+
+        An existing owner, including a tombstone, retains all persisted fields.
+        A differing name or observation is not an implicit reconciliation.
+        The caller must authorize registration and validate destination naming.
+
+        :param source: Independently validated current native source identity.
+        :param metadata: Validated observed source metadata.
+        :param allocated_name: Exact caller-selected name candidate.
+        :returns: Existing owner or locally published new project record.
+        :raises ApplicationError: Invalid input, conflict or publication failure.
+        """
+        snapshot = self._begin()
+        if type(source) is not SourceBinding or type(metadata) is not SourceMetadata:
+            raise RegistryMutationError("invalid registration input")
+        _text(allocated_name)
+        existing = snapshot.by_source(source)
+        if existing is not None:
+            return existing
+        if any(source in record.historical_sources for record in snapshot.records):
+            raise RegistryMutationError("source has a historical reservation")
+        occupied = tuple(name for record in snapshot.records
+                         for name in (record.allocated_name, *record.historical_names))
+        select_explicit_name(allocated_name, occupied=occupied)
+        record = ProjectRecord(1, self._identity.deployment_id, new_project_id(), source,
+                               metadata, allocated_name, "active", (), (), (), ())
+        self._publish(record, previous=None)
+        return record
+
+    def update(self, expected: ProjectRecord, replacement: ProjectRecord) -> ProjectRecord:
+        """Compare the full prior value and update permitted fields only.
+
+        Keep UUID, deployment, source, name, lifecycle and all historical
+        reservations unchanged. Existing consumer bindings may not be removed,
+        reordered or replaced; new bindings may be appended by an authorized
+        caller. Tombstones are immutable. Later audited workflows require
+        reviewed extensions rather than bypassing these protections.
+
+        :param expected: Previously observed complete record, for stale detection.
+        :param replacement: Validated candidate for that same project.
+        :returns: Locally published replacement, or unchanged value on equality.
+        :raises ApplicationError: Stale, prohibited or conflicting replacement.
+        """
+        snapshot = self._begin()
+        if type(expected) is not ProjectRecord or type(replacement) is not ProjectRecord:
+            raise RegistryMutationError("invalid registry update input")
+        if snapshot.by_id(expected.project_id) != expected:
+            raise RegistryMutationError("stale or missing registry record")
+        if expected == replacement:
+            return expected
+        protected = ("schema_version", "deployment_id", "project_id", "source", "allocated_name",
+                     "lifecycle", "historical_sources", "historical_consumers", "historical_names")
+        if (expected.lifecycle == "deleted"
+                or any(getattr(expected, key) != getattr(replacement, key) for key in protected)
+                or replacement.consumer_bindings[:len(expected.consumer_bindings)] != expected.consumer_bindings):
+            raise RegistryMutationError("registry update changes protected fields")
+        self._publish(replacement, previous=expected)
+        return replacement
+
+    def _publish(self, record: ProjectRecord, *, previous: ProjectRecord | None) -> None:
+        """Check full uniqueness and reader limits, publish one record, then read back.
+
+        The starting snapshot is refreshed before publication to detect changes
+        by noncooperating actors where observable. This is not filesystem CAS.
+        Failures after publication are indeterminate; do not assume rollback.
+        """
+        snapshot = self.snapshot
+        data = _encode(record)
+        records = snapshot.records + (record,) if previous is None else tuple(
+            record if item.project_id == previous.project_id else item for item in snapshot.records
+        )
+        records = tuple(sorted(records, key=lambda item: item.project_id))
+        validate_registry_records(records, deployment_id=self._identity.deployment_id)
+        sizes = dict(zip((item.project_id for item in snapshot.records), snapshot.record_sizes, strict=True))
+        sizes[record.project_id] = len(data)
+        if len(records) > MAX_PROJECTS or sum(sizes.values()) > MAX_REGISTRY_BYTES:
+            raise RegistryMutationError("registry inventory exceeds limits")
+        fresh = self._reader.read()
+        if fresh.records != snapshot.records or fresh.record_sizes != snapshot.record_sizes:
+            raise RegistryMutationError("registry changed during mutation scope")
+        publish_record(self._identity, f"registry/projects/{record.project_id}.json", data,
+                       allow_missing=previous is None, mode=self._mode)
+        try:
+            observed = self._reader.read()
+            if observed.records != records or observed.record_sizes != tuple(sizes[item.project_id] for item in records):
+                raise RegistryMutationError("registry readback mismatch")
+        except Exception:
+            raise IndeterminatePublicationError("registry publication outcome uncertain") from None
+
+
+class JsonRegistryWriter:
+    """Compose the existing reader, filesystem coordinator and publisher.
+
+    Require an already initialized registry with independently retained identity.
+    No missing directory or marker is created by this adapter. Successful use
+    requires verified filesystem locking, trusted layout and cooperative access.
+    """
+
+    def __init__(self, identity: StorageIdentity, *, registry_id: str,
+                 timeout_seconds: float, mode: int = 0o600):
+        """Retain expected identity and explicit local publication settings.
+
+        :param identity: Trusted local storage observation.
+        :param registry_id: Independent expected initialized registry UUID.
+        :param timeout_seconds: Explicit coordination contention budget.
+        :param mode: New record mode, 0600, 0640 or 0660.
+        :raises ApplicationError: Invalid expected identity or mode.
+        """
+        if registry_id is None or type(mode) is not int or mode not in (0o600, 0o640, 0o660):
+            raise RegistryMutationError("invalid registry writer configuration")
+        self._identity = identity
+        self._reader = JsonRegistryReader(identity, registry_id=registry_id)
+        self._coordinator = FilesystemCoordinator(identity)
+        self._timeout = timeout_seconds
+        self._mode = mode
+
+    @contextmanager
+    def transaction(self) -> Iterator[RegistryMutation]:
+        """Acquire the deployment-wide registry lock before reading any records.
+
+        :yields: Active one-attempt scope; invalid after context exit.
+        :raises ApplicationError: Coordination, validation or publication failure.
+
+        Treat a result as successful only after normal context exit. A later
+        body or release failure does not undo a published record. Reconcile
+        uncertain outcomes under coordination before retrying.
+        """
+        with self._coordinator.acquire(LockKey("registry"), timeout_seconds=self._timeout):
+            transaction = _Transaction(self._identity, self._reader, self._reader.read(), self._mode)
+            try:
+                yield transaction
+            finally:
+                transaction.close()

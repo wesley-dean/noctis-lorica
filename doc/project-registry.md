@@ -278,3 +278,45 @@ Missing settings fail; a valid empty overrides object inherits defaults.
 The standalone command still rejects nonempty integration settings
 without trusted schema collaborators.  Neither command performs write
 preflight, accesses credentials or contacts a service.
+
+## Coordinated registry record mutation
+
+[ADR-067](adr/ADR-067-establish-coordinated-single-record-registry-mutation.md) defines a lock-scoped single-record persistence
+boundary.  Use only with independently expected initialized storage and
+registry identities and verified coordination semantics.
+
+~~~python
+from noctis_lorica.registry_mutation import JsonRegistryWriter
+
+writer = JsonRegistryWriter(
+    observed_storage,
+    registry_id=independently_expected_registry_uuid,
+    timeout_seconds=10,
+)
+with writer.transaction() as mutation:
+    starting_inventory = mutation.snapshot
+    project = mutation.register(source_binding, source_metadata, selected_name)
+# Only normal context exit establishes a successful local result.
+~~~
+
+The caller must authorize the operation and validate destination naming.
+Duplicate current source bindings return the existing project, including
+tombstones; no existing assignment or metadata changes implicitly.
+Historical source reuse and current/historical name conflicts fail.
+
+An update uses mutation.update(expected_record, replacement_record)
+under a new transaction scope.  Full prior-value comparison detects
+stale input.  Ordinary updates preserve identity, source, lifecycle,
+allocated name, historical reservations and existing consumer bindings.
+Only observed metadata and appended consumer bindings can change;
+deleted records cannot be modified.
+
+Each scope permits one mutation attempt, validates the complete proposed
+inventory, checks actual reader byte/count limits, publishes one record,
+and verifies the resulting observed inventory under the lock.
+No registry initializer or project settings creation is provided.
+Missing expected state fails; initial provisioning and recovery require
+separate explicit operations.  An uncertain publication or release
+requires reconciliation, not blind retry or presumed rollback.
+Local success does not prove shared-storage durability or fencing;
+POC D remains necessary.

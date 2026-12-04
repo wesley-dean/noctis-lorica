@@ -9,7 +9,7 @@ import json
 import os
 import stat
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Iterator, Protocol
 
 from noctis_lorica.errors import ApplicationError
@@ -44,6 +44,8 @@ class RegistrySnapshot:
     """
 
     records: tuple[ProjectRecord, ...]
+    # Observed byte lengths in record order; not a portable membership manifest.
+    record_sizes: tuple[int, ...] = field(default=(), compare=False, repr=False)
 
     def by_id(self, project_id: str) -> ProjectRecord | None:
         """Find an application UUID in the snapshot.
@@ -306,10 +308,11 @@ class JsonRegistryReader:
         marker, marker_stamp = _read(registry, "identity", identity, len(self._marker))
         if marker != self._marker:
             raise RegistryReadError("registry identity mismatch")
-        records, stamps, total = [], {}, 0
+        records, sizes, stamps, total = [], [], {}, 0
         for name in _names(projects):
             data, stamps[name] = _read(projects, name, identity, min(MAX_RECORD_BYTES, MAX_REGISTRY_BYTES - total))
             total += len(data)
+            sizes.append(len(data))
             record = _decode(data, identity.deployment_id)
             if record.project_id + ".json" != name:
                 raise RegistryReadError("registry filename UUID mismatch")
@@ -327,4 +330,4 @@ class JsonRegistryReader:
                         raise RegistryReadError("registry file changed during snapshot")
                 if _directory(current_projects, identity) != projects_stamp:
                     raise RegistryReadError("registry inventory changed during snapshot")
-        return RegistrySnapshot(result)
+        return RegistrySnapshot(result, tuple(sizes))

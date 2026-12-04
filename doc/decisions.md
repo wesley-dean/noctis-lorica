@@ -594,6 +594,15 @@ deleted to break contention; local process-death recovery is verified.
 Shared-storage locking, workflow scope/order, and recovery of protected
 operations remain separate verification and integration requirements.
 
+### ADR-067: Establish Coordinated Single-Record Registry Mutation
+
+[ADR-067](adr/ADR-067-establish-coordinated-single-record-registry-mutation.md) composes the registry reader, exclusive coordination and atomic
+single-record publication.  Duplicate current source bindings preserve
+their owner; stale or protected-field changes and reservation conflicts
+fail.  Readback and actual observed byte limits are checked under the lock.
+Explicit initialization, audited transitions, multi-file onboarding and
+shared-storage validation remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
