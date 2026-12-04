@@ -105,6 +105,33 @@ permissively. File loading is governed by ADR-051. [ADR-052](adr/ADR-052-establi
 [pure effective resolution](configuration-resolution.md); the decoded
 deployment validator does not perform it.
 
+## Typed forge configuration and explicit scope
+
+[ADR-071](adr/ADR-071-establish-typed-forge-configuration-and-scoped-selection.md)
+defines an application-owned typed projection using the existing validator:
+
+```python
+from noctis_lorica.forge_configuration import ForgeConfiguration
+
+catalog = ForgeConfiguration(
+    effective_settings, validate_plugin_settings=trusted_validator,
+)
+instance, account = catalog.select(explicit_operation_context)
+```
+
+The catalog owns a separate snapshot of all validated forge declarations,
+including disabled ones, and returns independent copies in declaration
+order. Selection requires the exact deployment, configured instance,
+installation, account and literal namespace. Disabled settings and
+mismatched scopes fail. Rebuild from current effective settings before
+evaluating authorization. Pass the selected credential reference to the
+existing scoped builder with a separately authorized grant; no credential
+is selected automatically or resolved by this lookup.
+
+Endpoints remain integration-specific nonsecret configuration. Actual
+adapter schemas, remote authentication and authorization are separate.
+The synthetic multi-forge tests exercise the boundary without network I/O.
+
 ## Offline validation
 
 ```python

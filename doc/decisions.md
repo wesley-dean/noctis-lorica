@@ -628,6 +628,16 @@ confirmation.  Existing list and show projections expose guarded audit
 history.  Logical deletion preserves tombstones and reservations; local
 identity is not individual human authentication or shared-storage proof.
 
+### ADR-071: Establish Typed Forge Configuration and Scoped Selection
+
+[ADR-071](adr/ADR-071-establish-typed-forge-configuration-and-scoped-selection.md)
+reuses the version-one deployment validator to project typed forge and
+account declarations into an independent snapshot. Exact deployment,
+instance, installation, account and namespace matching returns only the
+configured reference; disabled or inconsistent scopes fail. Integration
+endpoint schemas, authorization, credential resolution and live discovery
+remain independently governed.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

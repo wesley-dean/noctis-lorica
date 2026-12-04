@@ -361,6 +361,9 @@ archive, restore and logical-delete commands, with target-bound deletion
 confirmation and guarded audit history.  See
 [local lifecycle administration](doc/project-registry.md#local-lifecycle-administration).
 
+Typed forge configuration and exact account-scope selection reuse the existing
+version-one deployment validator. See the [forge configuration contract](doc/deployment-configuration.md#typed-forge-configuration-and-explicit-scope).
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
