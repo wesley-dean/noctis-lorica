@@ -66,6 +66,11 @@ codes never reflect remote bodies, credentials, or exception messages.
 The [GitHub discovery adapter](github-forge.md) composes this transport
 into normalized discovery and revision responses.
 
+[ADR-078](adr/ADR-078-establish-read-only-gitea-rest-transport.md) extracts
+shared HTTPS safeguards into an adapter-local transport; the GitHub settings,
+identity and pagination interface remains unchanged. Sudo query parameters
+and duplicate total-count headers are rejected at the shared boundary.
+
 ## Verification
 
 Run the canonical offline suite with `python -I -B tests/run_tests.py`.

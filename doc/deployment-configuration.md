@@ -134,6 +134,8 @@ adapter schemas, remote authentication and authorization are separate.
 The synthetic multi-forge tests exercise the boundary without network I/O.
 The [GitHub reference client](github-client.md) defines its closed integration
 settings schema; executable plugin composition remains separate.
+The [Gitea reference client](gitea-client.md) defines its independent
+integration settings and authentication contract.
 
 ## Repository source policy
 

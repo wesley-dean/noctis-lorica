@@ -387,6 +387,10 @@ The [GitHub discovery and revision adapter](doc/github-forge.md) provides
 an operator-installable reference executable with normalized observations.
 Operational dispatch, checkout and live validation remain separate.
 
+The [Gitea read-only REST client](doc/gitea-client.md) shares adapter-local
+HTTPS safeguards with GitHub and implements Gitea-specific bounded pagination.
+Normalized Gitea discovery and live validation remain separate.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).
