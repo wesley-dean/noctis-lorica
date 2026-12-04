@@ -657,6 +657,15 @@ URLs and branches remain transient; unmatched and historical identities do
 not trigger implicit registration or rebinding. Live integration and
 shared-storage guarantees remain separate.
 
+### ADR-074: Establish Current Project Work Eligibility Guard
+
+[ADR-074](adr/ADR-074-establish-current-project-work-eligibility-guard.md)
+checks the current coordinated registry record, effective source/destination
+policy and independent exact-attempt authority before consequential work.
+Optional exclusions remain distinct from denied required work. Execution
+occurs only after normal lock release; the guard does not fence in-flight
+operations, alter prior history or replace independent authorization.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
