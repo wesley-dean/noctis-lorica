@@ -379,6 +379,10 @@ phase integration remains separate.
 [Explicit audited source binding migration](doc/project-registry.md#explicit-audited-source-binding-migration)
 retains old bindings and audit history under coordinated publication.
 
+The [GitHub read-only REST client](doc/github-client.md) provides a bounded
+reference adapter transport with explicit account identity and verified TLS.
+Normalized discovery and live integration remain separate.
+
 ## Documentation and governing authority
 
 - [Agent instructions](AGENTS.md) and [contribution policy](CONTRIBUTING.md).

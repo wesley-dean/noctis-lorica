@@ -675,6 +675,15 @@ retain old bindings and contiguous audit events; legacy records remain
 readable. UUIDs, names, consumer bindings and lifecycle history survive.
 No automatic migration, remote mutation or shared-storage guarantee follows.
 
+### ADR-076: Establish Read-Only GitHub REST Transport
+
+[ADR-076](adr/ADR-076-establish-read-only-github-rest-transport.md)
+defines an adapter-local, scoped, read-only REST client with explicit
+endpoints, authenticated login/native user ID and verified TLS. Bounded
+same-origin pagination and fixed failure codes prevent silent coverage
+loss and credential forwarding. Actual normalization, executable
+composition and live integration remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
