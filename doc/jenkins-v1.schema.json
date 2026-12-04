@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Noctis Lorica Jenkins deployment configuration, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "enabled",
+    "deployment_id",
+    "deployment_config_path",
+    "expected_storage_id",
+    "expected_registry_id",
+    "schedule",
+    "jobs",
+    "runner_labels",
+    "credential_bindings"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "deployment_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9]+(?:[-._][a-z0-9]+)*(?![\\s\\S])"
+    },
+    "deployment_config_path": {
+      "type": "string",
+      "pattern": "^/[^/].*$"
+    },
+    "expected_storage_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\\s\\S])"
+    },
+    "expected_registry_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\\s\\S])"
+    },
+    "schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cron",
+        "timezone"
+      ],
+      "properties": {
+        "cron": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "timezone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "jobs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parent",
+        "discovery",
+        "scan",
+        "consume"
+      ],
+      "properties": {
+        "parent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "discovery": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scan": {
+          "type": "string",
+          "minLength": 1
+        },
+        "consume": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "runner_labels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "discovery",
+        "scan",
+        "consume"
+      ],
+      "properties": {
+        "discovery": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scan": {
+          "type": "string",
+          "minLength": 1
+        },
+        "consume": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "credential_bindings": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "credential_id",
+          "jenkins_credential_id",
+          "environment_name"
+        ],
+        "properties": {
+          "credential_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z0-9]+(?:[-._][a-z0-9]+)*(?![\\s\\S])"
+          },
+          "jenkins_credential_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "environment_name": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "^NOCTIS_SECRET_[A-Z0-9][A-Z0-9_]*(?![\\s\\S])"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "enabled": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "expected_storage_id": {
+            "type": "string"
+          },
+          "expected_registry_id": {
+            "type": "string"
+          },
+          "schedule": {
+            "properties": {
+              "cron": {
+                "type": "string"
+              },
+              "timezone": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
