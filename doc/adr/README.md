@@ -637,6 +637,7 @@ identity is not individual human authentication or shared-storage proof.
 
 <!-- adrctl-generated-footer -->
 
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -725,3 +726,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-083: Select Current Authorized Checkout Access Deterministically](ADR-083-select-current-authorized-checkout-access-deterministically.md)
 - [ADR-084: Negotiate Page Evidence and Aggregate Discovery Coverage](ADR-084-negotiate-page-evidence-and-aggregate-discovery-coverage.md)
 - [ADR-085: Establish Exact Isolated Git Checkout](ADR-085-establish-exact-isolated-git-checkout.md)
+- [ADR-086: Establish DefectDojo Consumer Instance Configuration](ADR-086-establish-defectdojo-consumer-instance-configuration.md)

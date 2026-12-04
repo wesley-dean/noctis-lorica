@@ -106,6 +106,10 @@ permissively. File loading is governed by ADR-051. [ADR-052](adr/ADR-052-establi
 [pure effective resolution](configuration-resolution.md); the decoded
 deployment validator does not perform it.
 
+The [DefectDojo reference settings](defectdojo-configuration.md) are validated
+by an explicitly selected trusted implementation collaborator under ADR-086.
+The generic consumer identity and credential-reference fields remain unchanged.
+
 ## Typed forge configuration and explicit scope
 
 [ADR-071](adr/ADR-071-establish-typed-forge-configuration-and-scoped-selection.md)
