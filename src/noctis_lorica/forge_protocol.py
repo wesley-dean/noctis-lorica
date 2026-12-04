@@ -6,6 +6,7 @@ endpoint trust, completeness of remote discovery, or workspace containment.
 """
 
 import re
+from copy import deepcopy
 import unicodedata
 from urllib.parse import urlsplit
 
@@ -159,6 +160,23 @@ def _repository(value: object, namespace: str) -> str:
     elif state not in ("empty", "unresolved") or revision is not None:
         raise ProtocolValidationError("invalid forge source state")
     return native_id
+
+
+def validate_repository_observation(value: object, *, namespace: str) -> dict:
+    """Validate one decoded discovery observation and return an independent copy.
+
+    Reuse the ADR-044 normalized record validator. This helper does not
+    establish response correlation, provenance, endpoint trust or freshness;
+    callers must independently establish those properties before use.
+
+    :param value: Finite decoded normalized repository object.
+    :param namespace: Independently selected exact namespace.
+    :returns: Fresh validated observation.
+    :raises ProtocolValidationError: Invalid or inconsistent observation.
+    """
+    observed = deepcopy(value)
+    _repository(observed, namespace)
+    return observed
 
 
 def parse_forge_request(document: bytes) -> dict[str, object]:

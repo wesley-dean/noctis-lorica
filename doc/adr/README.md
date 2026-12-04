@@ -712,3 +712,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-070: Establish Local Project Lifecycle Administration](ADR-070-establish-local-project-lifecycle-administration.md)
 - [ADR-071: Establish Typed Forge Configuration and Scoped Selection](ADR-071-establish-typed-forge-configuration-and-scoped-selection.md)
 - [ADR-072: Establish Explicit Repository Source Authorization Policy](ADR-072-establish-explicit-repository-source-authorization-policy.md)
+- [ADR-073: Establish Authorized Source Metadata Reconciliation](ADR-073-establish-authorized-source-metadata-reconciliation.md)

@@ -459,3 +459,21 @@ replace actual deployment-specific access control and shared-storage
 validation.  Do not place credentials in reasons or other arguments.
 No remote operation, evidence expiry or operational eligibility decision
 is performed by these commands.
+
+## Authorized source metadata reconciliation
+
+[ADR-073](adr/ADR-073-establish-authorized-source-metadata-reconciliation.md)
+defines the `reconcile_source` use case. A trusted normalized discovery
+observation is matched to its existing owner using the exact installation
+and native ID pair. Current effective source policy and independent
+authorization are checked under registry coordination. Only active owners
+can be refreshed. An unknown unreserved identity returns no match; a
+historical reservation or denied scope fails.
+
+Only namespace, name and upstream archive metadata may change. The
+project UUID, allocated name, consumer bindings, lifecycle and reservations
+remain unchanged. The current clone URL and branch accompany the result
+in memory, never in the persisted registry. No implicit registration,
+migration, reactivation, checkout or remote mutation occurs. Current
+observation provenance, endpoint authority, and shared-storage behavior
+remain independently verified requirements.

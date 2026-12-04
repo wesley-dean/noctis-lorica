@@ -647,6 +647,16 @@ flags. Invalid or unsupported patterns and unknown observation flags fail
 closed. The pure decision is one source-policy condition; lifecycle,
 retention, destination authority and current remote evidence remain separate.
 
+### ADR-073: Establish Authorized Source Metadata Reconciliation
+
+[ADR-073](adr/ADR-073-establish-authorized-source-metadata-reconciliation.md)
+composes current source policy, explicit trusted authorization and coordinated
+registry update for existing active source identities. Renames and authorized
+transfers preserve the UUID, allocated name, associations and reservations.
+URLs and branches remain transient; unmatched and historical identities do
+not trigger implicit registration or rebinding. Live integration and
+shared-storage guarantees remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
