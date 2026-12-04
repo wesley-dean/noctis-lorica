@@ -794,6 +794,10 @@ and multipart import remain separate.
 
 [ADR-090](adr/ADR-090-establish-version-one-scan-generation-manifest.md) establishes a separate immutable manifest for each scan attempt with canonical run/project/generation UUIDs, exact source and scanner provenance, explicit coverage and unknown intelligence, and a complete declared original-tree inventory. Canonical bytes and SHA-256 identify the declaration; neither UUID nor time establishes destination ordering. Actual inventory verification, coordinated allocation and publication remain separate.
 
+### ADR-091: Establish Immutable Durable Run Headers
+
+[ADR-091](adr/ADR-091-establish-immutable-durable-run-headers.md) reserves canonical run UUIDs under coordinated storage and publishes one immutable header preserving original configuration and plugin snapshots, their digests and explicit phase intent. Discovery binds a pending inventory identity without rewriting the header; other runs require an explicit inventory digest. Interrupted reservation fails closed, and local checks do not establish distributed durability or current authority.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
