@@ -488,6 +488,14 @@ checks protect application-owned bindings, and empty overrides inherit central
 settings. Actual precedence, name allocation, reconciliation and registry
 mutation remain separate.
 
+### ADR-053: Establish Layered Configuration Resolution
+
+[ADR-053](ADR-053-establish-layered-configuration-resolution.md) establishes pure numeric precedence across deployment, instance, project,
+environment and runtime layers, with explicit absence semantics. Disable and
+eligibility denials remain monotonic, and consumer lists narrow without union.
+The resolver preserves identity, central integration settings and credential
+references; actual authorization and safe serialization remain separate.
+
 <!-- adrctl-generated-footer -->
 
 ## Complete ADR inventory
@@ -545,3 +553,4 @@ mutation remain separate.
 - [ADR-050: Establish Run-Scoped Plugin Content Identity](ADR-050-establish-run-scoped-plugin-content-identity.md)
 - [ADR-051: Establish Bounded Deployment Configuration Loading](ADR-051-establish-bounded-deployment-configuration-loading.md)
 - [ADR-052: Establish Project Settings and Bootstrap Mapping Contracts](ADR-052-establish-project-settings-and-bootstrap-mapping-contracts.md)
+- [ADR-053: Establish Layered Configuration Resolution](ADR-053-establish-layered-configuration-resolution.md)

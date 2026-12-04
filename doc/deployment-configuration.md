@@ -101,8 +101,9 @@ numeric overrides inherit only when absent. Current deployment and
 instance disable and authorization restrictions cannot be overridden
 permissively. File loading is governed by ADR-051. [ADR-052](adr/ADR-052-establish-project-settings-and-bootstrap-mapping-contracts.md) defines
 [project settings and bootstrap mappings](project-configuration.md).
-Effective resolution remains a separate task; the decoded deployment
-validator does not perform it.
+[ADR-053](adr/ADR-053-establish-layered-configuration-resolution.md) governs
+[pure effective resolution](configuration-resolution.md); the decoded
+deployment validator does not perform it.
 
 ## Offline validation
 

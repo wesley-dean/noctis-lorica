@@ -238,6 +238,14 @@ name mappings. Pure validation is available; registry initialization, name
 allocation, effective resolution and file generation remain separate tasks.
 Central scanner configuration remains deployment-controlled.
 
+## Layered configuration resolution
+
+[ADR-053](doc/adr/ADR-053-establish-layered-configuration-resolution.md) and the
+[resolution contract](doc/configuration-resolution.md) define explicit
+numeric precedence, inherited defaults and monotonic deny restrictions.
+Pure resolution is available; effective configuration CLI and snapshot
+serialization remain separate tasks.
+
 ## Scoped credential boundary
 
 [ADR-047](doc/adr/ADR-047-establish-scoped-credential-provider-and-child-environment.md) and the

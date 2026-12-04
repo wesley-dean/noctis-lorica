@@ -29,7 +29,8 @@ An instance map permits only enabled, timeout_seconds and workers in each
 entry. Instance IDs must exist in the corresponding kind. Omitted fields
 and empty override objects inherit; an empty map does not mean disable
 all instances. Explicit false is retained; null is invalid. Actual
-precedence, effective values and deny semantics are task #111.
+precedence, effective values and deny semantics are governed by
+[ADR-053](adr/ADR-053-establish-layered-configuration-resolution.md).
 
 For example, the following overrides request a lower worker count and
 disable one consumer without changing destination identity:

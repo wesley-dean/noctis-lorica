@@ -481,6 +481,14 @@ checks protect application-owned bindings, and empty overrides inherit central
 settings. Actual precedence, name allocation, reconciliation and registry
 mutation remain separate.
 
+### ADR-053: Establish Layered Configuration Resolution
+
+[ADR-053](adr/ADR-053-establish-layered-configuration-resolution.md) establishes pure numeric precedence across deployment, instance, project,
+environment and runtime layers, with explicit absence semantics. Disable and
+eligibility denials remain monotonic, and consumer lists narrow without union.
+The resolver preserves identity, central integration settings and credential
+references; actual authorization and safe serialization remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
