@@ -375,3 +375,131 @@ class EngagementProvisioner:
                 return EngagementResult("confirmed", binding)
         except Exception:
             raise EngagementProvisioningError("engagement provisioning blocked or incomplete; inspect durable state") from None
+
+    def _recovery_record(self, transaction, plan: EngagementPlan, product_state: dict,
+                         state: dict, binding: ConsumerBinding, authorize_recovery: Callable):
+        """Verify current parent, original intent and complete native reservations.
+
+        This short registry transaction uses bounded local authority checks.
+        An already published association must be the same exact binding.
+        Historical context reservations and partial stream associations
+        cannot be replaced or bypassed.
+        """
+        selected = self._current(transaction, plan, product_state)
+        if selected is None:
+            return None
+        record, product = selected
+        work = plan.work
+        if (state["product_id"] != _binding_id(product, work.instance_id, "project")
+                or state["intent"]["source"] != asdict(work.source)
+                or state["intent"]["payload"] != self._payload(plan, state["product_id"])
+                or self._has_prior_context(record, work)):
+            return None
+        parents = transaction.snapshot.consumer_reservations(
+            work.instance_id, "project", product.native_id)
+        if (len(parents) != 1 or parents[0].historical or parents[0].record != record
+                or parents[0].value != product):
+            return None
+        existing = self._context(record, work)
+        reservations = transaction.snapshot.consumer_reservations(
+            work.instance_id, "context", binding.native_id)
+        if existing is None:
+            if reservations:
+                return None
+        elif (existing != binding or len(reservations) != 1 or reservations[0].historical
+              or reservations[0].record != record or reservations[0].value != binding):
+            return None
+        if authorize_recovery(record, plan, product, _canonical(state),
+                              int(binding.native_id)) is not True:
+            return None
+        return selected
+
+    def reconcile(self, plan: EngagementPlan, *, expected_sha256: str, engagement_id: int,
+                  quiescent: Callable, correlate: Callable,
+                  authorize_recovery: Callable) -> EngagementResult:
+        """Resolve original recurring context intent without remote mutation.
+
+        Require the exact unresolved context digest and original submitted
+        plan fields, a resolved Product intent and its current binding,
+        independent former-owner quiescence and independently established
+        causal correlation to the selected native Engagement. Current
+        object existence, a name match or a durable binding is insufficient.
+        The caller establishes authentic retained evidence, exact destination,
+        current recovery authority and a whole-attempt deadline. Callbacks
+        receive immutable canonical original intent bytes and must be
+        bounded, local, nonmutating and return literal True.
+        Preserve the original dates and other submitted fields without
+        claiming independent remote readback of unobserved fields.
+
+        :param plan: Original submitted context fields with current provision work.
+        :param expected_sha256: Independently observed canonical context intent digest.
+        :param engagement_id: Independently correlated positive native context ID.
+        :param quiescent: Former-owner verifier receiving plan and intent bytes.
+        :param correlate: Independent original-effect verifier receiving plan,
+            intent bytes and exact candidate native ID.
+        :param authorize_recovery: Current independent local relationship and
+            recovery authority receiving record, plan, Product binding,
+            original intent bytes and candidate native ID.
+        :returns: Confirmed original binding or indeterminate with fixed reason.
+        :raises EngagementProvisioningError: Invalid or uncertain local state.
+        """
+        p = self._products
+        try:
+            native = _native(engagement_id)
+            lock, scope, product_name, name = self._scope(plan)
+            work = plan.work
+            with p._coordinator.acquire(lock, timeout_seconds=p._timeout):
+                state = self._load(name, scope)
+                original = _canonical(state)
+                if (_hash(original) != expected_sha256
+                        or state["state"] not in ("running", "indeterminate")):
+                    return EngagementResult("indeterminate", reason="recovery_intent_mismatch")
+                product_state = p._load(product_name, scope)
+                binding = ConsumerBinding(work.instance_id, "context", str(native), None, None)
+                try:
+                    with p._writer.transaction() as transaction:
+                        selected = self._recovery_record(
+                            transaction, plan, product_state, state, binding, authorize_recovery)
+                    if (selected is None or quiescent(plan, original) is not True
+                            or correlate(plan, original, native) is not True):
+                        return EngagementResult("indeterminate", reason="recovery_evidence_unverified")
+                    record, product = selected
+                    if not self._verify_product(plan, product):
+                        return EngagementResult("indeterminate", reason="bound_product_unverified")
+                    path = f"engagements/{native}/"
+                    row = p._client(work, "GET", path).get(path)
+                    self._verify_row(row, state["product_id"], identity=native,
+                                     name=state["intent"]["payload"]["name"])
+                    if (self._load(name, scope) != state or p._load(product_name, scope) != product_state
+                            or quiescent(plan, original) is not True
+                            or correlate(plan, original, native) is not True):
+                        return EngagementResult("indeterminate", reason="recovery_evidence_changed")
+                except Exception:
+                    return EngagementResult("indeterminate", reason="recovery_evidence_unverified")
+
+                # Once local publication begins, failure may have taken effect.
+                # Retain original intent and require explicit inspection.
+                with p._writer.transaction() as transaction:
+                    if self._recovery_record(transaction, plan, product_state, state,
+                                             binding, authorize_recovery) != selected:
+                        return EngagementResult("indeterminate", reason="recovery_scope_changed")
+                    expected = record
+                    if self._context(record, work) is None:
+                        expected = replace(record, consumer_bindings=record.consumer_bindings + (binding,))
+                        transaction.update(record, expected)
+                with p._writer.transaction() as transaction:
+                    if self._recovery_record(transaction, plan, product_state, state,
+                                             binding, authorize_recovery) != (expected, product):
+                        return EngagementResult("indeterminate", reason="recovery_scope_changed")
+                if (self._load(name, scope) != state or p._load(product_name, scope) != product_state
+                        or quiescent(plan, original) is not True
+                        or correlate(plan, original, native) is not True):
+                    return EngagementResult("indeterminate", reason="recovery_evidence_changed")
+                outcome = dict(state, state="confirmed", native_id=native)
+                _write_record(p._identity, name, outcome, create=False, mode=p._mode)
+                if self._load(name, scope) != outcome:
+                    raise EngagementProvisioningError("engagement reconciliation readback differs")
+                return EngagementResult("confirmed", binding)
+        except Exception:
+            raise EngagementProvisioningError(
+                "engagement reconciliation blocked or incomplete; inspect durable state") from None

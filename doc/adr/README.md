@@ -742,6 +742,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-131](ADR-131-establish-explicit-product-intent-reconciliation.md) establishes exact-digest recovery of permanent Product create and adoption intent under shared project coordination. Require independent original-operation correlation, former-owner quiescence, current authority and consistent native Type/Product evidence before publishing or verifying the original binding. Preserve the original intent and audit, reject unresolved ambiguity and historical collisions, and never issue another remote mutation. Existing record shapes remain unchanged; Engagement and analyzer checkpoint recovery are separate.
 
+### ADR-132: Establish Explicit Engagement Intent Reconciliation
+
+[ADR-132](ADR-132-establish-explicit-engagement-intent-reconciliation.md) establishes exact-digest recovery of permanent recurring Engagement intent under the shared project lock. Require resolved native Product identity, original submitted context fields, independent causal correlation, quiescence, current authority and consistent scoped GET evidence before publishing or verifying the original context binding. Preserve submitted dates without asserting unobserved remote fields; unresolved ambiguity remains blocked without remote mutation or retry. Existing persistence shapes remain unchanged.
+
 <!-- adrctl-generated-footer -->
 
 
@@ -879,3 +883,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-129: Establish Version-Three Discovery Checkpoint Evidence](ADR-129-establish-version-three-discovery-checkpoint-evidence.md)
 - [ADR-130: Establish Managed Discovery and Independent Scan Planning](ADR-130-establish-managed-discovery-and-independent-scan-planning.md)
 - [ADR-131: Establish Explicit Product Intent Reconciliation](ADR-131-establish-explicit-product-intent-reconciliation.md)
+- [ADR-132: Establish Explicit Engagement Intent Reconciliation](ADR-132-establish-explicit-engagement-intent-reconciliation.md)
