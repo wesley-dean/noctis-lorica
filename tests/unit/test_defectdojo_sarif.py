@@ -4,8 +4,11 @@ import hashlib
 import json
 import os
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
+from noctis_lorica.adapters.defectdojo_policy import ImportPolicyError, map_import_policy
+from noctis_lorica.adapters.defectdojo_stream import StreamKey
 from noctis_lorica.adapters.defectdojo_sarif import SarifSelectionError, select_individual_sarif
 from noctis_lorica.adapters.megalinter_coverage import classify_reports
 from noctis_lorica.report_staging import REPORT_NAME, stage_report_tree
@@ -176,3 +179,81 @@ class SarifSelectionTests(unittest.TestCase):
         self.generation_dir.rename(self.f.expected)
         with self.assertRaises(SarifSelectionError):
             self.select()
+
+    def policy(self, selected, *, stream=None, generation=None, **changes):
+        """Map the trusted synthetic selector output with closed test settings."""
+        settings = {"server_url": "https://dojo.example.invalid", "api_path": "/api/v2/",
+                    "import_path": "import-scan/", "reimport_path": "reimport-scan/",
+                    "product_type": "Source Repositories", "engagement": "nightly",
+                    "timeout_seconds": 30}
+        generation = self.f.generation if generation is None else generation
+        if stream is None:
+            stream = StreamKey("dojo", self.f.generation.project_id,
+                               self.f.generation.scanner_instance_id, _TRIVY)
+        options = {"observed_version": "3.5.400", "recurring": False}
+        options.update(changes.pop("options", {}))
+        settings.update(changes)
+        return map_import_policy(settings, selected, stream=stream, generation=generation, **options)
+
+    def test_import_policy_matches_observed_fields(self):
+        """Use the same explicit conservative fields for eligible positive and empty evidence."""
+        self.prepare()
+        journal = Path(__file__).resolve().parents[1] / "fixtures/empirical/defectdojo/observations.jsonl"
+        intents = [json.loads(line) for line in journal.read_text(encoding="utf-8").splitlines()]
+        for analyzer in (_TRIVY, _SEMGREP):
+            selected = self.select(analyzer)
+            stream = StreamKey("dojo", self.f.generation.project_id,
+                               self.f.generation.scanner_instance_id, analyzer)
+            for recurring in (False, True):
+                with self.subTest(analyzer=analyzer, recurring=recurring):
+                    fields = self.policy(selected, stream=stream, options={"recurring": recurring})
+                    expected = {"scan_type": "SARIF", "minimum_severity": "Info",
+                                "verified": False, "close_old_findings": False,
+                                "close_old_findings_product_scope": False,
+                                "push_to_jira": False, "auto_create_context": False}
+                    if recurring:
+                        expected["do_not_reactivate"] = True
+                    self.assertEqual(fields, expected)
+                    path = "reimport-scan/" if recurring else "import-scan/"
+                    observed = [row["fields"] for row in intents
+                                if row["event"] == "mutation_intent" and row["path"] == path]
+                    self.assertTrue(observed)
+                    for record in observed:
+                        self.assertEqual({key: record[key] for key in fields}, fields)
+                    fields["verified"] = True
+                    self.assertEqual(self.policy(selected, stream=stream,
+                                                 options={"recurring": recurring}), expected)
+
+    def test_import_policy_rejects_overrides_and_wrong_scope(self):
+        """Reject unsupported settings, missing selections and inconsistent identity."""
+        self.prepare()
+        selected = self.select()
+        for changes in ({"verified": True}, {"close_old_findings": True},
+                        {"minimum_severity": "Low"}, {"minimum_severity": "Critical"},
+                        {"close_old_findings_product_scope": True}, {"push_to_jira": True},
+                        {"auto_create_context": True}, {"do_not_reactivate": False},
+                        {"options": {"observed_version": "3.5.401"}},
+                        {"options": {"recurring": 1}}):
+            with self.subTest(changes=changes), self.assertRaises(ImportPolicyError):
+                self.policy(selected, **changes)
+        for candidate in (None, replace(selected, findings_count=0),
+                          replace(selected, path="megalinter-report.sarif"),
+                          replace(selected, data=b""),
+                          replace(selected, data=selected.data + b" ")):
+            with self.assertRaises(ImportPolicyError):
+                self.policy(candidate)
+        wrong = StreamKey("dojo", self.f.generation.project_id,
+                          self.f.generation.scanner_instance_id, _SEMGREP)
+        with self.assertRaises(ImportPolicyError):
+            self.policy(selected, stream=wrong)
+
+    def test_import_policy_partial_independent_stream(self):
+        """Never synthesize an empty upload for a failed analyzer in a partial scan."""
+        self.prepare("empty-failure")
+        selected = self.select()
+        self.assertEqual(selected.findings_count, 0)
+        self.assertIs(self.policy(selected, options={"recurring": True})["do_not_reactivate"], True)
+        with self.assertRaises(SarifSelectionError):
+            self.select(_SEMGREP)
+        with self.assertRaises(ImportPolicyError):
+            self.policy(None)
