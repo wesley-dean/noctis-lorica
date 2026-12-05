@@ -64,3 +64,9 @@ mutation. Initialize new source and stream scopes explicitly. No historical
 freshness override is supported.
 
 [ADR-109](adr/ADR-109-establish-project-scoped-defectdojo-product-provisioning.md) governs the separate [shared Product provisioning boundary](defectdojo-provisioning.md). The destination-project lock and permanent intent do not substitute for analyzer-stream ordering.
+
+[ADR-113](adr/ADR-113-establish-native-defectdojo-test-binding-resolution-and-publication.md) requires the shared project lock outside the stream
+wrapper for Test resolution and initial import publication. Never acquire
+project under stream. The independent verifier publishes the new registry
+binding before returning a confirmed assessment; unresolved checkpoint
+ordering still blocks later delivery even if the binding is durable.
