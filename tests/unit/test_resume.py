@@ -176,7 +176,7 @@ class ResumeTests(unittest.TestCase):
             original_setup(report)
             row = candidate["observation"]
             report.provenance["source"] = dict(candidate["source"], namespace=row["namespace"],
-                                               name=row["name"], branch=row["branch"], revision=row["revision"])
+                                               name=row["name"], branch=row["default_branch"], revision=row["revision"])
             report.request["parameters"]["revision"] = row["revision"]
             report.response["result"]["revision"] = row["revision"]
 
