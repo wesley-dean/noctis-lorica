@@ -411,3 +411,122 @@ class ImportReconciler:
                 str(history_id)), "completion_verified")
         except Exception:
             return _uncertain("remote_evidence_unverified")
+
+    def observe_recurring_locked(
+        self, plan: TestPlan, running: Checkpoint, *, submission: AcceptedSubmission,
+        artifact_sha256: str, observed_version: str, test_type_id: int,
+        prior_history_ids: frozenset[int],
+        authorize: Callable, verify_submission: Callable,
+        known_credentials: tuple[str, ...] = (),
+    ) -> ImportObservation:
+        """Confirm an exact live recurring reimport without writing state.
+
+        The caller holds project then stream coordination. The trusted
+        authenticator must establish that submission is the actual retained
+        response to the single authorized request of the exact selected
+        artifact, with verified complete pre-submission history and no
+        competing external writer. This method cannot establish those facts
+        from a constructed acceptance object or matching digest alone.
+
+        :param plan: Exact authorized stream plan and trusted inventory.
+        :param running: Exact durable running recurring consumer checkpoint.
+        :param submission: Actual retained scoped transport acceptance.
+        :param artifact_sha256: Independently selected original artifact digest.
+        :param observed_version: Independently observed installed version.
+        :param test_type_id: Independently selected native parser Type ID.
+        :param prior_history_ids: Complete independently retained prior Test history IDs.
+        :param authorize: Current exact authority receiving plan, checkpoint,
+            candidate Test ID and Type ID.
+        :param verify_submission: Independent authenticator receiving plan,
+            checkpoint, submission and artifact digest; establishes original
+            request, response, source and prior complete history.
+        :param known_credentials: Already-known disclosure guard values.
+        :returns: Confirmed assessment or uncertainty; never no-effect.
+        """
+        b = self._bindings
+        try:
+            if (type(plan) is not TestPlan or type(running) is not Checkpoint
+                    or type(submission) is not AcceptedSubmission
+                    or type(submission.status) is not int or submission.status != 201
+                    or type(submission.payload) is not dict
+                    or type(observed_version) is not str or observed_version != "3.5.400"):
+                return _uncertain("recurring_acceptance_unverified")
+            key, event = running.key, running.current
+            original = event["bindings"]
+            if (running.state != "running" or key.operation != "consume_sarif"
+                    or key.phase != "consume" or key.deployment_id != plan.work.deployment_id
+                    or key.project_id != plan.stream.project_id
+                    or key.instance_id != plan.stream.consumer_instance_id
+                    or key.scanner_instance_id != plan.stream.scanner_instance_id
+                    or key.analyzer_id != plan.stream.analyzer_id
+                    or original["stream"] is None
+                    or event["remote_operation_id"] is not None
+                    or event["generation"]["artifact_path"] != f"sarif/{key.analyzer_id}.sarif"
+                    or type(artifact_sha256) is not str
+                    or artifact_sha256 != event["generation"]["artifact_sha256"]
+                    or b._store.load(key, known_credentials=known_credentials) != running):
+                return _uncertain("checkpoint_unverified")
+            type_id = _native(test_type_id)
+            payload = submission.payload
+            guard_nonsecret_json(payload, known_credentials=known_credentials)
+            # Snapshot only the fields needed for semantic confirmation.
+            names = ("build_id", "deduplication_complete", "deduplication_execution_mode",
+                     "product_type_id", "product_id", "engagement_id", "test", "test_id",
+                     "scan_type")
+            projection = {name: payload[name] for name in names}
+            native = _native(projection["test_id"])
+            if (projection["build_id"] != event["attempt_id"]
+                    or projection["deduplication_complete"] is not True
+                    or projection["deduplication_execution_mode"] != "async_wait"
+                    or str(native) != original["stream"]
+                    or type(prior_history_ids) is not frozenset or not prior_history_ids
+                    or any(_native(item) != item for item in prior_history_ids)
+                    or projection["scan_type"] != "SARIF"
+                    or _native(projection["test"]) != native
+                    or _native(projection["product_type_id"]) != plan.product_type_id
+                    or str(_native(projection["product_id"])) != original["project"]
+                    or str(_native(projection["engagement_id"])) != original["context"]
+                    or authorize(plan, running, native, type_id) is not True
+                    or verify_submission(plan, running, submission, artifact_sha256) is not True):
+                return _uncertain("initial_acceptance_unverified")
+            states = b._states(plan)
+            selected = self._selected(plan, running, states, native)
+            if selected is None or selected[3] is None:
+                return _uncertain("scope_unverified")
+            b._verify_parents(plan, selected)
+            p, work = b._products, plan.work
+            path = f"tests/{native}/"
+            row = p._client(work, "GET", path).get(path)
+            _name(row.get("title"))
+            if (_native(row.get("id")) != native
+                    or _native(row.get("engagement")) != int(selected[2].native_id)
+                    or _native(row.get("test_type")) != type_id
+                    or row.get("test_type_name") != _TYPES[plan.stream.analyzer_id]
+                    or row.get("scan_type") != "SARIF"):
+                return _uncertain("test_identity_unverified")
+            filters = {"test": str(native)}
+            history = p._client(work, "GET", "test_imports/", filters)
+            ids, match = _history(history.pages("test_imports/", query=filters),
+                                  test_id=native, attempt=event["attempt_id"], operation="reimport")
+            if (match is None or match[0] in prior_history_ids
+                    or ids != prior_history_ids | {match[0]}):
+                return _uncertain("recurring_history_unverified")
+            findings = p._client(work, "GET", "findings/", filters)
+            observed = _findings(findings.pages("findings/", query=filters), test_id=native)
+            history_id, affected = match
+            if not affected <= observed:
+                return _uncertain("inconsistent_import_evidence")
+            if (authorize(plan, running, native, type_id) is not True
+                    or verify_submission(plan, running, submission, artifact_sha256) is not True
+                    or submission.payload is not payload
+                    or any(type(payload.get(name)) is not type(value) or payload[name] != value
+                           for name, value in projection.items())
+                    or b._states(plan) != states
+                    or self._selected(plan, running, states, native) != selected
+                    or b._store.load(key, known_credentials=known_credentials) != running):
+                return _uncertain("scope_or_evidence_changed")
+            return ImportObservation(RemoteAssessment(
+                "confirmed", (selected[1].native_id, selected[2].native_id, str(native)),
+                str(history_id)), "completion_verified")
+        except Exception:
+            return _uncertain("remote_evidence_unverified")
