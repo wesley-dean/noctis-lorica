@@ -536,3 +536,130 @@ class ProductProvisioner:
                 return ProductResult("adopted", binding)
         except Exception:
             raise ProductProvisioningError("product adoption blocked or incomplete; inspect durable state") from None
+
+    def _recovery_record(self, transaction, work: ProjectWork, state: dict,
+                         binding: ConsumerBinding, authorize_recovery: Callable):
+        """Validate exact current scope and native reservations for recovery.
+
+        The callback is a bounded local independent authority, not an
+        assertion that the remote effect occurred. No remote I/O runs
+        under the registry lock. A partial or historical association
+        cannot be repaired by substituting a new Product.
+        """
+        record = self._eligible(transaction, work)
+        intent = state["intent"]
+        if (record is None or intent["source"] != asdict(work.source)
+                or intent["name"] != record.allocated_name
+                or any(item.consumer_instance_id == work.instance_id and item.kind == "project"
+                       for item in record.historical_consumers)):
+            return None
+        existing = self._binding(record, work)
+        current = tuple(item for item in record.consumer_bindings
+                        if item.consumer_instance_id == work.instance_id)
+        reservations = transaction.snapshot.consumer_reservations(
+            work.instance_id, "project", binding.native_id)
+        if existing is None:
+            if current or reservations:
+                return None
+        elif (existing != binding or current != (binding,)
+              or len(reservations) != 1 or reservations[0].historical
+              or reservations[0].record != record or reservations[0].value != binding):
+            return None
+        if authorize_recovery(record, work, _canonical(state), int(binding.native_id)) is not True:
+            return None
+        return record
+
+    def reconcile(self, work: ProjectWork, *, expected_sha256: str, product_id: int,
+                  quiescent: Callable, correlate: Callable,
+                  authorize_recovery: Callable) -> ProductResult:
+        """Resolve interrupted Product intent using independently correlated evidence.
+
+        Hold the project lock from exact intent read through local publication
+        and normal release. Require independent former-owner quiescence and
+        operation-specific evidence that the selected native Product belongs
+        to this original create or explicit adoption. A retained, correlated
+        create response with its exact native ID may support that evidence;
+        a name match, HTTP status, absent object or durable binding alone may
+        not. The caller independently establishes evidence authenticity,
+        destination identity, current recovery authority and the whole-attempt
+        deadline. Callbacks receive immutable original canonical intent bytes;
+        they must be bounded, local, read-only and return literal True.
+        No POST, name search, retry, reset or remote compensation is offered.
+        Only the original source and reserved name are supported during
+        unresolved recovery. Later renames of resolved bindings remain valid.
+
+        :param work: Exact current provision-scope recovery request.
+        :param expected_sha256: Independently observed canonical intent digest.
+        :param product_id: Independently correlated positive native Product ID.
+        :param quiescent: Former-owner verifier receiving work and intent bytes.
+        :param correlate: Independent original-effect/association evidence verifier
+            receiving work, intent bytes and exact candidate native ID.
+        :param authorize_recovery: Current local relationship and recovery
+            authority receiving record, work, intent bytes and native ID.
+        :returns: Confirmed or adopted binding, or indeterminate with fixed reason.
+        :raises ProductProvisioningError: Uncertain local publication or coordination.
+        """
+        try:
+            native = _native(product_id)
+            lock, scope, name = self._scope(work)
+            with self._coordinator.acquire(lock, timeout_seconds=self._timeout):
+                state = self._load(name, scope)
+                original = _canonical(state)
+                if (_hash(original) != expected_sha256
+                        or state["state"] not in ("running", "indeterminate", "adopting")):
+                    return ProductResult("indeterminate", reason="recovery_intent_mismatch")
+                intent = state["intent"]
+                adopting = state["state"] == "adopting"
+                if adopting and intent["product_id"] != native:
+                    return ProductResult("indeterminate", reason="recovery_identity_mismatch")
+                binding = ConsumerBinding(work.instance_id, "project", str(native), None, None)
+                try:
+                    with self._writer.transaction() as transaction:
+                        record = self._recovery_record(
+                            transaction, work, state, binding, authorize_recovery)
+                    if (record is None or quiescent(work, original) is not True
+                            or correlate(work, original, native) is not True):
+                        return ProductResult("indeterminate", reason="recovery_evidence_unverified")
+                    type_id, type_name = intent["product_type_id"], intent["product_type_name"]
+                    if not self._type(work, type_id, type_name):
+                        return ProductResult("indeterminate", reason="product_type_unverified")
+                    path = f"products/{native}/"
+                    row = self._client(work, "GET", path).get(path)
+                    expected_name = intent["product_name"] if adopting else intent["name"]
+                    if (_native(row.get("id")) != native or _native(row.get("prod_type")) != type_id
+                            or _name(row.get("name")) != expected_name):
+                        return ProductResult("indeterminate", reason="recovery_identity_mismatch")
+                    if (self._load(name, scope) != state or quiescent(work, original) is not True
+                            or correlate(work, original, native) is not True):
+                        return ProductResult("indeterminate", reason="recovery_evidence_changed")
+                except Exception:
+                    return ProductResult("indeterminate", reason="recovery_evidence_unverified")
+
+                # Publication is a separate failure boundary. A failed write or
+                # release may have taken effect; never retry inside this call.
+                with self._writer.transaction() as transaction:
+                    fresh = self._recovery_record(
+                        transaction, work, state, binding, authorize_recovery)
+                    if fresh != record:
+                        return ProductResult("indeterminate", reason="recovery_scope_changed")
+                    expected = record
+                    if self._binding(record, work) is None:
+                        expected = replace(record, consumer_bindings=record.consumer_bindings + (binding,))
+                        transaction.update(record, expected)
+                with self._writer.transaction() as transaction:
+                    if self._recovery_record(
+                            transaction, work, state, binding, authorize_recovery) != expected:
+                        return ProductResult("indeterminate", reason="recovery_scope_changed")
+                if (self._load(name, scope) != state or quiescent(work, original) is not True
+                        or correlate(work, original, native) is not True):
+                    return ProductResult("indeterminate", reason="recovery_evidence_changed")
+                terminal = "adopted" if adopting else "confirmed"
+                outcome = dict(state, state=terminal, native_id=native)
+                _write_record(self._identity, name, outcome, create=False, mode=self._mode)
+                if self._load(name, scope) != outcome:
+                    raise ProductProvisioningError("product reconciliation readback differs")
+                return ProductResult(terminal, binding)
+        except Exception:
+            raise ProductProvisioningError(
+                "product reconciliation blocked or incomplete; inspect durable state") from None
+

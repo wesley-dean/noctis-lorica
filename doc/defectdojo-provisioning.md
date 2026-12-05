@@ -69,3 +69,19 @@ Retain the permanent context intent. Ambiguous or interrupted work
 requires separate reconciliation; no automatic retry or adoption.
 
 [ADR-112](adr/ADR-112-establish-stable-analyzer-stream-identity-and-test-titles.md) defines [analyzer stream identity and title candidates](defectdojo-streams.md) for subsequent native Test binding work.
+
+## Explicit Product reconciliation
+
+[ADR-131](adr/ADR-131-establish-explicit-product-intent-reconciliation.md) defines ProductProvisioner.reconcile for an exact running,
+indeterminate or adopting permanent intent. Supply its independently
+observed canonical SHA-256, independently correlated native Product ID,
+current provision work, and separate trusted local quiescence, original
+operation correlation and recovery authorization callbacks. Only exact
+GETs are issued. A name, HTTP response status or durable binding alone
+cannot prove the original create. Verify the original Type and Product
+identity, parent and expected name, preserve original audit and publish
+only the missing verified association, or verify the already durable
+one. The final intent retains its original contents. Unresolved or
+changed evidence stays blocked; inspect fixed reasons or uncertain
+local publication before another explicitly authorized reconciliation.
+No remote retry, reset or no-effect inference is introduced.
