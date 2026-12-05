@@ -758,3 +758,7 @@ validation is explicitly limited to observed records. See the
 ## Historical generation inspection
 
 [ADR-118](doc/adr/ADR-118-establish-read-only-historical-generation-inspection.md) adds [read-only historical inspection](doc/generation-inspection.md). List exact project/run candidates, show guarded declared provenance, and verify complete original evidence using an independently retained canonical manifest digest. No operational processing or write preflight is performed.
+
+## Exact-revision scan use case
+
+[ADR-120](doc/adr/ADR-120-establish-exact-revision-scan-composition.md) establishes [single-attempt scan composition](doc/exact-scan.md) with current guarded checkout and scan authority, original pinned runtime and isolated worker-owned workspace. Durable portfolio publication and orchestration remain separate.

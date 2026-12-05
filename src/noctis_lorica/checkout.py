@@ -1,6 +1,7 @@
 """Compose selected access, current eligibility, invocation and exact checkout.
 
-The context manager owns the private workspace until exit. Source is never
+The context manager owns its allocated workspace until exit, or borrows an
+explicit fresh caller-owned source directory under ADR-120. Source is never
 a trusted control directory or durable artifact. Scanner isolation and
 subsequent work authorization remain separately governed.
 """
@@ -40,6 +41,7 @@ def checkout_workspace(
     authorize: Callable[[ProjectRecord, ProjectWork, OperationContext, SourceObservation, dict, str], CredentialGrant | None],
     registry: PluginRegistry, run_identity: RunPluginIdentity, provider: CredentialProvider,
     scratch_root: Path, working_directory: Path, nonsecret: Mapping[str, str],
+    reserved_source: Path | None = None,
 ) -> Iterator[Path]:
     """Yield only a verified exact checkout; clean the attempt directory on exit.
 
@@ -66,6 +68,9 @@ def checkout_workspace(
     :param scratch_root: Private dedicated local attempt parent.
     :param working_directory: Trusted control-plane working directory.
     :param nonsecret: Explicit permitted child environment.
+    :param reserved_source: Optional already allocated empty source under a
+        private direct child of scratch_root. Caller owns retention and cleanup
+        even after failure; never reuse an attempted workspace.
     :yields: Verified untrusted source directory without Git control metadata.
     :raises ApplicationError: Eligibility, authorization, invocation or cleanup failure.
     """
@@ -97,13 +102,27 @@ def checkout_workspace(
         raise CheckoutError("invalid checkout control directory") from None
     if (control == scratch_root or control in scratch_root.parents or scratch_root in control.parents):
         raise CheckoutError("checkout and control directories overlap")
+    temporary = None
     try:
-        temporary = tempfile.TemporaryDirectory(prefix="checkout-", dir=scratch_root)
+        if reserved_source is None:
+            temporary = tempfile.TemporaryDirectory(prefix="checkout-", dir=scratch_root)
+            workspace = Path(temporary.name) / "source"
+            workspace.mkdir(mode=0o700)
+        else:
+            workspace = reserved_source
+            if (not isinstance(workspace, Path) or workspace.name != "source"
+                    or workspace.parent.parent != scratch_root):
+                raise CheckoutError("invalid reserved checkout workspace")
+            private_directory(workspace.parent)
+            private_directory(workspace)
+            if (any(workspace.iterdir()) or os.path.lexists(workspace.parent / "git")
+                    or os.path.lexists(workspace.parent / "home")):
+                raise CheckoutError("reserved checkout workspace not fresh")
     except OSError:
+        if temporary is not None:
+            temporary.cleanup()
         raise CheckoutError("checkout allocation failed") from None
     try:
-        workspace = Path(temporary.name) / "source"
-        workspace.mkdir(mode=0o700)
         state = {}
 
         def settings(record: ProjectRecord) -> ForgeConfiguration:
@@ -170,7 +189,8 @@ def checkout_workspace(
             raise CheckoutError("checkout not eligible")
         yield workspace
     finally:
-        try:
-            temporary.cleanup()
-        except OSError:
-            raise CheckoutError("checkout cleanup failed") from None
+        if temporary is not None:
+            try:
+                temporary.cleanup()
+            except OSError:
+                raise CheckoutError("checkout cleanup failed") from None
