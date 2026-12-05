@@ -1,7 +1,6 @@
 # MegaLinter empirical evidence (POC B)
 
-Task [#161](https://github.com/wesley-dean/noctis-lorica/issues/161) remains
-incomplete.  This record preserves observations from three operator-supplied
+Task [#161](https://github.com/wesley-dean/noctis-lorica/issues/161) is closed.  This record preserves observations from three operator-supplied
 report archives received on 2026-12-04, not tests executed by the agent.
 See [ADR-032](../../../../doc/adr/ADR-032-distinguish-complete-partial-and-failed-security-observations.md),
 ADR-035 and ADR-036.  No classifier or new architectural contract is introduced.
@@ -197,7 +196,7 @@ available at the earlier provenance commit.
 - No full SARIF schema or DefectDojo parser qualification is claimed.
   No additional disclosure review is claimed beyond operator publication.
 - Keep classifications without sufficient evidence conservative.
-  Implement the classifier separately under #162; synthetic missing,
+  The classifier is separately governed by [ADR-106](../../../../doc/adr/ADR-106-establish-empirical-megalinter-coverage-classification.md); synthetic missing,
   corrupt and contradictory evidence tests do not expand the empirical
   compatibility claim.
 

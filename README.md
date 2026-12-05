@@ -699,8 +699,9 @@ Actual scanner execution and empirical qualification remain separate.
 
 [ADR-097](doc/adr/ADR-097-establish-raw-megalinter-executable-boundary.md) defines the
 [raw scanner adapter](doc/megalinter-scanner.md), with pinned local image
-execution and explicit process/cleanup evidence. Normalized successful
-observations remain blocked pending empirical classification.
+execution and explicit process/cleanup evidence. [ADR-106](doc/adr/ADR-106-establish-empirical-megalinter-coverage-classification.md)
+adds bounded analyzer coverage using the original empirical controls;
+other native semantics remain unqualified.
 
 ## Verbatim report staging
 

@@ -1,6 +1,7 @@
 """Execute an explicitly authorized, locally pinned MegaLinter container.
 
-ADR-097 records raw process evidence without inventing analyzer coverage.
+ADR-097 records raw process evidence; ADR-106 interprets bounded native evidence
+only after the raw execution and cleanup checks pass.
 The caller owns trusted deployment policy, exact checkout, workspace
 allocation, daemon authority, and independent reconciliation of uncertain
 container cleanup. This executable is not a sandbox or publisher.
@@ -18,6 +19,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from noctis_lorica.adapters.megalinter_configuration import MegaLinterSettings, parse_megalinter_settings
+from noctis_lorica.adapters.megalinter_coverage import classify_reports
 from noctis_lorica.adapters.megalinter_identity import (
     DockerImageInspector, _FORMAT, _digest, parse_image_observation,
 )
@@ -378,19 +380,20 @@ def execute_request(document: bytes, environment: Mapping[str, str], *,
                     runtime_factory: Callable = DockerScanRuntime) -> tuple[bytes, int]:
     """Execute one validated scan and return a conservative correlated response.
 
-    ADR-045 requires actual tool version and analyzer evidence for a
-    nonfailure response. Until the POC-backed classifier exists, retain raw
-    evidence separately and return failure with no result, even for exit
-    zero. Do not represent process evidence as normalized coverage.
+    Retain raw evidence separately before attempting ADR-106 classification.
+    Only after an observed exit, confirmed removal and unchanged central
+    configuration may the classifier inspect native report files. Preserve
+    failure/null when required metadata or safe evidence is unavailable.
 
     :param document: Complete bounded request bytes.
     :param environment: Explicit plugin environment; scanner credential is prohibited.
     :param runtime_factory: Trusted local-runtime construction collaborator.
-    :returns: Validated failure response and protocol status one.
+    :returns: Validated correlated response and outcome-consistent exit status.
     """
     request = parse_observation_request(document)
     shared = {key: request[key] for key in ("contract_version", "request_id", "instance_id", "operation")}
     code = "invalid_request"
+    outcome, result = "failure", None
     try:
         guard_nonsecret_json(request)
         if request["operation"] == "scan":
@@ -404,15 +407,32 @@ def execute_request(document: bytes, environment: Mapping[str, str], *,
                 evidence = execute_raw(plan, request, runtime)
                 _write_evidence(plan, request, evidence)
                 if (evidence.stage == "exited" and evidence.cleanup == "confirmed"
-                        and evidence.configuration_unchanged is True):
+                        and not evidence.timed_out and evidence.configuration_unchanged is True):
                     code = "incomplete"
+                    if evidence.report_state == "present":
+                        params = request["parameters"]
+                        coverage = classify_reports(plan.reports, params["expected_analyzers"])
+                        execution = ("completed" if evidence.exit_code == 0 and coverage.summary_completed
+                                     else "failed")
+                        candidate = {key: params[key] for key in ("project_id", "generation_id", "revision",
+                                                                  "output_root", "configuration_digest")}
+                        candidate.update(
+                            tool={"name": "MegaLinter", "version": coverage.version,
+                                  "image_digest": plan.repository_digest.removeprefix("sha256:")},
+                            execution=execution, analyzers=list(coverage.analyzers),
+                            artifacts=list(coverage.artifacts),
+                        )
+                        complete = execution == "completed" and all(
+                            item["status"] == "complete" for item in coverage.analyzers)
+                        outcome, result = ("success" if complete else "partial"), candidate
     except (ApplicationError, OSError, ValueError, TypeError):
         pass
-    response = dict(shared, outcome="failure", result=None, errors=[{"code": code, "retryable": False}])
+    response = dict(shared, outcome=outcome, result=result,
+                    errors=[] if outcome == "success" else [{"code": code, "retryable": False}])
     guard_nonsecret_json(response)
     data = json.dumps(response, ensure_ascii=True, separators=(",", ":")).encode("ascii")
     parse_observation_response(data, request=document)
-    return data, 1
+    return data, 0 if outcome == "success" else 1
 
 
 def main() -> int:

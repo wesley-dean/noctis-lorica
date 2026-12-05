@@ -156,7 +156,9 @@ tests. Actual integrations and executable conformance remain separate.
 ## Reference scanner raw execution
 
 [ADR-097](adr/ADR-097-establish-raw-megalinter-executable-boundary.md) defines the
-[reference MegaLinter executable](megalinter-scanner.md). Until its
-POC-backed classifier is implemented, it retains separate protected
-raw execution evidence and returns failure with null result; no
-normalized scanner coverage is asserted from a raw process exit.
+[reference MegaLinter executable](megalinter-scanner.md).
+[ADR-106](adr/ADR-106-establish-empirical-megalinter-coverage-classification.md) adds bounded empirical classification after protected
+raw execution evidence and confirmed cleanup. No normalized coverage is
+asserted from a raw process exit alone. Unsupported required metadata
+retains failure/null semantics; complete candidates still require
+independent preservation and consumer validation.
