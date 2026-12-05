@@ -124,3 +124,27 @@ work; uncertain shared state stops and requires reconciliation. Complete
 requires complete coverage/consolidation and no reconciliation failures.
 Durable inventory and run outcome are task #151; actual provider and
 shared-storage qualification remain separate.
+
+## Offline zero-touch onboarding scenario
+
+Task #137 exercises ADR-035, ADR-126 and ADR-127 together in
+`tests/unit/test_zero_touch_onboarding.py`. The actual plugin dispatcher
+invokes a synthetic executable with scoped fictional credentials, then
+the actual registration and reconciliation boundaries publish and
+verify one protected registry/settings pair for an unseen native ID.
+The configuration resolver reads the generated UUID-keyed settings,
+inherits deployment limits, and preserves later operator edits on
+repeated discovery. The scenario checks exact checkout reference
+selection, resolved scanner policy and current scan admission into a
+synthetic in-memory PlannedScan; it does not invoke checkout, a
+scanner, the managed portfolio or any live consumer.
+
+Separate scenarios exercise archived/deleted owners and interruption
+before settings publication and after settings publication but before
+registry completion. Explicitly authorized recovery uses a new
+synthetic discovery dispatch and preserves the original UUID, allocated
+name and any valid settings edits. All external evidence and authority
+collaborators are synthetic. No actual forge, DefectDojo, scanner,
+distributed storage, or Jenkins compatibility follows from these
+offline tests. Live onboarding belongs to Feature 10; empirical
+acceptance is separate.
