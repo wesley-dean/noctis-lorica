@@ -224,11 +224,18 @@ class ConsumerPhaseTests(unittest.TestCase):
         self.f.factory.assert_not_called()
         path = (Path(self.identity.root) / "reports" / work.unit.key.project_id
                 / source.manifest.identity.run_id / source.manifest.identity.generation_id / "manifest.json")
-        path.unlink()
-        result = self.execute((work,), source)
-        self.assertEqual(result.status, "failure")
-        self.assertEqual(result.streams[0].checkpoint.state, "pending")
-        self.f.factory.assert_not_called()
+        original = path.read_bytes()
+        path.write_bytes(original + b" ")
+        for missing in (False, True):
+            with self.subTest(missing=missing):
+                if missing:
+                    path.unlink()
+                result = self.execute((work,), source)
+                self.assertEqual(result.status, "failure")
+                self.assertEqual(result.streams[0].checkpoint.state, "pending")
+                self.assertEqual(result.streams[0].checkpoint.sha256, work.checkpoint_sha256)
+                self.f.factory.assert_not_called()
+                self.assertEqual(self.initial.posts, 0)
 
     def test_independence_and_authority_denial(self):
         """Never admit dependent work or remote mutation after denied current scope."""

@@ -19,6 +19,7 @@ from noctis_lorica.adapters.defectdojo_test import TestBindings, TestPlan
 from noctis_lorica.checkpoint import Checkpoint, CheckpointKey
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.forge_configuration import ForgeConfiguration
+from noctis_lorica.generation_inspection import inspect_generation
 from noctis_lorica.generation_order import lookup_scan_reservation
 from noctis_lorica.generation_publication import GenerationPublisher
 from noctis_lorica.observation_protocol import _digest
@@ -153,8 +154,16 @@ class ConsumerPhase:
         if any(fingerprint[field] != value for field, value in plugin.items()):
             raise ConsumerPhaseError("original scanner fingerprint mismatch")
         with self._publisher.lock(ref.generation):
+            # The selector verifies supplied manifest bytes and the report
+            # tree, not the presence of the original sibling manifest.
+            published, digest, canonical = inspect_generation(
+                self._identity, ref.generation.project_id, ref.generation.run_id,
+                ref.generation.generation_id, expected_sha256=ref.manifest_sha256,
+                quiescent=permitted)
+            if (published != manifest or digest != ref.manifest_sha256 or not canonical):
+                raise ConsumerPhaseError("original published manifest mismatch")
             selected = select_individual_sarif(
-                self._identity, ref.generation, document=manifest.record,
+                self._identity, ref.generation, document=published.record,
                 expected_sha256=ref.manifest_sha256, analyzer_id=work.unit.key.analyzer_id,
                 observed_version="3.5.400", authorized_published=permitted, quiescent=protected,
                 known_credentials=known_credentials)

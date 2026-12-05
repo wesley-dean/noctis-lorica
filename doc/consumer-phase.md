@@ -18,7 +18,10 @@ The phase uses existing independently initialized checkpoints and
 stream ordering records; absent state blocks, never initializes.
 Explicit new parent initialization uses SharedReadiness only.
 Each selected original successful managed scan and exact individual
-SARIF is reverified before parent preparation. Native Test binding
+SARIF is reverified before parent preparation. The original on-disk
+canonical sibling manifest and complete generation layout must also
+match the independently retained manifest bytes and digest; supplied
+manifest bytes alone cannot substitute for lost publication evidence. Native Test binding
 resolution selects first import or recurring reimport; existing
 importers independently enforce exact intent, ordering and semantic
 confirmation. Confirmed work is not repeated. Unknown remote effects
