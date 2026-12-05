@@ -16,6 +16,8 @@ from typing import NoReturn
 
 from noctis_lorica.configuration_cli import add_configuration_command, show_configuration
 from noctis_lorica.errors import ApplicationError, ConfigurationError
+from noctis_lorica.generation_cli import add_generation_command, inspect_generations
+from noctis_lorica.generation_inspection import GenerationInspectionError
 from noctis_lorica.plugin_diagnostics import diagnose_failure
 from noctis_lorica.plugin_discovery import discover_plugins
 from noctis_lorica.plugin_registry import InMemoryPluginRegistry, PluginRegistry
@@ -88,6 +90,7 @@ def _build_parser() -> argparse.ArgumentParser:
     add_configuration_command(commands)
     add_registry_command(commands)
     add_preflight_command(commands)
+    add_generation_command(commands)
     return parser
 
 
@@ -173,6 +176,8 @@ def _dispatch(arguments: argparse.Namespace) -> int:
         return inspect_projects(arguments)
     if arguments.command == "preflight":
         return execute_preflight(arguments)
+    if arguments.command == "generations":
+        return inspect_generations(arguments)
 
     print("noctis: application commands are not implemented yet", file=sys.stderr)
     return 1
@@ -211,6 +216,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     except ProjectNotFoundError:
         print("noctis: project not found", file=sys.stderr)
+        return 1
+    except GenerationInspectionError:
+        print("noctis: historical generation unavailable, unsafe or inconsistent", file=sys.stderr)
         return 1
     except RegistryReadError:
         print("noctis: registry unavailable or invalid; inspect expected storage and records", file=sys.stderr)

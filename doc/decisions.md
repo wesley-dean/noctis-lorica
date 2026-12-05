@@ -902,6 +902,10 @@ and multipart import remain separate.
 
 [ADR-117](adr/ADR-117-establish-exclusive-atomic-generation-publication.md) establishes report-run coordination, independent complete staged verification and exclusive sibling manifest placement before atomic no-replace directory rename. Reopen and independently verify the published tree before returning observed success. Uncertain outcomes require explicit reconciliation; abandoned stages may be quarantined without deletion. Shared-storage durability and checkpoint completion remain separate.
 
+### ADR-118: Establish Read-Only Historical Generation Inspection
+
+[ADR-118](adr/ADR-118-establish-read-only-historical-generation-inspection.md) separates historical candidate listing, declared provenance and independently verified complete inventory. Require independent storage and registry identity, exact project/run/generation UUIDs and operator-established protection and quiescence; archived and deleted projects remain inspectable. Verification requires an independently retained canonical manifest digest and fails closed without mutation. Read-only inspection does not establish publication durability, trusted origin or consumption authority.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

@@ -754,3 +754,7 @@ introduced.
 expected identities and exact UUID membership. Live structural-only
 validation is explicitly limited to observed records. See the
 [validation contract](doc/project-registry.md#registry-and-backup-validation).
+
+## Historical generation inspection
+
+[ADR-118](doc/adr/ADR-118-establish-read-only-historical-generation-inspection.md) adds [read-only historical inspection](doc/generation-inspection.md). List exact project/run candidates, show guarded declared provenance, and verify complete original evidence using an independently retained canonical manifest digest. No operational processing or write preflight is performed.
