@@ -870,6 +870,10 @@ and multipart import remain separate.
 
 [ADR-109](adr/ADR-109-establish-project-scoped-defectdojo-product-provisioning.md) establishes a shared destination-project lock and permanent first-create intent for native Product provisioning. Current eligibility, reserved name, complete occupancy, separately authorized detail verification and coordinated binding publication are required. Unresolved or missing intent never authorizes another create. The analyzer-specific checkpoint and registry schemas remain unchanged.
 
+### ADR-110: Establish Explicit Native DefectDojo Product Adoption
+
+[ADR-110](adr/ADR-110-establish-explicit-native-defectdojo-product-adoption.md) establishes explicit operator-authorized association by native Product ID. The shared project lock and permanent audit intent preserve existing reservations and block both creation and adoption after interrupted publication. Exact identity and parent observations and independently established relationship approval are required; no remote mutation or name-based adoption occurs.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

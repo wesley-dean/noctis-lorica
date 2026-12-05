@@ -1,4 +1,4 @@
-"""Provision one native Product under ADR-109, never by implicit adoption.
+"""Provision or explicitly adopt a native Product under ADR-109 and ADR-110.
 
 Shared project intent is independent of scanner and analyzer streams.
 The trusted caller supplies current local guards and an exact-target
@@ -39,8 +39,36 @@ class ProductResult:
     reason: str | None = None
 
 
+@dataclass(frozen=True, slots=True, repr=False)
+class ProductAdoption:
+    """Describe an exact operator-requested association, not an authorization.
+
+    Both destination names are explicit observed expectations, not lookup
+    keys. The remote Product may have a different name from the reserved
+    application name. The trusted authorizer establishes the operator's
+    identity, ownership relationship and current authority independently.
+    """
+
+    work: ProjectWork
+    product_id: int
+    product_name: str
+    product_type_id: int
+    product_type_name: str
+    actor: str
+    reason: str
+
+    def __post_init__(self) -> None:
+        """Reject invalid command scope, identity and audit metadata."""
+        if type(self.work) is not ProjectWork or self.work.operation != "provision":
+            raise ProductProvisioningError("invalid adoption work")
+        _native(self.product_id)
+        _native(self.product_type_id)
+        for value in (self.product_name, self.product_type_name, self.actor, self.reason):
+            _name(value)
+
+
 class ProductProvisioner:
-    """Coordinate a single first-create attempt for one destination/project.
+    """Coordinate first creation or explicit adoption for one destination/project.
 
     The new project-scoped lock precedes brief registry transactions.
     Existing stream locks do not serialize shared context creation. All
@@ -102,12 +130,34 @@ class ProductProvisioner:
                 or set(row) != {"schema_version", "scope", "state", "intent", "native_id"}
                 or type(row["schema_version"]) is not int or row["schema_version"] != 1
                 or row["scope"] != scope
-                or row["state"] not in ("ready", "running", "indeterminate", "no_effect", "confirmed")):
+                or row["state"] not in ("ready", "running", "indeterminate", "no_effect", "confirmed",
+                                         "adopting", "adopted")):
             raise ProductProvisioningError("product intent missing or invalid")
         intent = row["intent"]
         if row["state"] == "ready":
             if intent is not None or row["native_id"] is not None:
                 raise ProductProvisioningError("invalid initial product intent")
+        elif row["state"] in ("adopting", "adopted"):
+            if (type(intent) is not dict or set(intent) != {
+                    "attempt_id", "request_id", "source", "name", "product_id",
+                    "product_name", "product_type_id", "product_type_name", "actor", "reason"}):
+                raise ProductProvisioningError("invalid adoption intent")
+            _uuid(intent["attempt_id"])
+            _identifier(intent["request_id"])
+            if type(intent["source"]) is not dict:
+                raise ProductProvisioningError("invalid adoption source")
+            source = SourceBinding(**intent["source"])
+            if asdict(source) != intent["source"]:
+                raise ProductProvisioningError("invalid adoption source")
+            for field in ("name", "product_name", "product_type_name", "actor", "reason"):
+                _name(intent[field])
+            _native(intent["product_id"])
+            _native(intent["product_type_id"])
+            if row["state"] == "adopted":
+                if _native(row["native_id"]) != intent["product_id"]:
+                    raise ProductProvisioningError("inconsistent adopted identity")
+            elif row["native_id"] is not None:
+                raise ProductProvisioningError("unexpected adoption outcome")
         else:
             if (type(intent) is not dict or set(intent) != {
                     "attempt_id", "request_id", "source", "name", "description",
@@ -270,7 +320,7 @@ class ProductProvisioner:
             lock, scope, name = self._scope(work)
             with self._coordinator.acquire(lock, timeout_seconds=self._timeout):
                 state = self._load(name, scope)
-                if state["state"] in ("running", "indeterminate"):
+                if state["state"] in ("running", "indeterminate", "adopting"):
                     return ProductResult("indeterminate", reason="prior_intent_unresolved")
                 if state["state"] == "no_effect":
                     return ProductResult("blocked", reason="prior_no_effect")
@@ -278,7 +328,7 @@ class ProductProvisioner:
                 if record is None:
                     return ProductResult("blocked", reason="eligibility_denied")
                 existing = self._binding(record, work)
-                if state["state"] == "confirmed" and (
+                if state["state"] in ("confirmed", "adopted") and (
                         existing is None or existing.native_id != str(state["native_id"])
                         or state["intent"]["product_type_id"] != type_id):
                     return ProductResult("indeterminate", reason="binding_mismatch")
@@ -330,3 +380,98 @@ class ProductProvisioner:
                 return ProductResult("confirmed", binding)
         except Exception:
             raise ProductProvisioningError("product provisioning blocked or incomplete; inspect durable state") from None
+
+
+    def _adoption_record(self, transaction, command: ProductAdoption, authorize_adoption: Callable):
+        """Validate a new association under registry coordination.
+
+        All callbacks are trusted, bounded and local under the registry
+        lock. A matching name is not evidence of ownership. Historical
+        reservations and partial associations cannot be overwritten.
+
+        :param transaction: Current coordinated registry scope.
+        :param command: Exact independently selected adoption request.
+        :param authorize_adoption: Independent current operator and relationship check.
+        :returns: Eligible record, or None when any precondition is denied.
+        """
+        work = command.work
+        record = self._eligible(transaction, work)
+        if (record is None
+                or any(item.consumer_instance_id == work.instance_id
+                       for item in record.consumer_bindings)
+                or any(item.consumer_instance_id == work.instance_id and item.kind == "project"
+                       for item in record.historical_consumers)
+                or transaction.snapshot.consumer_reservations(
+                    work.instance_id, "project", str(command.product_id))
+                or authorize_adoption(record, command) is not True):
+            return None
+        return record
+
+    def adopt(self, command: ProductAdoption, *, authorize_adoption: Callable) -> ProductResult:
+        """Bind an explicitly authorized existing Product without remote mutation.
+
+        Require an independently initialized ready intent. Verify the selected
+        Product Type and Product through separately authorized native GETs.
+        Recheck exact current registry record, reservations and operator
+        approval before publishing the audited adoption intent and again
+        under the registry lock before appending the binding. A crash or
+        failure after intent publication leaves adopting state that blocks
+        creation and adoption until separately reconciled. Never change
+        allocated names, existing associations, history or remote objects.
+
+        :param command: Explicit operator request for one exact native association.
+        :param authorize_adoption: Trusted local current relationship and authority check.
+        :returns: Adopted binding or blocked/indeterminate observation.
+        :raises ProductProvisioningError: Invalid or incomplete local operation.
+        """
+        try:
+            if type(command) is not ProductAdoption:
+                raise ProductProvisioningError("explicit adoption command required")
+            work = command.work
+            lock, scope, name = self._scope(work)
+            with self._coordinator.acquire(lock, timeout_seconds=self._timeout):
+                state = self._load(name, scope)
+                if state["state"] != "ready":
+                    status = ("indeterminate" if state["state"] in
+                              ("running", "indeterminate", "adopting") else "blocked")
+                    return ProductResult(status, reason="prior_product_intent")
+                with self._writer.transaction() as transaction:
+                    record = self._adoption_record(transaction, command, authorize_adoption)
+                if record is None:
+                    return ProductResult("blocked", reason="adoption_not_authorized")
+                try:
+                    if not self._type(work, command.product_type_id, command.product_type_name):
+                        return ProductResult("blocked", reason="product_type_unverified")
+                    path = f"products/{command.product_id}/"
+                    observed = self._client(work, "GET", path).get(path)
+                    if (_native(observed.get("id")) != command.product_id
+                            or _name(observed.get("name")) != command.product_name
+                            or _native(observed.get("prod_type")) != command.product_type_id):
+                        return ProductResult("blocked", reason="adoption_identity_mismatch")
+                except Exception:
+                    return ProductResult("blocked", reason="adoption_identity_unverified")
+                with self._writer.transaction() as transaction:
+                    fresh = self._adoption_record(transaction, command, authorize_adoption)
+                if fresh != record:
+                    return ProductResult("blocked", reason="adoption_changed")
+                intent = {"attempt_id": str(uuid4()), "request_id": work.request_id,
+                          "source": asdict(work.source), "name": record.allocated_name,
+                          "product_id": command.product_id, "product_name": command.product_name,
+                          "product_type_id": command.product_type_id,
+                          "product_type_name": command.product_type_name,
+                          "actor": command.actor, "reason": command.reason}
+                adopting = dict(state, state="adopting", intent=intent)
+                _write_record(self._identity, name, adopting, create=False, mode=self._mode)
+                binding = ConsumerBinding(work.instance_id, "project", str(command.product_id), None, None)
+                with self._writer.transaction() as transaction:
+                    fresh = self._adoption_record(transaction, command, authorize_adoption)
+                    if fresh != record:
+                        raise ProductProvisioningError("adoption publication blocked")
+                    transaction.update(record, replace(
+                        record, consumer_bindings=record.consumer_bindings + (binding,)))
+                _write_record(self._identity, name, dict(adopting, state="adopted",
+                                                        native_id=command.product_id),
+                              create=False, mode=self._mode)
+                return ProductResult("adopted", binding)
+        except Exception:
+            raise ProductProvisioningError("product adoption blocked or incomplete; inspect durable state") from None

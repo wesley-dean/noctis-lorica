@@ -30,7 +30,24 @@ The global registry lock is not held during external work.
 An exception reports rejected or incomplete local state; inspect the
 durable intent and registry before deciding what happened. Neither
 HTTP rejection nor an absent binding proves remote no effect. No
-automatic retry, adoption, cleanup or remote deletion is provided.
+automatic retry, implicit adoption, cleanup or remote deletion is provided.
 Shared context and adoption workflows must honor the project lock and
 unresolved intent. Production composition, shared-storage qualification
 and explicit reconciliation remain separate.
+
+## Explicit adoption
+
+[ADR-110](adr/ADR-110-establish-explicit-native-defectdojo-product-adoption.md) defines ProductAdoption and the separate adopt method.
+Initialize the genuinely new shared intent scope first. Supply an explicit
+native Product ID, expected name, native Type ID and expected Type name,
+actor and rationale, and a trusted current relationship authorizer.
+The existing eligibility, exact client scope and historical reservations
+are independently checked. Only GET requests are made. The reserved local
+name is unchanged even if the remote Product has a different name.
+
+A durable adopting intent precedes local publication and becomes adopted
+only after verified registry publication and normal release. Interrupted
+adoption blocks both creation and adoption pending reconciliation. Adopted
+Product bindings can be verified normally by the provisioning interface;
+no implicit adoption or audit rewrite is permitted. The permanent record
+contains operator provenance, not remote credentials or raw responses.
