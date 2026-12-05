@@ -71,7 +71,7 @@ class ConsumerPhaseTests(unittest.TestCase):
         elif value:
             raise AssertionError("unexpected fixture configuration")
 
-    def new_source(self):
+    def new_source(self, *, consumer_identity=None):
         """Publish an exact version-two managed scan of checksummed empirical bytes."""
         run = new_run_id()
         effective = resolve_configuration(self.settings)
@@ -81,6 +81,8 @@ class ConsumerPhaseTests(unittest.TestCase):
             item["id"], item["plugin"], item["kind"], "1", 1, tuple(item["required_capabilities"]),
             f"/opt/noctis/{item['plugin']}/plugin.json", "plugin", _DIGEST, _DIGEST, 0o600, 0o700)
             for item in effective.settings["instances"]), key=lambda item: item.instance_id))
+        if consumer_identity is not None:
+            instances = tuple(consumer_identity if item.instance_id == "dd" else item for item in instances)
         self.header = RunStore(self.identity, validate_plugin_settings=self.validate).create(build_run_header(
             storage_id=self.identity.storage_id, configuration=snapshot,
             plugins=RunPluginIdentity(self.identity.deployment_id, run, instances),

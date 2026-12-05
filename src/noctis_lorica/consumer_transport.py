@@ -94,6 +94,8 @@ class _Scope:
         self.check()
         if submission is not None:
             self._transport._witness = None
+        elif method == "POST":
+            self._transport._parent_witness = None
 
     def check(self):
         """Recheck current authority and exact durable intent before transport."""
@@ -119,10 +121,14 @@ class _Scope:
 
     def capture(self, receipt):
         """Bind actual HTTP acceptance to this single original multipart request."""
-        if self._submission is None or type(receipt) is not AcceptedSubmission:
+        if type(receipt) is not AcceptedSubmission or self._request.method != "POST":
             raise ConsumerTransportError("unexpected submission receipt")
-        self._transport._witness = _Witness(self._request, weakref.ref(receipt), receipt.status,
-                                            _hash(_canonical(receipt.payload)))
+        witness = _Witness(self._request, weakref.ref(receipt), receipt.status,
+                           _hash(_canonical(receipt.payload)))
+        if self._submission is None:
+            self._transport._parent_witness = witness
+        else:
+            self._transport._witness = witness
 
 
 class ConsumerTransport:
@@ -172,6 +178,7 @@ class ConsumerTransport:
             self._store = CheckpointStore(identity, validate_plugin_settings=validate_plugin_settings)
             self._streams = {}
             self._witness = None
+            self._parent_witness = None
             for work, stream in stream_work:
                 if (type(work) is not ProjectWork or type(stream) is not StreamKey
                         or work.operation != "import" or work in self._streams
@@ -406,6 +413,59 @@ class ConsumerTransport:
                                    scope=_Scope(self, request, submission))
         except Exception:
             raise ConsumerTransportError("native submission selection rejected") from None
+
+    def candidate_receipt(self, work: ProjectWork, kind: str, native: int) -> bool:
+        """Correlate a new native candidate to this invocation's actual POST.
+
+        This is only provenance for a bounded candidate read, not authorization,
+        semantic confirmation or adoption. The runtime independently checks
+        current work, destination, reservations and applicable durable intent.
+        No arbitrary returned ID, copied response, or prior attempt qualifies.
+
+        :param work: Exact authorized native work.
+        :param kind: Registry binding kind (project, context or stream).
+        :param native: Exact candidate native ID.
+        :returns: Whether the retained actual acceptance correlates.
+        """
+        try:
+            if type(native) is not int or not 1 <= native < 2**63:
+                return False
+            witness = self._witness if kind == "stream" else self._parent_witness
+            if witness is None or witness.request.work != work:
+                return False
+            request = witness.request
+            actual = witness.receipt()
+            if (type(actual) is not AcceptedSubmission or actual.status != 201
+                    or witness.status != 201 or type(actual.payload) is not dict
+                    or _hash(_canonical(actual.payload)) != witness.payload_sha256):
+                return False
+            from noctis_lorica.deployment_loader import _decode
+            fields, row = _decode(request.fields), actual.payload
+            if kind == "project":
+                return (request.path == "products/" and type(row.get("id")) is int
+                        and row["id"] == native and row.get("name") == fields["name"]
+                        and type(row.get("prod_type")) is int and row["prod_type"] == fields["prod_type"])
+            if kind == "context":
+                return (request.path == "engagements/" and type(row.get("id")) is int
+                        and row["id"] == native and row.get("name") == fields["name"]
+                        and type(row.get("product")) is int and row["product"] == fields["product"]
+                        and row.get("deduplication_on_engagement") is True
+                        and row.get("status") == "In Progress")
+            if kind == "stream":
+                bindings = request.running.current["bindings"]
+                return (request.path == self._settings["import_path"]
+                        and bindings["stream"] is None
+                        and all(type(row.get(k)) is int for k in ("test", "test_id", "product_id", "engagement_id"))
+                        and row["test"] == row["test_id"] == native
+                        and str(row["product_id"]) == bindings["project"]
+                        and str(row["engagement_id"]) == bindings["context"]
+                        and row.get("build_id") == request.context.request_id
+                        and row.get("deduplication_complete") is True
+                        and row.get("deduplication_execution_mode") == "sync"
+                        and row.get("scan_type") == "SARIF")
+            return False
+        except Exception:
+            return False
 
     def verify_submission(self, plan: TestPlan, running: Checkpoint, actual: AcceptedSubmission,
                           selected, prior_history_ids=None) -> bool:

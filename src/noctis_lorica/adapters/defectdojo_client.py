@@ -354,7 +354,10 @@ class DefectDojoClient:
         try:
             self._begin("POST", path, payload)
             status, result = self._request("POST", path, {}, self._body(payload))
-            return AcceptedSubmission(status, result)
+            receipt = AcceptedSubmission(status, result)
+            if self._scope is not None:
+                self._scope.capture(receipt)
+            return receipt
         finally:
             self._end()
 
