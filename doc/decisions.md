@@ -1017,6 +1017,10 @@ and multipart import remain separate.
 
 [ADR-145](adr/ADR-145-compose-explicit-shared-consumer-parent-readiness.md) Compose shared native Product and Engagement readiness through existing permanent intent and provisioning boundaries. Require separate explicit new-scope selection and independent no-prior-intent proof, preserve current eligibility and exact native ownership, and retain verified partial Product outcomes. Missing or unresolved intent blocks creation, with no automatic retry, adoption, recovery or analyzer execution. The result is an observation, not an authorization grant.
 
+### ADR-146: Compose Independent Named Consumer Delivery
+
+[ADR-146](adr/ADR-146-compose-independent-named-consumer-delivery.md) Compose one explicit named consumer phase over independently verified expected streams and exact durable checkpoint/source evidence. Reverify original successful managed scan, reservation, plugin fingerprint and individual report bytes, prepare shared parents only for eligible work, and select existing initial or recurring native import by independently resolved binding. Continue only independently contained work; retain all incomplete outcomes without repeating confirmed work or scanning. No implicit checkpoint/order initialization or provider qualification expansion.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
