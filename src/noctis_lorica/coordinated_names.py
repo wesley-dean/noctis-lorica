@@ -27,6 +27,10 @@ class CoordinatedNameError(ApplicationError):
     """Indicate denied, stale or unresolved allocation without raw diagnostics."""
 
 
+class NameReservationConflict(CoordinatedNameError):
+    """Identify a definite explicit remote-name conflict before any reservation."""
+
+
 class OccupancyObservation(Protocol):
     """Read-only consumer occupancy result compatible with ADR-108.
 
@@ -210,7 +214,7 @@ def _reserve_one(writer: RegistryWriter, request: AllocationRequest,
             candidate = select_explicit_name(requested, occupied=occupied)
         if _observe(snapshot, request, candidate, claims, authorize):
             if requested is not None:
-                raise CoordinatedNameError("explicit name conflicts with destination occupancy")
+                raise NameReservationConflict("explicit name conflicts with destination occupancy")
             occupied += (candidate,)
             continue
         # A second bounded observation detects some intervening external changes,

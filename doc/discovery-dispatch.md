@@ -77,3 +77,50 @@ empty discovery remain distinct. Legacy page detail is unknown rather than
 invented. Account coverage is independent of consolidated repository identity.
 The summary is protected in-memory evidence only; it never deletes registry
 records or establishes operational success beyond required discovery scopes.
+
+## Registry reconciliation and eligible inventory
+
+[ADR-127](adr/ADR-127-establish-discovery-registry-reconciliation-and-eligible-inventory.md)
+composes a trusted admitted dispatch, original configured coverage,
+current source policy and managed UUID-keyed registration. Supply
+independently current deployment and effective project settings
+(current_configuration receives None for deployment scope and an exact
+record for project scope), complete bootstrap claims, explicit new-source
+destination occupancy selection, independent source/retention, allocation,
+initialization and protected inventory authority.
+
+~~~python
+from noctis_lorica.discovery_reconciliation import reconcile_discovery
+
+inventory = reconcile_discovery(
+    observed_storage, registry_id=expected_registry_uuid,
+    discovery_configuration=original_forge_configuration,
+    dispatch=admitted_dispatch, claims=complete_bootstrap_claims,
+    current_deployment=current_validated_deployment,
+    current_configuration=current_effective_forge_configuration,
+    destinations_for=explicit_destination_selection,
+    authorize_source=current_source_retention_authority,
+    authorize_inventory=protected_inventory_authority,
+    authorize_allocation=current_allocation_authority,
+    authorize_initialization=current_initialization_authority,
+)
+~~~
+
+Use stable installation/native ID only. Register unseen admitted
+sources through ADR-126, validate existing settings, reconcile metadata
+through ADR-073, and retain inactive records without reactivation.
+Empty sources are inapplicable; unresolved revisions are incomplete.
+Only active initialized projects with resolved admitted evidence and
+current effective policy become optional planning candidates. This
+does not authorize checkout or later operations.
+
+Missing or conflicting observations remain unknown; observed availability
+means admitted identity observed in this run, not proof of current
+accessibility. Never change registry records merely because they were
+not discovered. The protected in-memory inventory preserves coverage,
+eligible pairs, current identity observations and aggregate exclusions
+and failures. Definite pre-reservation name conflicts allow independent
+work; uncertain shared state stops and requires reconciliation. Complete
+requires complete coverage/consolidation and no reconciliation failures.
+Durable inventory and run outcome are task #151; actual provider and
+shared-storage qualification remain separate.
