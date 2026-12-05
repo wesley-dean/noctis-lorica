@@ -977,6 +977,10 @@ and multipart import remain separate.
 
 [ADR-135](adr/ADR-135-establish-empirical-defectdojo-triage-preservation-boundary.md) The operator-run POC C follow-up on DefectDojo 3.5.400 observed stable finding identity and selected verification, false-positive, mitigation and risk-acceptance disposition across conservative reimports. Retain explicit closure-disabled and no-reactivation fields; never automatically mutate analyst decisions, submit missing/failed reports as empty, or infer remediation from reduced scope. Empty Semgrep isolation does not qualify overlapping positive streams, and a deliberately derived subset is not fresh changed-source evidence. Production permissions, TLS, concurrent writers and other versions remain separate qualifications.
 
+### ADR-136: Establish Conservative DefectDojo Import Policy Mapping
+
+[ADR-136](adr/ADR-136-establish-conservative-defectdojo-import-policy-mapping.md) Map only the qualified DefectDojo 3.5.400 Info policy for a trusted selected original individual SARIF and exact generation/stream. Explicitly disable verification, closure, product-wide closure, implicit context and ticket pushes; require do_not_reactivate for recurring import. Keep the broader lexical severity vocabulary under ADR-086 but reject unqualified severity at the submission policy boundary. No I/O, authorization, binding, completion inference or analyst disposition mutation is introduced.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

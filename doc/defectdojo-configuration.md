@@ -74,3 +74,20 @@ parser and triage semantics remain separate verification work.
 See the [scoped HTTP client](defectdojo-client.md) for the separate transport contract.
 
 [ADR-107](adr/ADR-107-establish-empirical-defectdojo-identity-and-completion-contract.md) records the bounded operator-run POC C evidence for DefectDojo 3.5.400. These observations support later implementation; they do not qualify this reference client against the live API or modify its transport and authorization constraints.
+
+## Qualified submission policy
+
+[ADR-136](adr/ADR-136-establish-conservative-defectdojo-import-policy-mapping.md) establishes the pure
+`map_import_policy` boundary. Only the tested Info severity is currently
+qualified for submission, although ADR-086 still accepts other lexical
+severity settings. Pass the trusted independently selected original
+individual SARIF, exact stream and generation, independently observed
+3.5.400 version, and explicit recurring Boolean. The mapper returns fresh
+fixed policy fields: SARIF, Info, false verification, both closure flags
+false, no implicit context creation and no ticket push; reimport adds
+`do_not_reactivate=true`. Complete zero and positive observations use
+identical policy. Missing or inconsistent selections fail closed.
+No native context, build ID, execution mode, transport, authorization,
+completion or analyst mutation is provided by this mapping. The trusted
+submission layer must preserve the fixed fields and independently validate
+the selected artifact, native identity, current authority and attempt.
