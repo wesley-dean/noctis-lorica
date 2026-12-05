@@ -809,6 +809,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-147](ADR-147-establish-protected-named-consumer-operational-plan.md) Require a separate protected bounded versioned operator plan for one independently pinned consumer run and selected destination, original artifacts, current source and native association scope. Validate exact original/current instance identity, nonsecret credential binding, complete declared expected work and individually scoped evidence references, including explicit initialization proof selections. Independent evidence verification is required and no input or digest alone is a mutation grant. Actual runtime authority, protection and completion remain separately established.
 
+### ADR-148: Establish Independent Consumer Evidence and Current Authority
+
+[ADR-148](ADR-148-establish-independent-consumer-evidence-and-current-authority.md) Bind the exact plan to a separately pinned protected control-plane authority and individually scoped issuer evidence records with bounded validity and revocation by withdrawal or replacement. Corroborate current installed consumer content, local registry/native scope, original checkpoints and artifacts, and explicit initialization absence without mutating state. Distinguish externally authenticated administrative assertions from measured local facts; actual fencing, current operation admission and future remote completion remain independently governed.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -959,3 +963,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-145: Compose Explicit Shared Consumer Parent Readiness](ADR-145-compose-explicit-shared-consumer-parent-readiness.md)
 - [ADR-146: Compose Independent Named Consumer Delivery](ADR-146-compose-independent-named-consumer-delivery.md)
 - [ADR-147: Establish Protected Named-Consumer Operational Plan](ADR-147-establish-protected-named-consumer-operational-plan.md)
+- [ADR-148: Establish Independent Consumer Evidence and Current Authority](ADR-148-establish-independent-consumer-evidence-and-current-authority.md)
