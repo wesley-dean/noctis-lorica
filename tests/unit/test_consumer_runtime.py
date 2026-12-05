@@ -236,11 +236,18 @@ class ConsumerRuntimeTests(unittest.TestCase):
 
     def test_changed_configuration_and_installation_block(self):
         """Current allowed instance, credential and installation remain independently checked."""
-        current = copy.deepcopy(self.e.current)
-        next(row for row in self.e.current["instances"] if row["id"] == "dd")["credential_id"] = "other"
+        changed = copy.deepcopy(self.e.current)
+        next(row for row in changed["instances"] if row["id"] == "dd")["credential_id"] = "other"
+        # Build the independently pinned evidence against the original settings.
+        # Present the changed settings only to the actual runtime under test.
         with self.assertRaises(ConsumerRuntimeError):
-            self.runtime()
-        self.e.current = current
+            self.runtime(current_deployment=lambda: changed)
+        runtime = self.runtime()
+        original = self.e.current
+        self.e.current = changed
+        with self.assertRaises(ConsumerRuntimeError):
+            runtime.execute()
+        self.e.current = original
         runtime = self.runtime()
         self.e.plugin.executable.write_bytes(b"#!/bin/sh\nexit 98\n")
         with self.assertRaises(ConsumerRuntimeError):
