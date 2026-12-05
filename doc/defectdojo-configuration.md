@@ -72,3 +72,5 @@ checks are involved here. Installed API version, TLS transport, actual
 parser and triage semantics remain separate verification work.
 
 See the [scoped HTTP client](defectdojo-client.md) for the separate transport contract.
+
+[ADR-107](adr/ADR-107-establish-empirical-defectdojo-identity-and-completion-contract.md) records the bounded operator-run POC C evidence for DefectDojo 3.5.400. These observations support later implementation; they do not qualify this reference client against the live API or modify its transport and authorization constraints.
