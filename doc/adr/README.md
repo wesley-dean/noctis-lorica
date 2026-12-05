@@ -383,6 +383,10 @@ be revisited before operational readiness.
 
 [ADR-112](ADR-112-establish-stable-analyzer-stream-identity-and-test-titles.md) defines an exact analyzer stream key consistent with the existing registry slot and coordination scope. The stable configured scanner instance represents configuration scope; mutable generation provenance is not identity. Deterministic MegaLinter titles remain display candidates, and distinct streams sharing a title fail closed rather than merge or acquire implicit suffixes. Native binding, remote occupancy and parser qualification remain separate.
 
+### ADR-113: Establish Native DefectDojo Test Binding Resolution and Publication
+
+[ADR-113](ADR-113-establish-native-defectdojo-test-binding-resolution-and-publication.md) establishes exact parent and analyzer Test identity resolution under project-then-stream coordination. Initial import uses durable attempt UUID correlation and independent completion assessment before binding publication and checkpoint success. Missing or inconsistent bound identity, conflicting titles and reservations, and interrupted publication remain conservative. No actual import execution or remote reconciliation is introduced.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
@@ -805,3 +809,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-110: Establish Explicit Native DefectDojo Product Adoption](ADR-110-establish-explicit-native-defectdojo-product-adoption.md)
 - [ADR-111: Establish Stable Recurring DefectDojo Engagement Provisioning](ADR-111-establish-stable-recurring-defectdojo-engagement-provisioning.md)
 - [ADR-112: Establish Stable Analyzer Stream Identity and Test Titles](ADR-112-establish-stable-analyzer-stream-identity-and-test-titles.md)
+- [ADR-113: Establish Native DefectDojo Test Binding Resolution and Publication](ADR-113-establish-native-defectdojo-test-binding-resolution-and-publication.md)

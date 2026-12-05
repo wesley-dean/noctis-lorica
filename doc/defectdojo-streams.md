@@ -32,3 +32,18 @@ The pure helper cannot establish inventory completeness, remote
 occupancy, provider title collation, legacy or other implementation
 labels, or durable title reservations. Native Test lookup and binding,
 current authority and coordination remain separately governed work.
+
+## Native Test bindings
+
+[ADR-113](adr/ADR-113-establish-native-defectdojo-test-binding-resolution-and-publication.md) defines TestPlan and TestBindings. Compose with
+EngagementProvisioner and a trusted current stream authorizer. Hold
+project_lock outside RemoteOperation.execute, or acquire the stream lock
+inside project_lock for standalone resolve_locked. The locked methods
+require both locks already held. Verify resolved shared intent, current
+parent identities and exact analyzer-specific Test Type. Existing titles
+may change without replacing the binding. Unbound title occupancy blocks
+creation; missing is not authorization. The independent initial import
+verifier calls persist_confirmed_locked with the exact running checkpoint
+and confirmed assessment, including verified import-history ID. Use the
+attempt UUID as initial build_id. Only after durable registry publication
+return the assessment to the wrapper. A failure remains unresolved.
