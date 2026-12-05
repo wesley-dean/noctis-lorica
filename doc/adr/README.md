@@ -770,6 +770,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-138](ADR-138-establish-live-initial-import-completion-verification.md) Provide a separate read-only running-attempt verifier for first import, requiring actual retained HTTP 201 sync acceptance with explicit true deduplication completion and independent exact submission/artifact and prior-empty occupancy authentication. Corroborate current native parents, unreserved Test, instance-specific parser Type, unique initial history and scoped findings, then recheck current evidence. Return confirmed only for conclusive evidence; no binding/checkpoint write or retry. Indeterminate recovery retains its separate existing entry point.
 
+### ADR-139: Compose Confirmed Initial DefectDojo Import
+
+[ADR-139](ADR-139-compose-confirmed-initial-defectdojo-import.md) Compose exact selected original individual SARIF, current parent and empty-title verification, durable stream intent/admission, scoped multipart submission, independent initial semantic verification and native binding publication before checkpoint success. Revalidate current authority, artifact and local reservations, retain actual single response, and require the same authorized client configuration. Reject unsupported or missing evidence before mutation and preserve uncertainty after attempted submission. Explicit retry remains subject to existing failed-checkpoint and stream ordering rules; no automatic retry or analyst mutation.
+
 <!-- adrctl-generated-footer -->
 
 
@@ -914,3 +918,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-136: Establish Conservative DefectDojo Import Policy Mapping](ADR-136-establish-conservative-defectdojo-import-policy-mapping.md)
 - [ADR-137: Establish Bounded DefectDojo SARIF Multipart Submission](ADR-137-establish-bounded-defectdojo-sarif-multipart-submission.md)
 - [ADR-138: Establish Live Initial Import Completion Verification](ADR-138-establish-live-initial-import-completion-verification.md)
+- [ADR-139: Compose Confirmed Initial DefectDojo Import](ADR-139-compose-confirmed-initial-defectdojo-import.md)

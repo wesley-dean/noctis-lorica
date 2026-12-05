@@ -81,3 +81,19 @@ response and local scope before returning a confirmed assessment.
 No binding or checkpoint writes, mutation, retry or no-effect inference.
 The indeterminate recovery entry point is unchanged. Initial async_wait
 remains unqualified; live reference-client interoperability is separate.
+
+## Confirmed first-import composition
+
+[ADR-139](adr/ADR-139-compose-confirmed-initial-defectdojo-import.md) adds
+`InitialImporter.execute`, composing the same-storage TestBindings and
+RemoteOperation. Supply independently selected current settings, exact
+plan/checkpoint, original individual selection and generation, installed
+version, parser Type ID, current authority, freshness, candidate authority
+and independent actual submission authentication. The project lock precedes
+stream coordination. Verify current parent reservations and empty title,
+record and admit durable intent, then submit once using the exact-target
+client and fixed policy. Independently verify the actual returned response
+and native evidence; publish and read back the exact binding before
+returning confirmation to the checkpoint wrapper. An uncertain response or
+publication remains unresolved. No automatic retry, implicit context creation,
+analyst disposition change or production compatibility claim.
