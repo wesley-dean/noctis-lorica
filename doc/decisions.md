@@ -894,6 +894,10 @@ and multipart import remain separate.
 
 [ADR-115](adr/ADR-115-establish-complete-report-inventory-construction-and-verification.md) establishes complete descriptor-relative inventory construction from protected staged bytes and correlated provenance. Independently verify exact canonical manifest bytes, scope, digest and every original file and directory through a fresh read. Missing, extra, unsafe or changed evidence fails closed; preservation remains independent of parser eligibility and origin authentication. Manifest placement and atomic publication remain separate.
 
+### ADR-116: Establish Bounded Individual SARIF Selection
+
+[ADR-116](adr/ADR-116-establish-bounded-individual-sarif-selection.md) selects exact original individual SARIF bytes only for complete independently corroborated streams in verified published generations. Require bounded observed parser candidates, exact size/digest and full inventory verification; aggregate, auxiliary, unsupported and incomplete streams remain excluded. Retain immutable generation and source provenance for later separately authorized transport and confirmation.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

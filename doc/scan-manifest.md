@@ -102,3 +102,5 @@ latest alias is accepted. Raw report contents remain sensitive, unmodified
 and absent from manifest metadata. Known secret values in metadata fail
 closed. Successful verification is an observed comparison, not proof
 of origin, future integrity, publication or permission to consume.
+
+[ADR-116](adr/ADR-116-establish-bounded-individual-sarif-selection.md) defines the separate [original individual SARIF selector](defectdojo-sarif.md). Selection requires independent publication and current authority; it does not submit or confirm delivery.
