@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import NoReturn
 
 from noctis_lorica.configuration_cli import add_configuration_command, show_configuration
+from noctis_lorica.consumer_cli import add_consume_command, execute_consume
 from noctis_lorica.errors import ApplicationError, ConfigurationError
 from noctis_lorica.generation_cli import add_generation_command, inspect_generations
 from noctis_lorica.generation_inspection import GenerationInspectionError
@@ -58,7 +59,7 @@ def _build_parser() -> argparse.ArgumentParser:
         prog="noctis",
         description=(
             "Noctis Lorica security observation framework. "
-            "Operational commands are not implemented yet."
+            "Selected independent operational commands are available; see command help."
         ),
         allow_abbrev=False,
     )
@@ -91,6 +92,7 @@ def _build_parser() -> argparse.ArgumentParser:
     add_registry_command(commands)
     add_preflight_command(commands)
     add_generation_command(commands)
+    add_consume_command(commands)
     return parser
 
 
@@ -178,8 +180,10 @@ def _dispatch(arguments: argparse.Namespace) -> int:
         return execute_preflight(arguments)
     if arguments.command == "generations":
         return inspect_generations(arguments)
+    if arguments.command == "consume":
+        return execute_consume(arguments)
 
-    print("noctis: application commands are not implemented yet", file=sys.stderr)
+    print("noctis: an explicit command is required; run noctis --help", file=sys.stderr)
     return 1
 
 

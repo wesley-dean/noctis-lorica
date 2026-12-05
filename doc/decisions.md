@@ -1037,6 +1037,10 @@ and multipart import remain separate.
 
 [ADR-150](adr/ADR-150-compose-independently-authorized-named-consumer-runtime.md) Compose one explicitly selected original named-consumer runtime from actual protected plan and current issuer evidence, current registry/source eligibility, original artifact and checkpoint observations, and exact scoped native transport. Restrict dynamic native reads to independently selected bindings or actual scoped acceptance candidates with reservation checks; preserve native semantic completion, explicit initialization, durable retry rules, and conservative independent continuation. No ambient grant, source network, implicit recovery or live qualification.
 
+### ADR-151: Expose Independent Named-Consumer CLI
+
+[ADR-151](adr/ADR-151-expose-independent-named-consumer-cli.md) Expose the actual independent named-consumer runtime with required original run/consumer, independently pinned plan and authority, explicit configuration and issuer directory. Require any optional project UUID to match the independently selected complete single-project plan, and apply only known local schema validation and governed configuration overrides. Emit guarded ordered checkpoint references and fixed operational outcomes under ADR-038; no implicit phase, raw receipt, alternate consumer or recovery.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
