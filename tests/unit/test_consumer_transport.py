@@ -225,6 +225,11 @@ class ConsumerTransportTests(unittest.TestCase):
         receipt.payload["deduplication_complete"] = True
         self.assertFalse(self.transport.verify_submission(self.native, running, receipt, selected))
         self.assertIsNone(client._credential)
+        # The witness must not prolong the actual receipt or payload lifetime.
+        witness = self.transport._witness
+        self.assertIs(witness.receipt(), receipt)
+        del receipt
+        self.assertIsNone(witness.receipt())
 
     def test_lost_receipt_and_recurring_baseline(self):
         """Correlate actual recurring prior history and retain uncertainty on lost response."""

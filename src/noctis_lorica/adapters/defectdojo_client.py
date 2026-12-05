@@ -52,12 +52,13 @@ class DefectDojoClientError(ApplicationError):
         self.status = status
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, weakref_slot=True)
 class AcceptedSubmission:
     """Represent a validated HTTP acceptance, not confirmed remote completion.
 
     Payload is guarded, transient untrusted evidence for later semantic
-    validation. Exclude it from automatic representations.
+    validation. Exclude it from automatic representations. Permit a weak
+    reference for ADR-149 receipt correlation without retaining the payload.
     """
 
     status: int
