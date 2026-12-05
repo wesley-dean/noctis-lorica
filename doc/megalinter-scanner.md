@@ -4,8 +4,7 @@
 [installation manifest example](megalinter-scanner-plugin.example.json)
 declares scan and the docker executable requirement. Install the
 console executable and manifest under the existing protected plugin
-installation policy. This initial executable does not yet produce
-a normalized successful scan; #161 and #162 govern that work.
+installation policy. [ADR-106](adr/ADR-106-establish-empirical-megalinter-coverage-classification.md) defines the empirical coverage classifier.
 
 Use the standard scan request in the
 [observation protocol](observation-protocol.md). The configuration
@@ -57,18 +56,23 @@ The output root can contain megalinter-reports and a separate
 raw-execution.json (mode 0600). The latter is transient correlation
 and process evidence, not the durable manifest. It records raw exit
 code or null, stage, timeout, cleanup, name/ID, report presence and
-post-attempt YAML comparison. No report traversal or classification
-occurs; an empty or present report directory does not establish
-coverage. Missing, corrupt or interrupted raw evidence must not
-be treated as successful or complete. Preserve the original report
-tree separately through the trusted preservation workflow.
+post-attempt YAML comparison. Raw evidence is written before classification.
+Only confirmed removal, an observed exit, unchanged configuration and
+present reports permit bounded native interpretation under ADR-106.
+Preserve the original report tree separately through the trusted
+preservation workflow.
 
-The wire response is intentionally failure/null with exit one
-until the empirical classifier is implemented. A normal raw exit
-with confirmed cleanup and matching configuration uses incomplete.
-Do not infer findings, analyzer support, actual version or failure
-of analysis from that response. Synthetic tests exercise the
-boundary without using a real daemon or scanner.
+The classifier recognizes only the image revision and Semgrep/Trivy
+versions in the five [empirical controls](../tests/fixtures/empirical/megalinter/README.md).
+Complete observations require corroborating native logs and attributable
+individual SARIF; missing evidence is not zero. Only independently
+corroborated complete individual references are candidates. Unknown
+applicability and skip reasons are not policy exclusions.
+Success/zero requires completed execution and complete expected coverage;
+incomplete coverage returns partial/one if representable, or failure/null/one
+otherwise. The original numeric process exit remains separately recorded.
+The archive regression tests use synthetic runtime exit evidence; no live
+daemon, isolation or parser compatibility is qualified.
 
 [ADR-099](adr/ADR-099-establish-bounded-local-scan-worker-admission.md) defines
 [local worker admission and supervisor budget](scan-workers.md), including

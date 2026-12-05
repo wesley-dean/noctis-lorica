@@ -355,6 +355,10 @@ be revisited before operational readiness.
 
 [ADR-105](ADR-105-establish-read-only-registry-and-backup-validation.md) exposes explicit read-only registry validation against independently supplied identities and expected membership. Backup validation requires exact independent UUID membership, including tombstones; live structural-only validation explicitly leaves membership unverified. Fixed diagnostics and count-only output avoid exposing record contents. Validation does not establish historical equivalence, backup authenticity or restoration authority.
 
+### ADR-106: Establish Empirical MegaLinter Coverage Classification
+
+[ADR-106](ADR-106-establish-empirical-megalinter-coverage-classification.md) defines version-bounded MegaLinter classification from corroborated native log and individual SARIF evidence. Missing, contradictory and unsupported evidence remains conservative while independently complete streams remain candidates. Raw execution and cleanup checks remain intact; artifact preservation, parser qualification and consumption remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
@@ -770,3 +774,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-103: Establish Scoped Jenkins Credential Binding](ADR-103-establish-scoped-jenkins-credential-binding.md)
 - [ADR-104: Establish Explicit First-Use Registry Initialization](ADR-104-establish-explicit-first-use-registry-initialization.md)
 - [ADR-105: Establish Read-Only Registry and Backup Validation](ADR-105-establish-read-only-registry-and-backup-validation.md)
+- [ADR-106: Establish Empirical MegaLinter Coverage Classification](ADR-106-establish-empirical-megalinter-coverage-classification.md)
