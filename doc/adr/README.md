@@ -733,6 +733,11 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-129](ADR-129-establish-version-three-discovery-checkpoint-evidence.md) introduces an explicitly selected version-three discovery phase checkpoint with exact original header, attempt and prepared inventory digest. Terminal transitions verify the actual immutable inventory under run-allocation coordination; complete coverage succeeds, partial/failed coverage remains failed with its exact retained reference. No-effect requires independent authority, quiescence, prior-effect reconciliation and actual absent target/stage; unresolved work cannot retry. Existing version-one and scan version-two behavior remains unchanged; operational composition remains separate.
 
+
+### ADR-130: Establish Managed Discovery and Independent Scan Planning
+
+[ADR-130](ADR-130-establish-managed-discovery-and-independent-scan-planning.md) composes original pinned dispatch, coordinated registry reconciliation, immutable inventory and version-three checkpoint verification. Exact terminal references and historical outcomes are reverified without rediscovery; incomplete discovery contributes required failure while independently current authorized original candidates remain eligible for separate scan planning. Verify exact planned candidates and independently established scan outcomes before aggregating; unknown integrity or unresolved effects reject continuation. No new persistence, scan invocation, consumer or CLI wiring is introduced.
+
 <!-- adrctl-generated-footer -->
 
 
@@ -868,3 +873,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-127: Establish Discovery Registry Reconciliation and Eligible Inventory](ADR-127-establish-discovery-registry-reconciliation-and-eligible-inventory.md)
 - [ADR-128: Establish Immutable Run-Specific Discovery Inventory](ADR-128-establish-immutable-run-specific-discovery-inventory.md)
 - [ADR-129: Establish Version-Three Discovery Checkpoint Evidence](ADR-129-establish-version-three-discovery-checkpoint-evidence.md)
+- [ADR-130: Establish Managed Discovery and Independent Scan Planning](ADR-130-establish-managed-discovery-and-independent-scan-planning.md)

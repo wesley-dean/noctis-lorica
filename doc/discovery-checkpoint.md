@@ -64,3 +64,6 @@ independent authority by exact original attempt and digest before use.
 No latest alias, silent migration, automatic retry or story acceptance.
 Operational composition is #151; actual shared-storage and former-writer
 qualification remains separate.
+
+[ADR-130](adr/ADR-130-establish-managed-discovery-and-independent-scan-planning.md) composes these boundaries in
+[managed discovery and independent scan planning](managed-discovery.md).

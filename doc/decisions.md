@@ -952,6 +952,11 @@ and multipart import remain separate.
 
 [ADR-129](adr/ADR-129-establish-version-three-discovery-checkpoint-evidence.md) introduces an explicitly selected version-three discovery phase checkpoint with exact original header, attempt and prepared inventory digest. Terminal transitions verify the actual immutable inventory under run-allocation coordination; complete coverage succeeds, partial/failed coverage remains failed with its exact retained reference. No-effect requires independent authority, quiescence, prior-effect reconciliation and actual absent target/stage; unresolved work cannot retry. Existing version-one and scan version-two behavior remains unchanged; operational composition remains separate.
 
+
+### ADR-130: Establish Managed Discovery and Independent Scan Planning
+
+[ADR-130](adr/ADR-130-establish-managed-discovery-and-independent-scan-planning.md) composes original pinned dispatch, coordinated registry reconciliation, immutable inventory and version-three checkpoint verification. Exact terminal references and historical outcomes are reverified without rediscovery; incomplete discovery contributes required failure while independently current authorized original candidates remain eligible for separate scan planning. Verify exact planned candidates and independently established scan outcomes before aggregating; unknown integrity or unresolved effects reject continuation. No new persistence, scan invocation, consumer or CLI wiring is introduced.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
