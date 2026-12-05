@@ -965,6 +965,10 @@ and multipart import remain separate.
 
 [ADR-132](adr/ADR-132-establish-explicit-engagement-intent-reconciliation.md) establishes exact-digest recovery of permanent recurring Engagement intent under the shared project lock. Require resolved native Product identity, original submitted context fields, independent causal correlation, quiescence, current authority and consistent scoped GET evidence before publishing or verifying the original context binding. Preserve submitted dates without asserting unobserved remote fields; unresolved ambiguity remains blocked without remote mutation or retry. Existing persistence shapes remain unchanged.
 
+### ADR-133: Establish Read-Only DefectDojo Import Reconciliation Evidence
+
+[ADR-133](adr/ADR-133-establish-read-only-defectdojo-import-reconciliation-evidence.md) establishes bounded read-only native Test, import-history and finding observations against the exact indeterminate consumer checkpoint. A unique matching history record establishes activity only; require independently authenticated retained explicit completion and exact attempt, artifact, native identity and history-baseline correlation before returning a confirmed assessment. Missing, contradictory or incomplete evidence stays uncertain, with no no-effect inference, remote mutation or local publication. Durable binding and checkpoint recovery remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

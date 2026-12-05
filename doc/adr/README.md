@@ -746,6 +746,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-132](ADR-132-establish-explicit-engagement-intent-reconciliation.md) establishes exact-digest recovery of permanent recurring Engagement intent under the shared project lock. Require resolved native Product identity, original submitted context fields, independent causal correlation, quiescence, current authority and consistent scoped GET evidence before publishing or verifying the original context binding. Preserve submitted dates without asserting unobserved remote fields; unresolved ambiguity remains blocked without remote mutation or retry. Existing persistence shapes remain unchanged.
 
+### ADR-133: Establish Read-Only DefectDojo Import Reconciliation Evidence
+
+[ADR-133](ADR-133-establish-read-only-defectdojo-import-reconciliation-evidence.md) establishes bounded read-only native Test, import-history and finding observations against the exact indeterminate consumer checkpoint. A unique matching history record establishes activity only; require independently authenticated retained explicit completion and exact attempt, artifact, native identity and history-baseline correlation before returning a confirmed assessment. Missing, contradictory or incomplete evidence stays uncertain, with no no-effect inference, remote mutation or local publication. Durable binding and checkpoint recovery remain separate.
+
 <!-- adrctl-generated-footer -->
 
 
@@ -884,3 +888,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-130: Establish Managed Discovery and Independent Scan Planning](ADR-130-establish-managed-discovery-and-independent-scan-planning.md)
 - [ADR-131: Establish Explicit Product Intent Reconciliation](ADR-131-establish-explicit-product-intent-reconciliation.md)
 - [ADR-132: Establish Explicit Engagement Intent Reconciliation](ADR-132-establish-explicit-engagement-intent-reconciliation.md)
+- [ADR-133: Establish Read-Only DefectDojo Import Reconciliation Evidence](ADR-133-establish-read-only-defectdojo-import-reconciliation-evidence.md)
