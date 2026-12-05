@@ -67,3 +67,5 @@ registry binding and confirmed outcome. Later runs verify native ID,
 parent, In Progress status and deduplication policy, allowing rename.
 Retain the permanent context intent. Ambiguous or interrupted work
 requires separate reconciliation; no automatic retry or adoption.
+
+[ADR-112](adr/ADR-112-establish-stable-analyzer-stream-identity-and-test-titles.md) defines [analyzer stream identity and title candidates](defectdojo-streams.md) for subsequent native Test binding work.
