@@ -898,6 +898,10 @@ and multipart import remain separate.
 
 [ADR-116](adr/ADR-116-establish-bounded-individual-sarif-selection.md) selects exact original individual SARIF bytes only for complete independently corroborated streams in verified published generations. Require bounded observed parser candidates, exact size/digest and full inventory verification; aggregate, auxiliary, unsupported and incomplete streams remain excluded. Retain immutable generation and source provenance for later separately authorized transport and confirmation.
 
+### ADR-117: Establish Exclusive Atomic Generation Publication
+
+[ADR-117](adr/ADR-117-establish-exclusive-atomic-generation-publication.md) establishes report-run coordination, independent complete staged verification and exclusive sibling manifest placement before atomic no-replace directory rename. Reopen and independently verify the published tree before returning observed success. Uncertain outcomes require explicit reconciliation; abandoned stages may be quarantined without deletion. Shared-storage durability and checkpoint completion remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

@@ -56,3 +56,5 @@ scanner behavior.
 canonical manifest verification boundary. Staging still neither writes
 manifest.json nor publishes a generation. The caller must independently
 establish exact source/stage correspondence and writer quiescence.
+
+[ADR-117](adr/ADR-117-establish-exclusive-atomic-generation-publication.md) defines [exclusive generation publication](generation-publication.md), report-run coordination and explicit non-destructive abandoned stage quarantine. No-replace directory rename support must be qualified on the actual filesystem.

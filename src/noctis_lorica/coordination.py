@@ -40,6 +40,7 @@ class CoordinationTimeout(CoordinationError):
 class LockKey:
     """Identify a registry, run-allocation, destination-project or stream lock.
 
+    Report-run components are project UUID and run UUID.
     Destination-project components are consumer instance and project UUID.
     Destination-stream components are consumer instance, project UUID,
     scanner instance and opaque analyzer ID, in that order. Names are
@@ -54,6 +55,13 @@ class LockKey:
         if type(self.components) is not tuple or type(self.scope) is not str:
             raise CoordinationError("invalid coordination key")
         if self.scope in ("registry", "run-allocation") and not self.components:
+            return
+        if self.scope == "report-run" and len(self.components) == 2:
+            try:
+                _uuid(self.components[0])
+                _uuid(self.components[1])
+            except RegistryValidationError:
+                raise CoordinationError("invalid coordination key") from None
             return
         if self.scope == "destination-project" and len(self.components) == 2:
             try:

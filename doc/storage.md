@@ -224,3 +224,5 @@ Missing or unresolved intent must not be automatically reset.
 engagement-provision intent directly in runs/. Preserve it with the
 Product intent independently of individual run retention. Missing or
 unresolved state must not be reset.
+
+[ADR-117](adr/ADR-117-establish-exclusive-atomic-generation-publication.md) defines [exclusive generation publication](generation-publication.md), report-run coordination and explicit non-destructive abandoned stage quarantine. No-replace directory rename support must be qualified on the actual filesystem.
