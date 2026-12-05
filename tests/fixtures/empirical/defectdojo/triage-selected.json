@@ -1,0 +1,642 @@
+{
+  "schema": {
+    "version": "3.5.400",
+    "sha256": "5535c82846c43f3178c98c4f0d2e6dd5f1c40476ca94663be5904bfa654eb906"
+  },
+  "source": {
+    "events": 477,
+    "sha256": "8a72bb4439dee61d99dc0538a67db75208ffc4c4c8fdaceba84674dae1e637bc"
+  },
+  "finding_columns": [
+    "id",
+    "active",
+    "verified",
+    "false_p",
+    "risk_accepted",
+    "is_mitigated",
+    "mitigated",
+    "accepted_risk_ids"
+  ],
+  "snapshots": [
+    {
+      "label": "baseline",
+      "findings": [
+        [
+          7,
+          true,
+          false,
+          false,
+          false,
+          false,
+          null,
+          []
+        ],
+        [
+          8,
+          true,
+          false,
+          false,
+          false,
+          false,
+          null,
+          []
+        ],
+        [
+          9,
+          true,
+          false,
+          false,
+          false,
+          false,
+          null,
+          []
+        ]
+      ],
+      "trivy_history": [
+        13
+      ],
+      "semgrep_history": [
+        14
+      ],
+      "semgrep_findings": []
+    },
+    {
+      "label": "triaged",
+      "findings": [
+        [
+          7,
+          true,
+          true,
+          false,
+          false,
+          false,
+          null,
+          []
+        ],
+        [
+          8,
+          false,
+          false,
+          true,
+          false,
+          true,
+          "2026-12-05T20:42:29.017582Z",
+          []
+        ],
+        [
+          9,
+          false,
+          false,
+          false,
+          true,
+          false,
+          null,
+          [
+            2
+          ]
+        ]
+      ],
+      "trivy_history": [
+        13
+      ],
+      "semgrep_history": [
+        14
+      ],
+      "semgrep_findings": []
+    },
+    {
+      "label": "verified-identical",
+      "findings": [
+        [
+          7,
+          true,
+          true,
+          false,
+          false,
+          false,
+          null,
+          []
+        ],
+        [
+          8,
+          false,
+          false,
+          true,
+          false,
+          true,
+          "2026-12-05T20:42:29.017582Z",
+          []
+        ],
+        [
+          9,
+          false,
+          false,
+          false,
+          true,
+          false,
+          null,
+          [
+            2
+          ]
+        ]
+      ],
+      "trivy_history": [
+        13,
+        15
+      ],
+      "semgrep_history": [
+        14
+      ],
+      "semgrep_findings": []
+    },
+    {
+      "label": "mitigated",
+      "findings": [
+        [
+          7,
+          false,
+          true,
+          false,
+          false,
+          true,
+          "2026-12-05T20:42:33.255233Z",
+          []
+        ],
+        [
+          8,
+          false,
+          false,
+          true,
+          false,
+          true,
+          "2026-12-05T20:42:29.017582Z",
+          []
+        ],
+        [
+          9,
+          false,
+          false,
+          false,
+          true,
+          false,
+          null,
+          [
+            2
+          ]
+        ]
+      ],
+      "trivy_history": [
+        13,
+        15
+      ],
+      "semgrep_history": [
+        14
+      ],
+      "semgrep_findings": []
+    },
+    {
+      "label": "mitigated-identical",
+      "findings": [
+        [
+          7,
+          false,
+          true,
+          false,
+          false,
+          true,
+          "2026-12-05T20:42:33.255233Z",
+          []
+        ],
+        [
+          8,
+          false,
+          false,
+          true,
+          false,
+          true,
+          "2026-12-05T20:42:29.017582Z",
+          []
+        ],
+        [
+          9,
+          false,
+          false,
+          false,
+          true,
+          false,
+          null,
+          [
+            2
+          ]
+        ]
+      ],
+      "trivy_history": [
+        13,
+        15,
+        16
+      ],
+      "semgrep_history": [
+        14
+      ],
+      "semgrep_findings": []
+    },
+    {
+      "label": "reduced",
+      "findings": [
+        [
+          7,
+          false,
+          true,
+          false,
+          false,
+          true,
+          "2026-12-05T20:42:33.255233Z",
+          []
+        ],
+        [
+          8,
+          false,
+          false,
+          true,
+          false,
+          true,
+          "2026-12-05T20:42:29.017582Z",
+          []
+        ],
+        [
+          9,
+          false,
+          false,
+          false,
+          true,
+          false,
+          null,
+          [
+            2
+          ]
+        ]
+      ],
+      "trivy_history": [
+        13,
+        15,
+        16,
+        17
+      ],
+      "semgrep_history": [
+        14
+      ],
+      "semgrep_findings": []
+    },
+    {
+      "label": "valid-empty",
+      "findings": [
+        [
+          7,
+          false,
+          true,
+          false,
+          false,
+          true,
+          "2026-12-05T20:42:33.255233Z",
+          []
+        ],
+        [
+          8,
+          false,
+          false,
+          true,
+          false,
+          true,
+          "2026-12-05T20:42:29.017582Z",
+          []
+        ],
+        [
+          9,
+          false,
+          false,
+          false,
+          true,
+          false,
+          null,
+          [
+            2
+          ]
+        ]
+      ],
+      "trivy_history": [
+        13,
+        15,
+        16,
+        17,
+        18
+      ],
+      "semgrep_history": [
+        14
+      ],
+      "semgrep_findings": []
+    },
+    {
+      "label": "positive-return",
+      "findings": [
+        [
+          7,
+          false,
+          true,
+          false,
+          false,
+          true,
+          "2026-12-05T20:42:33.255233Z",
+          []
+        ],
+        [
+          8,
+          false,
+          false,
+          true,
+          false,
+          true,
+          "2026-12-05T20:42:29.017582Z",
+          []
+        ],
+        [
+          9,
+          false,
+          false,
+          false,
+          true,
+          false,
+          null,
+          [
+            2
+          ]
+        ]
+      ],
+      "trivy_history": [
+        13,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "semgrep_history": [
+        14
+      ],
+      "semgrep_findings": []
+    },
+    {
+      "label": "semgrep-independent",
+      "findings": [
+        [
+          7,
+          false,
+          true,
+          false,
+          false,
+          true,
+          "2026-12-05T20:42:33.255233Z",
+          []
+        ],
+        [
+          8,
+          false,
+          false,
+          true,
+          false,
+          true,
+          "2026-12-05T20:42:29.017582Z",
+          []
+        ],
+        [
+          9,
+          false,
+          false,
+          false,
+          true,
+          false,
+          null,
+          [
+            2
+          ]
+        ]
+      ],
+      "trivy_history": [
+        13,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "semgrep_history": [
+        14,
+        20
+      ],
+      "semgrep_findings": []
+    },
+    {
+      "label": "missing-report-not-submitted",
+      "findings": [
+        [
+          7,
+          false,
+          true,
+          false,
+          false,
+          true,
+          "2026-12-05T20:42:33.255233Z",
+          []
+        ],
+        [
+          8,
+          false,
+          false,
+          true,
+          false,
+          true,
+          "2026-12-05T20:42:29.017582Z",
+          []
+        ],
+        [
+          9,
+          false,
+          false,
+          false,
+          true,
+          false,
+          null,
+          [
+            2
+          ]
+        ]
+      ],
+      "trivy_history": [
+        13,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "semgrep_history": [
+        14,
+        20
+      ],
+      "semgrep_findings": []
+    },
+    {
+      "label": "malformed-after",
+      "findings": [
+        [
+          7,
+          false,
+          true,
+          false,
+          false,
+          true,
+          "2026-12-05T20:42:33.255233Z",
+          []
+        ],
+        [
+          8,
+          false,
+          false,
+          true,
+          false,
+          true,
+          "2026-12-05T20:42:29.017582Z",
+          []
+        ],
+        [
+          9,
+          false,
+          false,
+          false,
+          true,
+          false,
+          null,
+          [
+            2
+          ]
+        ]
+      ],
+      "trivy_history": [
+        13,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "semgrep_history": [
+        14,
+        20
+      ],
+      "semgrep_findings": []
+    }
+  ],
+  "imports": [
+    {
+      "label": "trivy-initial",
+      "test": 5,
+      "history_id": 13,
+      "findings_affected": [
+        7,
+        8,
+        9
+      ],
+      "build_id": "noctis-poc-c-002f89fe11894e3a-trivy-initial",
+      "deduplication_complete": true,
+      "deduplication_execution_mode": "sync"
+    },
+    {
+      "label": "semgrep-initial",
+      "test": 6,
+      "history_id": 14,
+      "findings_affected": [],
+      "build_id": "noctis-poc-c-002f89fe11894e3a-semgrep-initial",
+      "deduplication_complete": true,
+      "deduplication_execution_mode": "sync"
+    },
+    {
+      "label": "trivy-verified-identical",
+      "test": 5,
+      "history_id": 15,
+      "findings_affected": [
+        7,
+        8,
+        9
+      ],
+      "build_id": "noctis-poc-c-002f89fe11894e3a-trivy-verified-identical",
+      "deduplication_complete": true,
+      "deduplication_execution_mode": "sync"
+    },
+    {
+      "label": "trivy-mitigated-identical",
+      "test": 5,
+      "history_id": 16,
+      "findings_affected": [
+        8,
+        9
+      ],
+      "build_id": "noctis-poc-c-002f89fe11894e3a-trivy-mitigated-identical",
+      "deduplication_complete": true,
+      "deduplication_execution_mode": "sync"
+    },
+    {
+      "label": "trivy-reduced",
+      "test": 5,
+      "history_id": 17,
+      "findings_affected": [],
+      "build_id": "noctis-poc-c-002f89fe11894e3a-trivy-reduced",
+      "deduplication_complete": true,
+      "deduplication_execution_mode": "sync"
+    },
+    {
+      "label": "trivy-valid-empty",
+      "test": 5,
+      "history_id": 18,
+      "findings_affected": [],
+      "build_id": "noctis-poc-c-002f89fe11894e3a-trivy-valid-empty",
+      "deduplication_complete": true,
+      "deduplication_execution_mode": "sync"
+    },
+    {
+      "label": "trivy-positive-return",
+      "test": 5,
+      "history_id": 19,
+      "findings_affected": [
+        8,
+        9
+      ],
+      "build_id": "noctis-poc-c-002f89fe11894e3a-trivy-positive-return",
+      "deduplication_complete": true,
+      "deduplication_execution_mode": "sync"
+    },
+    {
+      "label": "semgrep-independent",
+      "test": 6,
+      "history_id": 20,
+      "findings_affected": [],
+      "build_id": "noctis-poc-c-002f89fe11894e3a-semgrep-independent",
+      "deduplication_complete": true,
+      "deduplication_execution_mode": "async_wait"
+    }
+  ],
+  "risk": {
+    "id": 2,
+    "accepted_findings": [
+      9
+    ],
+    "decision": "A",
+    "expiration_date": null,
+    "reactivate_expired": false
+  },
+  "missing": {
+    "report_present": false,
+    "submitted": false
+  },
+  "malformed": {
+    "status": 400
+  }
+}
