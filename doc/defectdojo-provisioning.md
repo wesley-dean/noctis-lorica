@@ -85,3 +85,18 @@ one. The final intent retains its original contents. Unresolved or
 changed evidence stays blocked; inspect fixed reasons or uncertain
 local publication before another explicitly authorized reconciliation.
 No remote retry, reset or no-effect inference is introduced.
+
+## Explicit Engagement reconciliation
+
+[ADR-132](adr/ADR-132-establish-explicit-engagement-intent-reconciliation.md) defines EngagementProvisioner.reconcile. Supply
+current provision work with the original submitted context fields,
+independently observed canonical intent SHA-256, independently correlated
+native Engagement ID, and separate trusted local quiescence, correlation
+and recovery authority callbacks. Require resolved Product intent and its
+matching native binding. Only exact Type, Product and Engagement GETs
+are issued; verify parent, identity, original name and context policy.
+Retain original submitted dates and type without claiming unobserved
+remote fields. Publish only a missing exact context association or
+verify the already durable one, then confirm original intent with
+readback. Unresolved evidence remains blocked; no remote retry, reset,
+implicit adoption or no-effect inference is provided.
