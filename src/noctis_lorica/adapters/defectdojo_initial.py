@@ -124,7 +124,7 @@ class InitialImporter:
                 _native(int(context.native_id))
                 if (str(int(product.native_id)) != product.native_id
                         or str(int(context.native_id)) != context.native_id
-                        or states[1]["intent"]["name"] != configuration["engagement"]):
+                        or states[1]["intent"]["payload"]["name"] != configuration["engagement"]):
                     raise InitialImportError("initial native context mismatch")
                 native_bindings = {"project": product.native_id, "context": context.native_id,
                                    "stream": None}
