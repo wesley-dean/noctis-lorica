@@ -878,6 +878,10 @@ and multipart import remain separate.
 
 [ADR-111](adr/ADR-111-establish-stable-recurring-defectdojo-engagement-provisioning.md) establishes stable recurring native Engagement provisioning under the shared destination-project lock. Resolved Product intent, exact parent verification, current authority and complete empty occupancy precede durable context intent and one explicit creation request. Existing context identity survives rename; missing or inconsistent evidence requires reconciliation. Permanent context intent is retained independently of run retention.
 
+### ADR-112: Establish Stable Analyzer Stream Identity and Test Titles
+
+[ADR-112](adr/ADR-112-establish-stable-analyzer-stream-identity-and-test-titles.md) defines an exact analyzer stream key consistent with the existing registry slot and coordination scope. The stable configured scanner instance represents configuration scope; mutable generation provenance is not identity. Deterministic MegaLinter titles remain display candidates, and distinct streams sharing a title fail closed rather than merge or acquire implicit suffixes. Native binding, remote occupancy and parser qualification remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
