@@ -206,10 +206,11 @@ class ImportOnlyPortfolioTests(unittest.TestCase):
         self.provider = _NativePortfolio(self.f, self.report_bytes)
         fixture = self.f.f.fixture
         self.configuration = resolve_configuration(self.f.settings).settings
-        with fixture.writer.transaction() as tx:
-            original = tx.snapshot.by_id(fixture.original.project_id)
-            self.projects = [original]
-            for index in range(1, 100):
+        original = fixture.reader.read().by_id(fixture.original.project_id)
+        self.projects = [original]
+        for index in range(1, 100):
+            # Each registry mutation consumes its own coordinated transaction.
+            with fixture.writer.transaction() as tx:
                 self.projects.append(tx.register(SourceBinding("forge", str(100 + index)),
                     SourceMetadata("org", "repo-" + str(index), False), "portfolio-" + str(index)))
         self.by_id = {project.project_id: project for project in self.projects}
