@@ -910,6 +910,10 @@ and multipart import remain separate.
 
 [ADR-119](adr/ADR-119-establish-incomplete-scan-diagnostic-preservation.md) composes trusted incomplete scan evidence with complete staging, canonical manifest construction and exclusive publication. Distinguish observed absent/empty report roots from rejected or indeterminate preservation; never invent empty SARIF or promote incomplete scan outcomes. Keep independently corroborated partial references, and unknown coverage when no trustworthy response exists. Durable checkpoint integration and actual delivery remain separate.
 
+### ADR-120: Establish Exact Revision Scan Composition
+
+[ADR-120](adr/ADR-120-establish-exact-revision-scan-composition.md) composes exact checkout into a fresh worker-owned source directory with independent current scan eligibility, original pinned runtime and plugin identity and bounded credential-free scanner invocation. Retain exact attempt evidence and workspace without inferring quiescence; ordinary standalone checkout retains its owned cleanup. No unchanged-revision shortcut, implicit fallback or consumer invocation. Durable publication and portfolio checkpoint integration remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
