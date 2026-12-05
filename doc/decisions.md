@@ -906,6 +906,10 @@ and multipart import remain separate.
 
 [ADR-118](adr/ADR-118-establish-read-only-historical-generation-inspection.md) separates historical candidate listing, declared provenance and independently verified complete inventory. Require independent storage and registry identity, exact project/run/generation UUIDs and operator-established protection and quiescence; archived and deleted projects remain inspectable. Verification requires an independently retained canonical manifest digest and fails closed without mutation. Read-only inspection does not establish publication durability, trusted origin or consumption authority.
 
+### ADR-119: Establish Incomplete Scan Diagnostic Preservation
+
+[ADR-119](adr/ADR-119-establish-incomplete-scan-diagnostic-preservation.md) composes trusted incomplete scan evidence with complete staging, canonical manifest construction and exclusive publication. Distinguish observed absent/empty report roots from rejected or indeterminate preservation; never invent empty SARIF or promote incomplete scan outcomes. Keep independently corroborated partial references, and unknown coverage when no trustworthy response exists. Durable checkpoint integration and actual delivery remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

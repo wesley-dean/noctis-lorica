@@ -29,3 +29,31 @@ No sweeping or automatic retention cleanup occurs.
 The local Linux tests exercise exclusive atomic namespace behavior.
 The actual shared filesystem must support no-replace directory rename,
 cooperative locking and required durability; POC D remains separate.
+
+## Incomplete scan diagnostic preservation
+
+[ADR-119](adr/ADR-119-establish-incomplete-scan-diagnostic-preservation.md) composes original report staging,
+manifest construction and exclusive publication for incomplete attempts.
+Use noctis_lorica.diagnostic_preservation.preserve_incomplete_scan with
+exact identities, original request, independently observed provenance
+and validated partial/failure response. If a real invocation failed
+without a trustworthy response, supply response=None and the actual
+application failure. Invalid supplied response bytes are rejected,
+not silently discarded. Establish former-writer quiescence, including
+daemon-owned containers, before entering the boundary.
+
+The exact request output root must be protected and disjoint from
+persistent storage. Safely observed absent or empty original report
+roots yield no_report_root or empty_report_root; no synthetic manifest
+or SARIF is written. A nonempty original tree is retained completely,
+with partial coverage or explicit unknown coverage for failed/null or
+absent responses. Missing declared artifacts, unsafe objects and
+missing provenance reject publication.
+
+The returned DiagnosticPreservation separately retains scan_outcome,
+diagnostic_code and preservation state. Published includes a verified
+manifest; rejected and indeterminate require conservative integrity
+assessment or explicit reconciliation. All outcomes remain incomplete.
+No raw exception message, retry, repair, overwrite or delivery occurs.
+The caller records durable outcomes and independently determines
+continuation and delivery eligibility; #165 owns operational composition.

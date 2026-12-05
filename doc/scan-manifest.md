@@ -108,3 +108,5 @@ of origin, future integrity, publication or permission to consume.
 [ADR-117](adr/ADR-117-establish-exclusive-atomic-generation-publication.md) defines [exclusive generation publication](generation-publication.md), report-run coordination and explicit non-destructive abandoned stage quarantine. No-replace directory rename support must be qualified on the actual filesystem.
 
 [ADR-118](adr/ADR-118-establish-read-only-historical-generation-inspection.md) exposes [historical generation inspection](generation-inspection.md) with independent identity, guarded provenance and optional independently anchored complete integrity verification. Candidate listing and show do not establish integrity.
+
+[ADR-119](adr/ADR-119-establish-incomplete-scan-diagnostic-preservation.md) permits explicit absent response only for independently established invocation failure. Preserve unknown execution/coverage and actual original inventory; do not fabricate a scanner response or an empty report tree. See [incomplete scan diagnostic preservation](generation-publication.md#incomplete-scan-diagnostic-preservation).
