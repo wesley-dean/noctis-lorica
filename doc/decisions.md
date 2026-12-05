@@ -938,6 +938,10 @@ and multipart import remain separate.
 
 [ADR-126](adr/ADR-126-establish-recoverable-project-registration-and-settings-initialization.md) establishes version-five pending registration as an atomic UUID/name reservation and separates exclusive minimal editable settings publication from completion. Deny consequential work while pending, preserve existing edits, require independently authorized recovery of distinguishable partial states, and reject missing established settings or unresolved staging. Legacy records remain readable and settings schema stays unchanged. Discovery composition and actual shared-storage qualification remain separate.
 
+### ADR-127: Establish Discovery Registry Reconciliation and Eligible Inventory
+
+[ADR-127](adr/ADR-127-establish-discovery-registry-reconciliation-and-eligible-inventory.md) composes admitted consolidated discovery and original expected-scope coverage with managed registration, authorized metadata reconciliation and current optional project planning eligibility. Stable native identity, operator settings and inactive owners remain protected; missing or conflicting observations are unknown, not deletion. Definite naming conflicts are localized; uncertain shared state propagates, and incomplete evidence remains explicit. Durable run inventory and actual operation authorization remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

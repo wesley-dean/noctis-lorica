@@ -719,6 +719,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-126](ADR-126-establish-recoverable-project-registration-and-settings-initialization.md) establishes version-five pending registration as an atomic UUID/name reservation and separates exclusive minimal editable settings publication from completion. Deny consequential work while pending, preserve existing edits, require independently authorized recovery of distinguishable partial states, and reject missing established settings or unresolved staging. Legacy records remain readable and settings schema stays unchanged. Discovery composition and actual shared-storage qualification remain separate.
 
+### ADR-127: Establish Discovery Registry Reconciliation and Eligible Inventory
+
+[ADR-127](ADR-127-establish-discovery-registry-reconciliation-and-eligible-inventory.md) composes admitted consolidated discovery and original expected-scope coverage with managed registration, authorized metadata reconciliation and current optional project planning eligibility. Stable native identity, operator settings and inactive owners remain protected; missing or conflicting observations are unknown, not deletion. Definite naming conflicts are localized; uncertain shared state propagates, and incomplete evidence remains explicit. Durable run inventory and actual operation authorization remain separate.
+
 <!-- adrctl-generated-footer -->
 
 
@@ -851,3 +855,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-124: Establish Coordinated Project Name Allocation](ADR-124-establish-coordinated-project-name-allocation.md)
 - [ADR-125: Establish Explicit Audited Project Name Reconciliation](ADR-125-establish-explicit-audited-project-name-reconciliation.md)
 - [ADR-126: Establish Recoverable Project Registration and Settings Initialization](ADR-126-establish-recoverable-project-registration-and-settings-initialization.md)
+- [ADR-127: Establish Discovery Registry Reconciliation and Eligible Inventory](ADR-127-establish-discovery-registry-reconciliation-and-eligible-inventory.md)
