@@ -774,6 +774,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-139](ADR-139-compose-confirmed-initial-defectdojo-import.md) Compose exact selected original individual SARIF, current parent and empty-title verification, durable stream intent/admission, scoped multipart submission, independent initial semantic verification and native binding publication before checkpoint success. Revalidate current authority, artifact and local reservations, retain actual single response, and require the same authorized client configuration. Reject unsupported or missing evidence before mutation and preserve uncertainty after attempted submission. Explicit retry remains subject to existing failed-checkpoint and stream ordering rules; no automatic retry or analyst mutation.
 
+### ADR-140: Compose Confirmed Recurring DefectDojo Reimport
+
+[ADR-140](ADR-140-compose-confirmed-recurring-defectdojo-reimport.md) Compose recurring import through an existing exclusively reserved native Test, using complete pre-submission scoped history, exact durable generation, fixed async_wait policy and actual response authentication. Verify the same native identities and exactly one correlated new reimport history, consistent affected findings and unchanged local binding before checkpoint success. Never create or rebind a Test, mutate analyst disposition, or retry ambiguity. Existing stream ordering refuses stale/equal delivery; completed checkpoints are returned without submission only for an exact matching selection.
+
 <!-- adrctl-generated-footer -->
 
 
@@ -919,3 +923,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-137: Establish Bounded DefectDojo SARIF Multipart Submission](ADR-137-establish-bounded-defectdojo-sarif-multipart-submission.md)
 - [ADR-138: Establish Live Initial Import Completion Verification](ADR-138-establish-live-initial-import-completion-verification.md)
 - [ADR-139: Compose Confirmed Initial DefectDojo Import](ADR-139-compose-confirmed-initial-defectdojo-import.md)
+- [ADR-140: Compose Confirmed Recurring DefectDojo Reimport](ADR-140-compose-confirmed-recurring-defectdojo-reimport.md)

@@ -97,3 +97,18 @@ and native evidence; publish and read back the exact binding before
 returning confirmation to the checkpoint wrapper. An uncertain response or
 publication remains unresolved. No automatic retry, implicit context creation,
 analyst disposition change or production compatibility claim.
+
+## Confirmed recurring reimport
+
+[ADR-140](adr/ADR-140-compose-confirmed-recurring-defectdojo-reimport.md) adds `RecurringImporter.execute` and the
+read-only `ImportReconciler.observe_recurring_locked`. Require the
+existing exclusively reserved native Test, exact original individual
+selection, current authority and fresh generation, and complete prior
+Test-scoped history. Submit once via the configured reimport endpoint
+with async_wait and fixed conservative policy. Verify HTTP 201, literal
+true completion, exact native/attempt identities and exactly one new
+correlated reimport history with consistent affected findings. The
+original binding is retained without registry writes or analyst mutation.
+A matching completed checkpoint is historical evidence, returned without
+remote submission. No automatic retry, fallback creation or live
+reference-client compatibility claim.
