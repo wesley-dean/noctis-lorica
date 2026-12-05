@@ -793,6 +793,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-143](ADR-143-compose-explicit-original-run-resume-and-recovery.md) Compose original run evidence verification with exact current plugin and material configuration comparison, current project lifecycle and authorization, and explicit single-attempt abandonment or reconciliation. Preserve original inputs and terminal work; resolve current consumer credentials by the original reference only for authorized remote reconciliation through the existing semantic recovery port. Reject stale or ambiguous selections without retry or remote mutation. No persisted schema, CLI, live qualification or generic remote completion bypass is introduced.
 
+### ADR-144: Select Exact Checkpoint-Based Retry Work
+
+[ADR-144](ADR-144-select-exact-checkpoint-based-retry-work.md) Define a bounded pure retry planner over independently expected units, exact verified checkpoints and current eligibility, independence and freshness observations. Retain every unit and block missing or unresolved work; exclude confirmed success and expected optional skips. Require exact confirmed original source and individual artifact references for consumer selection without admission, mutation or execution. Later composition must independently recheck authority and exact durable state.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -939,3 +943,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-141: Establish Bounded Run Checkpoint Inventory](ADR-141-establish-bounded-run-checkpoint-inventory.md)
 - [ADR-142: Establish Original Resume Evidence Verification](ADR-142-establish-original-resume-evidence-verification.md)
 - [ADR-143: Compose Explicit Original Run Resume and Recovery](ADR-143-compose-explicit-original-run-resume-and-recovery.md)
+- [ADR-144: Select Exact Checkpoint-Based Retry Work](ADR-144-select-exact-checkpoint-based-retry-work.md)
