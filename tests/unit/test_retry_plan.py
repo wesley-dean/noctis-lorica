@@ -37,6 +37,7 @@ class RetryPlanTests(unittest.TestCase):
         document["artifacts"] = [
             {"path": "sarif/" + name.lower() + ".sarif", "role": "individual_sarif", "analyzer_id": name}
             for name in analyzers]
+        document["artifacts"].sort(key=lambda item: item["path"])
         document["inventory"] = [{"path": "sarif", "kind": "directory", "size": None, "sha256": None}]
         document["inventory"] += [
             {"path": item["path"], "kind": "file", "size": 100, "sha256": "1" * 64}
