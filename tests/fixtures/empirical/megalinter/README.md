@@ -76,7 +76,7 @@ Other skipped linters are therefore not evidence of native
 inapplicability.  The observed Trivy warning and ignored error must
 be interpreted in this configured nonblocking context.
 
-The runner mounts the current directory at /tmp/lint, selects
+The original runner mounts the current directory at /tmp/lint, selects
 /entrypoint.sh, requests automatic container removal and pipes Docker
 stdout through sed to rewrite path text.  It does not set pipefail or
 capture PIPESTATUS; the pipeline status cannot establish Docker's exit
@@ -136,21 +136,69 @@ observations do not prove complete coverage or universal absence of
 vulnerabilities.  Retain unknown classifications where evidence is
 insufficient.
 
-## Remaining experiments
+## Controlled analyzer failures
 
-- Obtain original scanned source commit SHAs and actual Docker exit
-  statuses if recorded; otherwise document them as unknown.  The supplied
-  configuration, runner, image inventory and file timestamps are recorded
-  above.  Historical per-run image identity and exact execution times
-  remain unverified.
-- Exercise a genuine analyzer failure and timeout under controlled
-  conditions, preserving raw process and cleanup evidence.
-- Establish actual unsupported/inapplicable and missing report
-  semantics; synthetic missing or corrupt report tests can support
-  regression coverage but cannot substitute for empirical evidence.
-- Confirm report disclosure review and run the canonical offline suite.
-  Archive availability and byte identity have been verified.
+The operator added two archives at commit
+`a85b24e8466cf3c3e9c14eaa2e2275d46d377cdd`.
+The revised runner enables `set -euo pipefail`.  This propagates pipeline
+failure but does not record the individual Docker or sed exit status.
+Neither exact modified YAML nor numeric process status was supplied for
+these executions.  The effective experimental conditions are evidenced
+by the actual analyzer logs.
 
-Do not claim task completion, implement classification under this
-task, or treat these reports as DefectDojo compatibility evidence.
+| Control | Semgrep outcome | Trivy outcome | Aggregate runs |
+| --- | --- | --- | --- |
+| Empty failure | Invalid option; no SARIF | Success; zero results | Trivy only |
+| Empty timeout | One-second timeout; no SARIF | Success; zero results | Trivy only |
+
+The failure log records Semgrep rejecting
+`--noctis-poc-invalid-option`.  The timeout log explicitly reports
+`REPOSITORY_SEMGREP_TIMEOUT_SECONDS=1` and that Semgrep was killed.
+This is evidence of an analyzer-level timeout, not a container-level
+timeout or independently verified daemon cleanup.
+
+Both archives contain a Semgrep WARNING log with an ERROR marker and
+no individual Semgrep SARIF.  MegaLinter records one nonblocking
+error and one nonblocking warning for Semgrep in each case, yet reports
+successful linting with ignored errors.  The aggregate SARIF remains
+valid JSON and contains only Trivy's zero-result run.  Trivy has an
+individual SARIF and SUCCESS log in both cases.  Each archive contains
+seven regular files, compared with eight in each original control.
+The aggregate report is 1369 bytes and the individual Trivy report
+is 848 bytes in both experiments.
+
+The observed missing SARIF is evidence of failed analysis in these
+specific cases because corroborating diagnostics are available.
+Missing SARIF without such evidence remains unknown.  An analyzer
+warning or ignored error is not itself a sufficient failure signal:
+the original findings control exhibits such diagnostics with valid
+vulnerability results.  Aggregate presence and overall success do
+not establish that all required analyzer streams completed.
+
+## Evidence boundaries and follow-up
+
+The five archives and checksum manifest are reusable offline fixtures.
+Their observed contents support bounded, version-specific
+characterization, not general scanner compatibility.  The original
+operator-supplied YAML, runner and image inventory are recorded above.
+The modified runner is preserved as supplied; the original runner is
+available at the earlier provenance commit.
+
+- Actual historical Docker exit statuses, scanned source commit SHAs,
+  exact per-run image IDs, full experimental YAMLs and exact execution
+  times remain unknown.
+- The supplied controls do not establish native inapplicability or
+  unsupported-output semantics for all analyzers.  Configuration
+  exclusions are distinct from native inapplicability.
+- An analyzer failure and analyzer timeout are observed; an outer
+  container timeout, daemon cleanup and the ADR-097 isolation boundary
+  have not been qualified.  Independent nonzero-finding continuation
+  during a different analyzer's failure is not directly demonstrated.
+- No full SARIF schema or DefectDojo parser qualification is claimed.
+  No additional disclosure review is claimed beyond operator publication.
+- Keep classifications without sufficient evidence conservative.
+  Implement the classifier separately under #162; synthetic missing,
+  corrupt and contradictory evidence tests do not expand the empirical
+  compatibility claim.
+
 The individual original SARIF files are candidates for authorized POC C.
