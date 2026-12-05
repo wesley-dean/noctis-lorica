@@ -31,3 +31,5 @@ No consumer, CLI, scheduling or cleanup occurs in this use case.
 
 Local tests use a synthetic exact-revision process port and real protected
 filesystem publication, not live scanner or distributed storage qualification.
+
+[ADR-123](adr/ADR-123-establish-bounded-managed-scan-portfolio-integration.md) composes this boundary into [bounded portfolio execution](scan-portfolio.md) without changing the durable checkpoint contract.
