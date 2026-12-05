@@ -13,8 +13,8 @@ is defined by [pyproject.toml](pyproject.toml) under
 [ADR-037](doc/adr/ADR-037-establish-python-packaging-and-runtime-contract.md).
 The distribution is `noctis-lorica`, the import namespace is
 `noctis_lorica`, and the console entry point is `noctis`.  Help and version
-reporting are implemented; operational commands are not yet available.
-Operational commands, runtime-matrix verification, CI integration, and
+reporting and the independently authorized named-consumer command are implemented.
+Other processing commands, runtime-matrix verification, CI integration, and
 deployment validation remain separate development tasks.  There is no
 operational release.
 
@@ -78,11 +78,19 @@ and exit successfully.  The initial installed distribution reports version
 a hardcoded CLI value.  Neither option requires configuration, credentials,
 storage, Jenkins, or integration initialization.
 
-Invoking `noctis` without arguments reports unavailable operational commands
+Invoking `noctis` without arguments requires an explicit command
 to standard error and exits with status 1.  Unknown options, abbreviated
 options, and unimplemented commands such as `noctis scan` are rejected by
 the parser with a diagnostic on standard error and exit status 2.  There are
 no operational command stubs that report success.
+
+### Independent named consumer
+
+Use `noctis consume --help` for the explicit original run, named consumer,
+protected plan and authority selections. See the [consumer CLI guide](doc/consumer-cli.md)
+for independent issuer records, operator controls, safe results, and exit statuses.
+This command never invokes discovery, checkout or scanning. Live provider and
+external storage qualification remain separate.
 
 ### Exit status and diagnostics
 
@@ -99,8 +107,7 @@ Errors use standard error and fixed operator-facing diagnostics rather than
 raw argument values, exception messages, or tracebacks from ordinary handled
 failures. Missing installed metadata prompts reinstallation; unexpected
 failures prompt contacting the maintainer. Configuration and application
-failure categories are established, but actual operational use cases remain
-unimplemented. Status zero does not establish security posture; incomplete
+failure categories apply to the implemented independent consumer operation. Status zero does not establish security posture; incomplete
 required work is a failure regardless of finding severity.
 
 ## Initial scope

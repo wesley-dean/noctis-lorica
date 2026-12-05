@@ -61,7 +61,7 @@ class CliTests(unittest.TestCase):
                 self.assertIn("usage: noctis", stdout)
                 self.assertIn("--version", stdout)
                 self.assertIn(
-                    "Operational commands are not implemented",
+                    "Selected independent operational commands are available",
                     " ".join(stdout.split()),
                 )
                 self.assertEqual(stderr, "")
@@ -91,7 +91,7 @@ class CliTests(unittest.TestCase):
             status, stdout, stderr = self._invoke([])
         self.assertEqual(status, 1)
         self.assertEqual(stdout, "")
-        self.assertIn("application commands are not implemented yet", stderr)
+        self.assertIn("an explicit command is required", stderr)
         metadata.assert_not_called()
 
     def test_argument_values_are_not_echoed(self) -> None:

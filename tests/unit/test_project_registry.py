@@ -59,7 +59,9 @@ class RegistryTests(unittest.TestCase):
         value["source"]["native_id"] = "changed"
         value["historical_names"].append("changed")
         self.assertEqual(record, project())
-        self.assertNotIn("007", repr(record.source))
+        # Ignore incidental hexadecimal digits in the default object address.
+        self.assertRegex(repr(record.source),
+                         r"^<noctis_lorica\.project_registry\.SourceBinding object at 0x[0-9a-fA-F]+>$")
 
     def test_bad_records(self):
         """Invalid version, UUID, lifecycle, shape and nested data fail closed."""

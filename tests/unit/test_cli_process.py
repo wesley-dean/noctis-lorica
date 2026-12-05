@@ -113,7 +113,7 @@ class CliProcessTests(unittest.TestCase):
     def test_failure_options(self) -> None:
         """Unavailable commands fail without polluting standard output."""
         for argv, status, diagnostic in (
-            ([], 1, "application commands are not implemented yet"),
+            ([], 1, "an explicit command is required"),
             (["--unknown=synthetic-secret"], 2, "invalid arguments"),
         ):
             with self.subTest(argv=argv):
