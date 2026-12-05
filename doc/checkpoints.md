@@ -84,3 +84,29 @@ It persists running intent before mutation and refuses blind retries.
 checkpoints and guarded actual inventory verification. See the
 [managed discovery checkpoint contract](discovery-checkpoint.md).
 Version-one and version-two records retain their established behavior.
+
+## Bounded run checkpoint inventory
+
+[ADR-141](adr/ADR-141-establish-bounded-run-checkpoint-inventory.md) adds a read-only observed namespace
+for later resume and summary composition:
+
+~~~python
+records = store.inventory(
+    header.run_id, header_sha256=independently_retained_header_digest,
+    expected_keys=independently_selected_minimum_keys,
+    authorize=independent_whole_run_read_authority,
+    integrity_verified=independent_shared_integrity,
+    quiescent=independent_writer_and_retention_protection,
+)
+~~~
+
+The guards are bounded local checks without nested locks or network
+calls. Observe all exact checkpoint histories in lexical filename order;
+an empty expected-key tuple requests observation only. Missing expected
+keys, unknown entries, unsafe records, unresolved staging or observed
+changes fail closed. The limit is 10,000 run-directory entries and
+128 MiB aggregate checkpoint bytes, with existing individual record
+limits. Header and inventory sibling metadata are checked, but actual
+inventory contents, original artifacts, current lifecycle and operation
+authority remain separate verification boundaries. The coordinator may
+create its empty rendezvous file; no application record is written.

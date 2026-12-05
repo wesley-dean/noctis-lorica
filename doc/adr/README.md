@@ -781,6 +781,10 @@ identity is not individual human authentication or shared-storage proof.
 <!-- adrctl-generated-footer -->
 
 
+### ADR-141: Establish Bounded Run Checkpoint Inventory
+
+[ADR-141](ADR-141-establish-bounded-run-checkpoint-inventory.md) Establish a bounded read-only run-wide observation of exact version-one/two/three checkpoints under run-allocation coordination. Require an independently selected original header digest, whole-run authority, integrity, quiescence and explicit minimum expected keys; reject unsafe or unresolved namespace entries and missing expected records. Return exact observed histories without inferring required coverage, remote effects, current authorization or artifact validity. No persisted index, schema migration or recovery mutation is introduced.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -924,3 +928,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-138: Establish Live Initial Import Completion Verification](ADR-138-establish-live-initial-import-completion-verification.md)
 - [ADR-139: Compose Confirmed Initial DefectDojo Import](ADR-139-compose-confirmed-initial-defectdojo-import.md)
 - [ADR-140: Compose Confirmed Recurring DefectDojo Reimport](ADR-140-compose-confirmed-recurring-defectdojo-reimport.md)
+- [ADR-141: Establish Bounded Run Checkpoint Inventory](ADR-141-establish-bounded-run-checkpoint-inventory.md)

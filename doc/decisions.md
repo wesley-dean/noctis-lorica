@@ -997,6 +997,10 @@ and multipart import remain separate.
 
 [ADR-140](adr/ADR-140-compose-confirmed-recurring-defectdojo-reimport.md) Compose recurring import through an existing exclusively reserved native Test, using complete pre-submission scoped history, exact durable generation, fixed async_wait policy and actual response authentication. Verify the same native identities and exactly one correlated new reimport history, consistent affected findings and unchanged local binding before checkpoint success. Never create or rebind a Test, mutate analyst disposition, or retry ambiguity. Existing stream ordering refuses stale/equal delivery; completed checkpoints are returned without submission only for an exact matching selection.
 
+### ADR-141: Establish Bounded Run Checkpoint Inventory
+
+[ADR-141](adr/ADR-141-establish-bounded-run-checkpoint-inventory.md) Establish a bounded read-only run-wide observation of exact version-one/two/three checkpoints under run-allocation coordination. Require an independently selected original header digest, whole-run authority, integrity, quiescence and explicit minimum expected keys; reject unsafe or unresolved namespace entries and missing expected records. Return exact observed histories without inferring required coverage, remote effects, current authorization or artifact validity. No persisted index, schema migration or recovery mutation is introduced.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

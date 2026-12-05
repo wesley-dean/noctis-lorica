@@ -6,6 +6,8 @@ or registry lock. Callers own operation quiescence and remote authority.
 """
 
 import os
+import re
+import stat
 from collections.abc import Callable
 
 from noctis_lorica.checkpoint import (
@@ -14,20 +16,25 @@ from noctis_lorica.checkpoint import (
 )
 from noctis_lorica.coordination import FilesystemCoordinator, LockKey
 from noctis_lorica.errors import ApplicationError
+from noctis_lorica.discovery_inventory import MAX_INVENTORY_BYTES
 from noctis_lorica.discovery_inventory_store import InventoryAbsent, InventoryStore
 from noctis_lorica.generation_order import reserve_scan_locked
 from noctis_lorica.generation_inspection import inspect_generation
 from noctis_lorica.generation_publication import GenerationPublisher, _directory_at
 from noctis_lorica.scan_evidence import no_effect_evidence, published_evidence
-from noctis_lorica.scan_manifest import GenerationIdentity, parse_manifest
+from noctis_lorica.scan_manifest import GenerationIdentity, _uuid, parse_manifest
 from noctis_lorica.record_publication import (
     IndeterminatePublicationError, RecordPublicationError, _directory_identity,
     _parent, _target, publish_record,
 )
 from noctis_lorica.registry_reader import _read, _stamp
-from noctis_lorica.run_header import RunHeader
+from noctis_lorica.run_header import MAX_HEADER_BYTES, RunHeader
 from noctis_lorica.run_store import RunStore
 from noctis_lorica.storage_preflight import StorageIdentity
+
+
+MAX_RUN_ENTRIES = 10_000
+MAX_RUN_CHECKPOINT_BYTES = 128 * 1024 * 1024
 
 
 class CheckpointStoreError(ApplicationError):
@@ -40,6 +47,78 @@ class CheckpointConflictError(CheckpointStoreError):
 
 class IndeterminateCheckpointPublicationError(CheckpointStoreError):
     """Indicate possibly published state requiring explicit reconciliation."""
+
+
+def _scope(key: CheckpointKey, header: RunHeader, document: dict) -> None:
+    """Validate operation identity against the already validated original header.
+
+    This is historical scope validation, not current execution authorization.
+    Disabled declarations retain their existing bookkeeping semantics.
+    """
+    if (type(key) is not CheckpointKey or key.deployment_id != header.deployment_id
+            or key.run_id != header.run_id):
+        raise CheckpointStoreError("checkpoint storage scope mismatch")
+    if key.phase not in document["phases"]:
+        raise CheckpointStoreError("checkpoint phase outside original intent")
+    if key.operation != "phase":
+        instances = document["configuration"]["snapshot"]["deployment"]["instances"]
+        instance = next((item for item in instances if item["id"] == key.instance_id), None)
+        expected_kind = {"discovery": "forge", "scan": "scanner", "consume": "consumer"}[key.phase]
+        if instance is None or instance["kind"] != expected_kind:
+            raise CheckpointStoreError("checkpoint instance outside original scope")
+        if key.phase == "discovery" and not any(item["id"] == key.account_id for item in instance["accounts"]):
+            raise CheckpointStoreError("checkpoint account outside original scope")
+
+
+def _run_namespace(parent: int, identity: StorageIdentity) -> dict[str, tuple]:
+    """Observe bounded protected filenames and stamps in the selected run.
+
+    The current layout permits only the original header, immutable inventory
+    siblings and checkpoint records. A stage or unknown entry is a barrier,
+    not an authoritative record. Inventory contents are not verified here.
+
+    :param parent: Open, independently checked run-directory descriptor.
+    :param identity: Expected local storage observation.
+    :returns: Literal names and local metadata stamps, excluding atime.
+    :raises CheckpointStoreError: Unsafe, unknown or excessive entries.
+    :raises OSError: Namespace observation failed.
+    """
+    entries = {}
+    with os.scandir(parent) as directory:
+        for entry in directory:
+            name = entry.name
+            if len(entries) >= MAX_RUN_ENTRIES or name in entries:
+                raise CheckpointStoreError("excessive or duplicate run entries")
+            if name == "header.json":
+                limit = MAX_HEADER_BYTES
+            elif re.fullmatch(r"checkpoint-[0-9a-f]{64}\.json", name):
+                limit = MAX_CHECKPOINT_BYTES
+            elif name.startswith("inventory-") and name.endswith(".json"):
+                _uuid(name[10:-5])
+                limit = MAX_INVENTORY_BYTES
+            else:
+                raise CheckpointStoreError("unrecognized or unresolved run entry")
+            info = entry.stat(follow_symlinks=False)
+            if (not stat.S_ISREG(info.st_mode) or info.st_dev != identity.device
+                    or info.st_nlink != 1 or info.st_mode & 0o7007
+                    or not 1 <= info.st_size <= limit):
+                raise CheckpointStoreError("unsafe or excessive run record")
+            entries[name] = _stamp(info)
+    if "header.json" not in entries:
+        raise CheckpointStoreError("run header missing")
+    return entries
+
+
+def _inventory_guard(header: RunHeader, authorize: Callable[[RunHeader], bool],
+                     integrity_verified: Callable[[], bool], quiescent: Callable[[], bool]) -> None:
+    """Require independent literal-true bounded local observation guards."""
+    try:
+        allowed = (integrity_verified() is True and quiescent() is True
+                   and authorize(header) is True)
+    except Exception:
+        raise CheckpointStoreError("run inventory authority or protection unavailable") from None
+    if not allowed:
+        raise CheckpointStoreError("run inventory authority or protection unavailable")
 
 
 class CheckpointStore:
@@ -76,17 +155,7 @@ class CheckpointStore:
         if type(key) is not CheckpointKey or key.deployment_id != self._identity.deployment_id:
             raise CheckpointStoreError("checkpoint storage scope mismatch")
         header = self._runs._load_locked(key.run_id, known_credentials=known_credentials)
-        document = header.document()
-        if key.phase not in document["phases"]:
-            raise CheckpointStoreError("checkpoint phase outside original intent")
-        if key.operation != "phase":
-            instances = document["configuration"]["snapshot"]["deployment"]["instances"]
-            instance = next((item for item in instances if item["id"] == key.instance_id), None)
-            expected_kind = {"discovery": "forge", "scan": "scanner", "consume": "consumer"}[key.phase]
-            if instance is None or instance["kind"] != expected_kind:
-                raise CheckpointStoreError("checkpoint instance outside original scope")
-            if key.phase == "discovery" and not any(item["id"] == key.account_id for item in instance["accounts"]):
-                raise CheckpointStoreError("checkpoint account outside original scope")
+        _scope(key, header, header.document())
         return header
 
     def _read_locked(self, key: CheckpointKey, header: RunHeader, *,
@@ -125,6 +194,92 @@ class CheckpointStore:
             return checkpoint
         except (ApplicationError, OSError, TypeError, ValueError):
             raise CheckpointStoreError("expected checkpoint unavailable or inconsistent") from None
+
+    def inventory(
+        self, run_id: str, *, header_sha256: str, expected_keys: tuple[CheckpointKey, ...],
+        authorize: Callable[[RunHeader], bool], integrity_verified: Callable[[], bool],
+        quiescent: Callable[[], bool], known_credentials: tuple[str, ...] = (),
+    ) -> tuple[Checkpoint, ...]:
+        """Observe all exact checkpoints in one independently selected run.
+
+        The expected keys are independently selected minimum required records,
+        not a list inferred from directory contents. An empty tuple requests
+        observation only and cannot establish completeness. Return all observed
+        validated records in lexical filename order, including unresolved and
+        terminal histories. No checkpoint, inventory or header is changed.
+
+        Hold run-allocation only for bounded local observation. The caller
+        establishes whole-run read authority, shared integrity and independent
+        former-writer/retention protection throughout the observation and owns
+        continued protection after return. Guards must not acquire other locks
+        or perform external I/O. The existing coordinator may create its empty
+        rendezvous file. This result does not authenticate original evidence,
+        prove absence of remote effects or authorize any execution.
+
+        :param run_id: Independently selected canonical original run UUID.
+        :param header_sha256: Independently retained exact original header digest.
+        :param expected_keys: Explicit minimum expected checkpoint identities.
+        :param authorize: Independent current authority to inspect the whole run.
+        :param integrity_verified: Independent current shared integrity check.
+        :param quiescent: Independent writer quiescence and retention protection.
+        :param known_credentials: Explicit already-known credential values.
+        :returns: Exact validated checkpoint histories after normal lock release.
+        :raises CheckpointStoreError: Missing, unsafe, unauthorized or unstable state.
+        """
+        try:
+            run_id = _uuid(run_id)
+            if (type(header_sha256) is not str or re.fullmatch(r"[0-9a-f]{64}", header_sha256) is None
+                    or type(expected_keys) is not tuple or len(expected_keys) > MAX_RUN_ENTRIES
+                    or any(type(key) is not CheckpointKey for key in expected_keys)
+                    or len(set(expected_keys)) != len(expected_keys)):
+                raise CheckpointStoreError("invalid checkpoint inventory selection")
+            identity = self._identity
+            parts = ("runs", run_id, "header.json")
+            with self._coordinator.acquire(LockKey("run-allocation"), timeout_seconds=self._timeout):
+                header = self._runs._load_locked(run_id, known_credentials=known_credentials)
+                if header.sha256 != header_sha256:
+                    raise CheckpointStoreError("original run header digest mismatch")
+                _inventory_guard(header, authorize, integrity_verified, quiescent)
+                document = header.document()
+                for key in expected_keys:
+                    _scope(key, header, document)
+                records = []
+                observed_keys = set()
+                remaining = MAX_RUN_CHECKPOINT_BYTES
+                with _parent(identity, parts) as parent:
+                    _directory_identity(parent, identity.device)
+                    directory = _stamp(os.fstat(parent))
+                    namespace = _run_namespace(parent, identity)
+                    original, stamp = _read(parent, "header.json", identity, MAX_HEADER_BYTES)
+                    if original != header.record or stamp != namespace["header.json"]:
+                        raise CheckpointStoreError("run header changed during inventory")
+                    for name in sorted(namespace):
+                        if not name.startswith("checkpoint-"):
+                            continue
+                        record, stamp = _read(parent, name, identity, min(MAX_CHECKPOINT_BYTES, remaining))
+                        if stamp != namespace[name]:
+                            raise CheckpointStoreError("checkpoint changed during inventory")
+                        remaining -= len(record)
+                        checkpoint = parse_checkpoint(record, known_credentials=known_credentials)
+                        _scope(checkpoint.key, header, document)
+                        if (checkpoint.key.filename != name or checkpoint.header_sha256 != header_sha256
+                                or checkpoint.key in observed_keys):
+                            raise CheckpointStoreError("checkpoint original identity mismatch")
+                        observed_keys.add(checkpoint.key)
+                        records.append(checkpoint)
+                    if not set(expected_keys).issubset(observed_keys):
+                        raise CheckpointStoreError("expected checkpoint missing")
+                    _inventory_guard(header, authorize, integrity_verified, quiescent)
+                    with _parent(identity, parts) as current:
+                        _directory_identity(current, identity.device)
+                        if (_stamp(os.fstat(current)) != directory
+                                or _run_namespace(current, identity) != namespace
+                                or _stamp(os.fstat(current)) != directory
+                                or _stamp(os.fstat(parent)) != directory):
+                            raise CheckpointStoreError("run namespace changed during inventory")
+            return tuple(records)
+        except (ApplicationError, OSError, TypeError, ValueError, OverflowError):
+            raise CheckpointStoreError("expected checkpoint inventory unavailable or inconsistent") from None
 
     def _write(self, key: CheckpointKey, *, header_sha256: str | None,
                expected_sha256: str | None, timestamp: str | None, event: dict | None,
