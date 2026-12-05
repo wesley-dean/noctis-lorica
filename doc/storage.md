@@ -219,3 +219,8 @@ adds a destination-project lock and permanent product-provision intent
 records directly in runs/. Preserve these records across run retention,
 backup and recovery; their lifetimes are independent of individual runs.
 Missing or unresolved intent must not be automatically reset.
+
+[ADR-111](adr/ADR-111-establish-stable-recurring-defectdojo-engagement-provisioning.md) adds permanent
+engagement-provision intent directly in runs/. Preserve it with the
+Product intent independently of individual run retention. Missing or
+unresolved state must not be reset.

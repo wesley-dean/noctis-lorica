@@ -874,6 +874,10 @@ and multipart import remain separate.
 
 [ADR-110](adr/ADR-110-establish-explicit-native-defectdojo-product-adoption.md) establishes explicit operator-authorized association by native Product ID. The shared project lock and permanent audit intent preserve existing reservations and block both creation and adoption after interrupted publication. Exact identity and parent observations and independently established relationship approval are required; no remote mutation or name-based adoption occurs.
 
+### ADR-111: Establish Stable Recurring DefectDojo Engagement Provisioning
+
+[ADR-111](adr/ADR-111-establish-stable-recurring-defectdojo-engagement-provisioning.md) establishes stable recurring native Engagement provisioning under the shared destination-project lock. Resolved Product intent, exact parent verification, current authority and complete empty occupancy precede durable context intent and one explicit creation request. Existing context identity survives rename; missing or inconsistent evidence requires reconciliation. Permanent context intent is retained independently of run retention.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
