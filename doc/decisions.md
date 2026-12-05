@@ -1025,6 +1025,10 @@ and multipart import remain separate.
 
 [ADR-147](adr/ADR-147-establish-protected-named-consumer-operational-plan.md) Require a separate protected bounded versioned operator plan for one independently pinned consumer run and selected destination, original artifacts, current source and native association scope. Validate exact original/current instance identity, nonsecret credential binding, complete declared expected work and individually scoped evidence references, including explicit initialization proof selections. Independent evidence verification is required and no input or digest alone is a mutation grant. Actual runtime authority, protection and completion remain separately established.
 
+### ADR-148: Establish Independent Consumer Evidence and Current Authority
+
+[ADR-148](adr/ADR-148-establish-independent-consumer-evidence-and-current-authority.md) Bind the exact plan to a separately pinned protected control-plane authority and individually scoped issuer evidence records with bounded validity and revocation by withdrawal or replacement. Corroborate current installed consumer content, local registry/native scope, original checkpoints and artifacts, and explicit initialization absence without mutating state. Distinguish externally authenticated administrative assertions from measured local facts; actual fencing, current operation admission and future remote completion remain independently governed.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
