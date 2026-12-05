@@ -46,3 +46,8 @@ The original run header remains unchanged. Exact attempt and digest
 binding in checkpoints and later scan-only selection are separate
 tasks. This store does not perform scan selection, registry mutation,
 checkpoint transitions or distributed storage qualification.
+
+[ADR-129](adr/ADR-129-establish-version-three-discovery-checkpoint-evidence.md) establishes the [managed discovery checkpoint](discovery-checkpoint.md)
+that anchors the prepared inventory digest before publication and binds
+verified outcomes to exact original attempts. Operational phase composition
+and scan-only selection remain separate.

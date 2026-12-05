@@ -77,3 +77,10 @@ or exactly-once delivery. Complete POC D before consequential shared use.
 [ADR-093](adr/ADR-093-establish-durable-remote-operation-intent.md) composes the
 [remote operation wrapper](remote-operation.md) with the exact stream lock.
 It persists running intent before mutation and refuses blind retries.
+
+## Managed discovery checkpoint evidence
+
+[ADR-129](adr/ADR-129-establish-version-three-discovery-checkpoint-evidence.md) defines version-three managed discovery
+checkpoints and guarded actual inventory verification. See the
+[managed discovery checkpoint contract](discovery-checkpoint.md).
+Version-one and version-two records retain their established behavior.

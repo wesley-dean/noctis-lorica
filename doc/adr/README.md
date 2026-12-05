@@ -728,6 +728,11 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-128](ADR-128-establish-immutable-run-specific-discovery-inventory.md) establishes a bounded canonical version-one discovery inventory, correlated to the original run header and discovery attempt. Preserve original expected-scope evidence, independently admitted exact project revisions and credential references, historical availability and explicit incomplete disposition without granting further authority. Publish each attempt exclusively under run-allocation coordination, retain unresolved stages, and require exact digest readback; absence does not establish no effect. Checkpoint binding and final operational integration remain separate.
 
+
+### ADR-129: Establish Version-Three Discovery Checkpoint Evidence
+
+[ADR-129](ADR-129-establish-version-three-discovery-checkpoint-evidence.md) introduces an explicitly selected version-three discovery phase checkpoint with exact original header, attempt and prepared inventory digest. Terminal transitions verify the actual immutable inventory under run-allocation coordination; complete coverage succeeds, partial/failed coverage remains failed with its exact retained reference. No-effect requires independent authority, quiescence, prior-effect reconciliation and actual absent target/stage; unresolved work cannot retry. Existing version-one and scan version-two behavior remains unchanged; operational composition remains separate.
+
 <!-- adrctl-generated-footer -->
 
 
@@ -862,3 +867,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-126: Establish Recoverable Project Registration and Settings Initialization](ADR-126-establish-recoverable-project-registration-and-settings-initialization.md)
 - [ADR-127: Establish Discovery Registry Reconciliation and Eligible Inventory](ADR-127-establish-discovery-registry-reconciliation-and-eligible-inventory.md)
 - [ADR-128: Establish Immutable Run-Specific Discovery Inventory](ADR-128-establish-immutable-run-specific-discovery-inventory.md)
+- [ADR-129: Establish Version-Three Discovery Checkpoint Evidence](ADR-129-establish-version-three-discovery-checkpoint-evidence.md)
