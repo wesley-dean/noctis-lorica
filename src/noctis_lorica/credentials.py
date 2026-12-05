@@ -21,7 +21,7 @@ _NONSECRET_NAMES = frozenset({"PATH", "HOME", "TMPDIR", "LANG", "LC_ALL"})
 _OPERATIONS = {
     "forge": ("discover_repositories", "resolve_revision", "checkout"),
     "scanner": ("scan",),
-    "consumer": ("consume_sarif", "consume_sarif_with_source"),
+    "consumer": ("consume_sarif", "consume_sarif_with_source", "provision"),
 }
 _IDENTIFIER = r"[a-z0-9]+(?:[-._][a-z0-9]+)*"
 
@@ -82,6 +82,8 @@ class OperationContext:
     and checkout additionally name the opaque repository ID.  Scanner and
     consumer contexts identify a project and generation instead; consumption
     also identifies the originating scanner instance and native analyzer.
+    The internal consumer provision context identifies only a project;
+    it is not a plugin-protocol operation (ADR-149).
     Instance and request IDs bind this context to the selected plugin and envelope.
     These references do not independently confer authority.
     """
@@ -125,6 +127,11 @@ class OperationContext:
                     or (self.operation != "discover_repositories"
                         and not _text(self.native_id, 1024))):
                 raise CredentialAuthorizationError("invalid forge repository context")
+        elif self.kind == "consumer" and self.operation == "provision":
+            if (not _uuid(self.project_id) or any(v is not None for v in (
+                    self.forge_instance_id, self.account_id, self.namespace, self.native_id,
+                    self.generation_id, self.scanner_instance_id, self.analyzer_id))):
+                raise CredentialAuthorizationError("invalid shared consumer credential context")
         elif (any(v is not None for v in (self.forge_instance_id, self.account_id,
                                            self.namespace, self.native_id))
               or not _uuid(self.project_id) or not _uuid(self.generation_id)):

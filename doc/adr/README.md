@@ -813,6 +813,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-148](ADR-148-establish-independent-consumer-evidence-and-current-authority.md) Bind the exact plan to a separately pinned protected control-plane authority and individually scoped issuer evidence records with bounded validity and revocation by withdrawal or replacement. Corroborate current installed consumer content, local registry/native scope, original checkpoints and artifacts, and explicit initialization absence without mutating state. Distinguish externally authenticated administrative assertions from measured local facts; actual fencing, current operation admission and future remote completion remain independently governed.
 
+### ADR-149: Bind Native Consumer Credentials and Actual Submission Receipts
+
+[ADR-149](ADR-149-bind-native-consumer-credentials-and-actual-submission-receipts.md) Extend the internal credential context only for project-scoped shared consumer provisioning, without inventing generation or analyzer identity or extending the plugin protocol. Bind one-use native clients to exact current plan, evidence, method/path, fields, durable intent and reference; defer credential lookup until the actual invocation matches and recheck authority before wire use. Authenticate actual multipart receipt identity against the original request, artifact, checkpoint and prior native baseline while preserving separate semantic completion and external supervision.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -964,3 +968,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-146: Compose Independent Named Consumer Delivery](ADR-146-compose-independent-named-consumer-delivery.md)
 - [ADR-147: Establish Protected Named-Consumer Operational Plan](ADR-147-establish-protected-named-consumer-operational-plan.md)
 - [ADR-148: Establish Independent Consumer Evidence and Current Authority](ADR-148-establish-independent-consumer-evidence-and-current-authority.md)
+- [ADR-149: Bind Native Consumer Credentials and Actual Submission Receipts](ADR-149-bind-native-consumer-credentials-and-actual-submission-receipts.md)

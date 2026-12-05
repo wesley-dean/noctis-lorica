@@ -188,7 +188,10 @@ class RecurringImporter:
                         raise RecurringImportError("recurring submission authority changed")
                     fields = dict(policy, test=native, build_id=running.current["attempt_id"],
                                   deduplication_execution_mode="async_wait")
-                    client = b._products._client(plan.work, "POST", configuration["reimport_path"], fields)
+                    client = b._products._submission_client(
+                        plan.work, configuration["reimport_path"], fields, selected=selected,
+                        stream=plan.stream, generation=generation, running=running,
+                        observed_version=observed_version, recurring=True, prior_history_ids=prior)
                     if (client._settings != configuration or not current(running)
                             or freshness(plan, running, selected) is not True):
                         raise RecurringImportError("recurring submission configuration changed")

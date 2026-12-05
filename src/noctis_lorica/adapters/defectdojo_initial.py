@@ -161,7 +161,10 @@ class InitialImporter:
                     fields = dict(policy, engagement=int(context.native_id), test_title=plan.title,
                                   build_id=running.current["attempt_id"],
                                   deduplication_execution_mode="sync")
-                    client = b._products._client(plan.work, "POST", configuration["import_path"], fields)
+                    client = b._products._submission_client(
+                        plan.work, configuration["import_path"], fields, selected=selected,
+                        stream=plan.stream, generation=generation, running=running,
+                        observed_version=observed_version, recurring=False, prior_history_ids=frozenset())
                     if client._settings != configuration or not current(running):
                         raise InitialImportError("initial submission configuration changed")
                     receipt = client.submit_sarif(selected, stream=plan.stream, generation=generation,
