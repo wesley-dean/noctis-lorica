@@ -220,3 +220,131 @@ class CheckpointStoreTests(unittest.TestCase):
                                 project_id=PROJECT, instance_id="unknown")
         with self.assertRaises(CheckpointStoreError):
             self.store.create(unknown, header_sha256=self.header.sha256, timestamp=TIME)
+
+    def inventory(self, expected_keys=(), **overrides):
+        """Inspect the fixture run with independently supplied synthetic guards."""
+        options = dict(header_sha256=self.header.sha256, expected_keys=expected_keys,
+                       authorize=lambda header: header == self.header,
+                       integrity_verified=lambda: True, quiescent=lambda: True)
+        options.update(overrides)
+        return self.store.inventory(self.header.run_id, **options)
+
+    def test_inventory_mixed_versions_and_states(self):
+        """Retain exact durable histories, not inferred completion or latest state."""
+        discovery = self.store.create(self.key, header_sha256=self.header.sha256,
+                                      timestamp=TIME, schema_version=3)
+        scan_key = CheckpointKey(self.key.deployment_id, self.key.run_id, "scan", "scan",
+                                 project_id=PROJECT, instance_id="scanner-one")
+        scan = self.store.create(scan_key, header_sha256=self.header.sha256,
+                                 timestamp=TIME, schema_version=2)
+        remote_key = CheckpointKey(self.key.deployment_id, self.key.run_id, "consume", "consume_sarif",
+                                   project_id=PROJECT, instance_id="consumer-one",
+                                   scanner_instance_id="scanner-one", analyzer_id="SEMGREP")
+        remote = self.store.create(remote_key, header_sha256=self.header.sha256, timestamp=TIME)
+        running = self.store.update(remote_key, expected_sha256=remote.sha256,
+                                    event=start(remote, generation=generation(new_run_id(), remote=True),
+                                                bindings={"project": "10", "context": "20", "stream": "30"}))
+        unresolved = self.store.update(remote_key, expected_sha256=running.sha256,
+                                       event=abandoned_event(running, TIME))
+        phase_key = CheckpointKey(self.key.deployment_id, self.key.run_id, "scan", "phase")
+        phase = self.store.create(phase_key, header_sha256=self.header.sha256, timestamp=TIME)
+        running_phase = self.store.update(phase_key, expected_sha256=phase.sha256, event=start(phase))
+        success = self.store.update(phase_key, expected_sha256=running_phase.sha256,
+                                    event=finish(running_phase, "success", "confirmed"))
+        expected = tuple(sorted((discovery, scan, unresolved, success), key=lambda row: row.key.filename))
+        before = {p.name: p.read_bytes() for p in self.path.parent.iterdir()}
+        self.assertEqual(self.inventory((remote_key, scan_key)), expected)
+        self.assertEqual({p.name: p.read_bytes() for p in self.path.parent.iterdir()}, before)
+        self.assertEqual(self.inventory(), expected)
+        self.assertEqual(unresolved.state, "indeterminate")
+
+    def test_inventory_empty_missing_and_authority(self):
+        """An empty observation is not proof of expected required coverage."""
+        self.assertEqual(self.inventory(), ())
+        for options in ({"expected_keys": (self.key,)}, {"header_sha256": "0" * 64},
+                        {"authorize": lambda _header: False}, {"integrity_verified": lambda: 1},
+                        {"quiescent": lambda: False}, {"expected_keys": (self.key, self.key)}):
+            with self.subTest(options=tuple(options)), self.assertRaises(CheckpointStoreError):
+                self.inventory(**options)
+        pending = self.create()
+        self.assertEqual(self.inventory((self.key,)), (pending,))
+        observations = iter((True, False))
+        with self.assertRaises(CheckpointStoreError):
+            self.inventory(quiescent=lambda: next(observations))
+        with self.assertRaises(CheckpointStoreError):
+            self.store.inventory(new_run_id(), header_sha256=self.header.sha256, expected_keys=(),
+                                 authorize=lambda _header: True,
+                                 integrity_verified=lambda: True, quiescent=lambda: True)
+
+    def test_inventory_rejects_corruption_and_scope(self):
+        """Reject malformed canonical bytes, wrong filename, header or operation scope."""
+        pending = self.create()
+        other = CheckpointKey(self.key.deployment_id, self.key.run_id, "scan", "phase")
+        wrong_instance = CheckpointKey(self.key.deployment_id, self.key.run_id, "scan", "scan",
+                                       project_id=PROJECT, instance_id="unknown")
+        for payload in (b"{}", pending.record + b"\n",
+                        new_checkpoint(self.key, "0" * 64, TIME).record,
+                        new_checkpoint(other, self.header.sha256, TIME).record):
+            self.path.write_bytes(payload)
+            with self.assertRaises(CheckpointStoreError):
+                self.inventory()
+        self.path.write_bytes(pending.record)
+        bad_path = self.path.parent / wrong_instance.filename
+        bad_path.write_bytes(new_checkpoint(wrong_instance, self.header.sha256, TIME).record)
+        bad_path.chmod(0o600)
+        with self.assertRaises(CheckpointStoreError):
+            self.inventory()
+        bad_path.unlink()
+        self.assertEqual(self.inventory(), (pending,))
+
+    def test_inventory_rejects_unsafe_and_unresolved_entries(self):
+        """Never ignore stages, linked records, unexpected names or unsafe modes."""
+        pending = self.create()
+        for name in (".noctis-record-orphan", ".noctis-inventory-" + new_run_id(),
+                     "checkpoint-invalid.json", "unknown.json"):
+            entry = self.path.parent / name
+            entry.write_bytes(b"{}")
+            entry.chmod(0o600)
+            with self.assertRaises(CheckpointStoreError):
+                self.inventory()
+            self.assertTrue(entry.exists())
+            entry.unlink()
+        self.path.chmod(0o644)
+        with self.assertRaises(CheckpointStoreError):
+            self.inventory()
+        self.path.chmod(0o600)
+        external = self.root / "external.json"
+        external.write_bytes(pending.record)
+        self.path.unlink()
+        self.path.symlink_to(external)
+        with self.assertRaises(CheckpointStoreError):
+            self.inventory()
+        self.assertEqual(external.read_bytes(), pending.record)
+
+    def test_inventory_bounds_and_namespace_change(self):
+        """Reject overflow and a changed file or namespace before returning."""
+        pending = self.create()
+        with patch("noctis_lorica.checkpoint_store.MAX_RUN_ENTRIES", 1):
+            with self.assertRaises(CheckpointStoreError):
+                self.inventory()
+        with patch("noctis_lorica.checkpoint_store.MAX_RUN_CHECKPOINT_BYTES", len(pending.record) - 1):
+            with self.assertRaises(CheckpointStoreError):
+                self.inventory()
+        # A canonical inventory sibling is not a checkpoint or verified evidence.
+        sibling = self.path.parent / ("inventory-" + new_run_id() + ".json")
+        sibling.write_bytes(b"{}")
+        sibling.chmod(0o600)
+        self.assertEqual(self.inventory(), (pending,))
+        calls = 0
+
+        def changing_guard():
+            """Simulate loss of namespace stability between guard observations."""
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                sibling.unlink()
+            return True
+
+        with self.assertRaises(CheckpointStoreError):
+            self.inventory(quiescent=changing_guard)
+        self.assertEqual(self.inventory(), (pending,))
