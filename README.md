@@ -762,3 +762,7 @@ validation is explicitly limited to observed records. See the
 ## Exact-revision scan use case
 
 [ADR-120](doc/adr/ADR-120-establish-exact-revision-scan-composition.md) establishes [single-attempt scan composition](doc/exact-scan.md) with current guarded checkout and scan authority, original pinned runtime and isolated worker-owned workspace. Durable portfolio publication and orchestration remain separate.
+
+## Managed scan checkpoint evidence
+
+[ADR-121](doc/adr/ADR-121-establish-version-two-scan-checkpoint-evidence.md) establishes [version-two scan checkpoints](doc/scan-checkpoint.md) with a prepared manifest digest, durable per-attempt analyzer evidence and conservative uncertain publication recovery. Existing version-one records remain readable.
