@@ -15,6 +15,10 @@ from noctis_lorica.checkpoint import (
 from noctis_lorica.coordination import FilesystemCoordinator, LockKey
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.generation_order import reserve_scan_locked
+from noctis_lorica.generation_inspection import inspect_generation
+from noctis_lorica.generation_publication import GenerationPublisher, _directory_at
+from noctis_lorica.scan_evidence import no_effect_evidence, published_evidence
+from noctis_lorica.scan_manifest import GenerationIdentity, parse_manifest
 from noctis_lorica.record_publication import (
     IndeterminatePublicationError, RecordPublicationError, _directory_identity,
     _parent, _target, publish_record,
@@ -41,7 +45,8 @@ class CheckpointStore:
     """Create, read and transition one explicit operation record at a time.
 
     No implicit pending state, arbitrary overwrite or deletion is exposed.
-    No remote calls, inventory validation or execution authorization occur.
+    Generic transitions perform no remote calls or execution authorization.
+    Managed scan completion additionally verifies actual local evidence.
     """
 
     def __init__(self, identity: StorageIdentity, *,
@@ -120,7 +125,8 @@ class CheckpointStore:
 
     def _write(self, key: CheckpointKey, *, header_sha256: str | None,
                expected_sha256: str | None, timestamp: str | None, event: dict | None,
-               known_credentials: tuple[str, ...], create: bool) -> Checkpoint:
+               known_credentials: tuple[str, ...], create: bool, schema_version: int = 1,
+               scan_guard: Callable[[], bool] | None = None) -> Checkpoint:
         """Validate, compare, publish and read back under one local lock.
 
         An uncertain replacement, readback or release requires reconciliation.
@@ -134,12 +140,16 @@ class CheckpointStore:
                 if create:
                     if old is not None or header.sha256 != header_sha256:
                         raise CheckpointConflictError("checkpoint exists or original header changed")
-                    updated = new_checkpoint(key, header.sha256, timestamp, known_credentials=known_credentials)
+                    updated = new_checkpoint(key, header.sha256, timestamp, known_credentials=known_credentials,
+                                             schema_version=schema_version)
                 else:
                     if old.sha256 != expected_sha256:
                         raise CheckpointConflictError("checkpoint revision changed")
                     updated = advance_checkpoint(old, event, known_credentials=known_credentials)
-                if key.scan and updated.state == "running":
+                if updated.schema_version == 2 and updated.state in ("success", "failed"):
+                    if scan_guard is None or scan_guard() is not True:
+                        raise CheckpointStoreError("managed scan terminal evidence requires independent verification")
+                if key.scan and updated.state == "running" and old.state != "running":
                     # Reserve order before exposing a runnable scan attempt.
                     reserve_scan_locked(self._identity, updated, mode=self._mode)
                 attempted = True
@@ -154,6 +164,8 @@ class CheckpointStore:
                 observed = self._read_locked(key, header, known_credentials=known_credentials)
                 if observed != updated:
                     raise CheckpointStoreError("checkpoint publication differs")
+            if scan_guard is not None and scan_guard() is not True:
+                raise CheckpointStoreError("scan outcome protection changed")
             return observed
         except CheckpointConflictError:
             raise
@@ -163,18 +175,20 @@ class CheckpointStore:
             raise CheckpointStoreError("checkpoint update rejected before replacement") from None
 
     def create(self, key: CheckpointKey, *, header_sha256: str, timestamp: str,
-               known_credentials: tuple[str, ...] = ()) -> Checkpoint:
+               known_credentials: tuple[str, ...] = (), schema_version: int = 1) -> Checkpoint:
         """Publish a new pending checkpoint once for the original header.
 
         :param key: Exact selected operation identity.
         :param header_sha256: Independently retained original run header digest.
         :param timestamp: Explicit canonical UTC observation time.
+        :param schema_version: One for legacy records; two for managed scan execution.
         :param known_credentials: Explicit already-known credential values.
         :returns: Newly published pending record.
         :raises CheckpointStoreError: Rejected, conflicting or indeterminate creation.
         """
         return self._write(key, header_sha256=header_sha256, expected_sha256=None, timestamp=timestamp,
-                           event=None, known_credentials=known_credentials, create=True)
+                           event=None, known_credentials=known_credentials, create=True,
+                           schema_version=schema_version)
 
     def update(self, key: CheckpointKey, *, expected_sha256: str, event: dict,
                known_credentials: tuple[str, ...] = ()) -> Checkpoint:
@@ -189,3 +203,106 @@ class CheckpointStore:
         """
         return self._write(key, header_sha256=None, expected_sha256=expected_sha256, timestamp=None,
                            event=event, known_credentials=known_credentials, create=False)
+
+    def finish_scan(self, key: CheckpointKey, *, expected_sha256: str, timestamp: str,
+                    publication: str, authorized: Callable[[], bool], quiescent: Callable[[], bool],
+                    no_effect: Callable[[], bool] | None = None,
+                    known_credentials: tuple[str, ...] = ()) -> Checkpoint:
+        """Resolve a version-two attempt from independently verified local evidence.
+
+        Require caller-owned current authority, stable protected storage,
+        operation ownership, former-writer quiescence and retention exclusion
+        throughout both report observation and checkpoint CAS. Observe under
+        report-run coordination; release before acquiring run-allocation.
+        No-effect additionally requires caller-established absence of prior
+        publication/retirement, not merely a missing destination today.
+        An absent or unsafe parent is not evidence of no effect. The caller
+        must establish the exact report-run parent before starting work.
+        Never infer success from a stage, current manifest digest or filename.
+
+        :param key: Exact original scan checkpoint scope.
+        :param expected_sha256: Independently retained checkpoint CAS digest.
+        :param timestamp: Canonical UTC outcome observation time.
+        :param publication: Published or no_effect; uncertainty stays unresolved.
+        :param authorized: Current exact outcome/reconciliation authorizer.
+        :param quiescent: Independent protection and former-writer verifier.
+        :param no_effect: Required for no_effect; independent evidence that no
+            publication occurred or was retired, beyond current path absence.
+        :param known_credentials: Explicit known disclosure values.
+        :returns: Durable terminal scan checkpoint after normal release.
+        :raises CheckpointStoreError: Rejected, conflicting or uncertain outcome.
+        """
+        def guard() -> bool:
+            """Require literal current authority and quiescence."""
+            try:
+                return (callable(authorized) and authorized() is True
+                        and callable(quiescent) and quiescent() is True
+                        and (publication != "no_effect"
+                             or (callable(no_effect) and no_effect() is True)))
+            except Exception:
+                return False
+
+        try:
+            if publication not in ("published", "no_effect") or not guard():
+                raise CheckpointStoreError("scan outcome authority unavailable")
+            prior = self.load(key, known_credentials=known_credentials)
+            if prior.sha256 != expected_sha256:
+                raise CheckpointConflictError("checkpoint revision changed")
+            if prior.schema_version != 2 or prior.state not in ("running", "indeterminate"):
+                raise CheckpointStoreError("unresolved managed scan required")
+            header = self._runs.load(key.run_id, expected_sha256=prior.header_sha256,
+                                     known_credentials=known_credentials)
+            original_plugin = next(row for row in header.document()["plugins"]["snapshot"]["instances"]
+                                   if row["instance_id"] == key.instance_id)
+            current = prior.current
+            intent = current["scan_evidence"]
+            generation = GenerationIdentity(key.deployment_id, key.run_id, key.project_id,
+                                            key.instance_id, current["generation"]["generation_id"])
+            parts = ("reports", key.project_id, key.run_id, generation.generation_id)
+            with GenerationPublisher(self._identity, timeout_seconds=self._timeout).lock(generation):
+                if not guard():
+                    raise CheckpointStoreError("scan outcome authority unavailable")
+                if publication == "published":
+                    prepared = intent["prepared_manifest_sha256"]
+                    if prepared is None:
+                        raise CheckpointStoreError("independent manifest digest unavailable")
+                    manifest, digest, canonical = inspect_generation(
+                        self._identity, key.project_id, key.run_id, generation.generation_id,
+                        expected_sha256=prepared, quiescent=guard)
+                    if (manifest.identity != generation or digest != prepared or not canonical):
+                        raise CheckpointStoreError("published scan identity mismatch")
+                    manifest = parse_manifest(manifest.record, known_credentials=known_credentials)
+                    plugin = manifest.document()["plugin"]
+                    if any(plugin[field] != original_plugin[field] for field in plugin):
+                        raise CheckpointStoreError("published scan plugin differs from original header")
+                    evidence = published_evidence(manifest)
+                    if evidence["expected_analyzers"] != intent["expected_analyzers"]:
+                        raise CheckpointStoreError("published scan analyzer scope mismatch")
+                else:
+                    with _parent(self._identity, parts) as parent:
+                        stamp = _stamp(os.fstat(parent))
+                        if _directory_at(parent, parts[-1], self._identity.device) is not None:
+                            raise CheckpointStoreError("scan publication exists")
+                        with _parent(self._identity, parts) as reopened:
+                            if (_stamp(os.fstat(reopened)) != stamp
+                                    or _directory_at(reopened, parts[-1], self._identity.device) is not None
+                                    or _stamp(os.fstat(parent)) != stamp):
+                                raise CheckpointStoreError("scan namespace changed")
+                    evidence = no_effect_evidence(intent)
+                    digest = None
+                if not guard():
+                    raise CheckpointStoreError("scan outcome authority unavailable")
+            state = "success" if evidence["outcome"] == "success" else "failed"
+            reason = ("confirmed" if state == "success" else "definite_failure")
+            if prior.state == "indeterminate":
+                reason = ("reconciled_success" if state == "success" else
+                          "reconciled_failure" if publication == "published" else "reconciled_no_effect")
+            event = dict(current, state=state, reason=reason, timestamp=timestamp,
+                         generation=dict(current["generation"], manifest_sha256=digest),
+                         scan_evidence=evidence)
+        except CheckpointConflictError:
+            raise
+        except (ApplicationError, OSError, TypeError, ValueError, KeyError, StopIteration):
+            raise CheckpointStoreError("scan outcome verification rejected or incomplete") from None
+        return self._write(key, header_sha256=None, expected_sha256=expected_sha256, timestamp=None,
+                           event=event, known_credentials=known_credentials, create=False, scan_guard=guard)

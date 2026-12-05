@@ -1,4 +1,4 @@
-"""Define version-one operation checkpoints and append-only transition history.
+"""Define versioned operation checkpoints and append-only transition history.
 
 The pure state machine records caller-validated evidence. It cannot establish
 remote effects, current authorization, quiescence, or generation integrity.
@@ -14,6 +14,7 @@ from noctis_lorica.errors import ApplicationError
 from noctis_lorica.observation_protocol import _bindings, _digest, _path, _text, _token
 from noctis_lorica.run_header import _canonical, _hash
 from noctis_lorica.scan_manifest import _timestamp, _uuid
+from noctis_lorica.scan_evidence import validate_scan_evidence, validate_scan_step
 
 MAX_CHECKPOINT_BYTES = 16 * 1024 * 1024
 MAX_EVENTS = 10_000
@@ -127,9 +128,9 @@ def _generation(value: object, key: CheckpointKey, state: str) -> None:
         _digest(generation["artifact_sha256"])
 
 
-def _event(key: CheckpointKey, value: object) -> dict:
+def _event(key: CheckpointKey, value: object, *, version: int = 1) -> dict:
     """Validate one closed transition event before comparing its history."""
-    row = _object(value, _EVENT_FIELDS)
+    row = _object(value, _EVENT_FIELDS | ({"scan_evidence"} if version == 2 else set()))
     state = row["state"]
     if state not in ("pending", "running", "success", "failed", "skipped", "indeterminate"):
         raise CheckpointError("invalid checkpoint state")
@@ -139,6 +140,8 @@ def _event(key: CheckpointKey, value: object) -> dict:
                 or any(row[field] is not None for field in
                        ("attempt_id", "generation", "bindings", "remote_operation_id"))):
             raise CheckpointError("invalid unattempted event")
+        if version == 2:
+            validate_scan_evidence(row)
         return row
     _uuid(row["attempt_id"])
     if key.scan or key.remote:
@@ -154,6 +157,10 @@ def _event(key: CheckpointKey, value: object) -> dict:
             raise CheckpointError("new attempt cannot claim remote operation result")
     elif row["bindings"] is not None or row["remote_operation_id"] is not None:
         raise CheckpointError("unexpected remote evidence")
+    if version == 2:
+        if row["attempt_id"] in (key.run_id, key.project_id, row["generation"]["generation_id"]):
+            raise CheckpointError("overlapping scan attempt identity")
+        validate_scan_evidence(row)
     return row
 
 
@@ -165,7 +172,7 @@ def _preserve_bindings(previous: dict, current: dict, *, extend: bool) -> None:
 
 
 def _step(key: CheckpointKey, previous: dict, row: dict,
-          attempts: set[str], generations: set[str]) -> None:
+          attempts: set[str], generations: set[str], *, version: int = 1) -> None:
     """Validate one allowed transition and maintain distinct attempt identities.
 
     Explicit reconciliation reasons represent caller-established observations,
@@ -190,18 +197,32 @@ def _step(key: CheckpointKey, previous: dict, row: dict,
         return
     if before == "pending" and after == "skipped":
         return
+    if version == 2 and before == "running" and after == "running":
+        if reason != "prepared" or row["attempt_id"] != previous["attempt_id"] or row["generation"] != previous["generation"]:
+            raise CheckpointError("invalid scan preparation")
+        validate_scan_step(previous, row)
+        return
     if before == "running":
         allowed = {"success": ("confirmed",), "failed": ("definite_failure",),
                    "indeterminate": ("uncertain_remote_effect", "abandoned_remote")}
-        if not key.remote:
+        if version == 2:
+            allowed["indeterminate"] = ("uncertain_local_publication", "abandoned_local_unknown")
+        elif not key.remote:
             allowed["failed"] += ("abandoned_local",)
             del allowed["indeterminate"]
+    elif before == "indeterminate" and version == 2:
+        allowed = {"success": ("reconciled_success",), "failed": ("reconciled_failure", "reconciled_no_effect")}
     elif before == "indeterminate" and key.remote:
         allowed = {"success": ("reconciled_success",), "failed": ("reconciled_no_effect",)}
     else:
         raise CheckpointError("checkpoint state is terminal or transition invalid")
     if reason not in allowed.get(after, ()) or row["attempt_id"] != previous["attempt_id"]:
         raise CheckpointError("invalid checkpoint transition")
+    if version == 2:
+        validate_scan_step(previous, row)
+        if (reason == "reconciled_no_effect" and row["scan_evidence"]["publication"] != "no_effect"
+                or reason == "reconciled_failure" and row["scan_evidence"]["publication"] != "published"):
+            raise CheckpointError("invalid scan reconciliation reason")
     if key.scan:
         old, new = previous["generation"], row["generation"]
         if any(new[field] != old[field] for field in old if field != "manifest_sha256"):
@@ -235,6 +256,11 @@ class Checkpoint:
         return json.loads(self.record)
 
     @property
+    def schema_version(self) -> int:
+        """Return the immutable checkpoint schema version."""
+        return self.document()["schema_version"]
+
+    @property
     def current(self) -> dict:
         """Return a detached copy of the final transition event."""
         return self.document()["history"][-1]
@@ -248,7 +274,7 @@ class Checkpoint:
 def parse_checkpoint(record: bytes, *, known_credentials: tuple[str, ...] = ()) -> Checkpoint:
     """Validate exact canonical JSON and replay every declared transition.
 
-    :param record: Complete bounded canonical version-one checkpoint.
+    :param record: Complete bounded canonical version-one or managed version-two checkpoint.
     :param known_credentials: Explicit already-known credential values.
     :returns: Validated immutable checkpoint.
     :raises CheckpointError: Invalid identity, history, encoding or disclosure.
@@ -258,22 +284,25 @@ def parse_checkpoint(record: bytes, *, known_credentials: tuple[str, ...] = ()) 
     try:
         value = _object(_decode(record), _FIELDS)
         guard_nonsecret_json(value, known_credentials=known_credentials)
-        if _canonical(value) != record or type(value["schema_version"]) is not int or value["schema_version"] != 1:
+        version = value["schema_version"]
+        if _canonical(value) != record or type(version) is not int or version not in (1, 2):
             raise CheckpointError("invalid checkpoint version or representation")
         key = CheckpointKey(**value["key"])
+        if version == 2 and (not key.scan or key.operation != "scan"):
+            raise CheckpointError("version two is reserved for scan execution")
         if asdict(key) != value["key"]:
             raise CheckpointError("incomplete checkpoint key")
         _digest(value["header_sha256"])
         history = value["history"]
         if type(history) is not list or not 1 <= len(history) <= MAX_EVENTS:
             raise CheckpointError("invalid checkpoint history length")
-        previous = _event(key, history[0])
+        previous = _event(key, history[0], version=version)
         if previous["state"] != "pending":
             raise CheckpointError("checkpoint must begin pending")
         attempts, generations = set(), set()
         for item in history[1:]:
-            row = _event(key, item)
-            _step(key, previous, row, attempts, generations)
+            row = _event(key, item, version=version)
+            _step(key, previous, row, attempts, generations, version=version)
             previous = row
         return Checkpoint(key, value["header_sha256"], record)
     except (ApplicationError, TypeError, ValueError, KeyError, RecursionError, OverflowError):
@@ -281,14 +310,25 @@ def parse_checkpoint(record: bytes, *, known_credentials: tuple[str, ...] = ()) 
 
 
 def new_checkpoint(key: CheckpointKey, header_sha256: str, timestamp: str, *,
-                   known_credentials: tuple[str, ...] = ()) -> Checkpoint:
-    """Create an explicit pending declaration, without performing any work."""
+                   known_credentials: tuple[str, ...] = (), schema_version: int = 1) -> Checkpoint:
+    """Create explicit pending state; version two opts into managed scan evidence.
+
+    :param key: Independently selected operation key.
+    :param header_sha256: Independently retained original run header digest.
+    :param timestamp: Canonical UTC observation time.
+    :param known_credentials: Explicit already-known credential values.
+    :param schema_version: One for legacy records, two for managed scan execution.
+    :returns: Validated pending checkpoint.
+    :raises CheckpointError: Invalid or unsupported checkpoint declaration.
+    """
     if type(key) is not CheckpointKey:
         raise CheckpointError("invalid checkpoint key")
-    return parse_checkpoint(_canonical({"schema_version": 1, "key": asdict(key),
-        "header_sha256": header_sha256, "history": [{"state": "pending", "timestamp": timestamp,
-        "reason": "created", "attempt_id": None, "generation": None, "bindings": None,
-        "remote_operation_id": None}]}), known_credentials=known_credentials)
+    event = {"state": "pending", "timestamp": timestamp, "reason": "created",
+             "attempt_id": None, "generation": None, "bindings": None, "remote_operation_id": None}
+    if schema_version == 2:
+        event["scan_evidence"] = None
+    return parse_checkpoint(_canonical({"schema_version": schema_version, "key": asdict(key),
+        "header_sha256": header_sha256, "history": [event]}), known_credentials=known_credentials)
 
 
 def advance_checkpoint(checkpoint: Checkpoint, event: dict, *,
@@ -320,11 +360,15 @@ def abandoned_event(checkpoint: Checkpoint, timestamp: str) -> dict:
     """Classify a running attempt only after the caller establishes quiescence.
 
     No age, PID, lock release or wall-clock observation establishes abandonment.
-    A remote attempt may already have mutated its destination. The caller
-    must hold the applicable external ownership/stream coordination.
+    Remote attempts may have mutated their destination; version-two local
+    scans may have published a generation. The caller must hold applicable
+    external ownership and coordination. Neither is a definite failure.
     """
     if checkpoint.state != "running":
         raise CheckpointError("only running attempts can be classified abandoned")
+    if checkpoint.schema_version == 2:
+        return dict(checkpoint.current, timestamp=timestamp, state="indeterminate",
+                    reason="abandoned_local_unknown")
     return dict(checkpoint.current, timestamp=timestamp,
                 state="indeterminate" if checkpoint.key.remote else "failed",
                 reason="abandoned_remote" if checkpoint.key.remote else "abandoned_local")

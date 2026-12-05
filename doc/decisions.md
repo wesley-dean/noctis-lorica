@@ -914,6 +914,10 @@ and multipart import remain separate.
 
 [ADR-120](adr/ADR-120-establish-exact-revision-scan-composition.md) composes exact checkout into a fresh worker-owned source directory with independent current scan eligibility, original pinned runtime and plugin identity and bounded credential-free scanner invocation. Retain exact attempt evidence and workspace without inferring quiescence; ordinary standalone checkout retains its owned cleanup. No unchanged-revision shortcut, implicit fallback or consumer invocation. Durable publication and portfolio checkpoint integration remain separate.
 
+### ADR-121: Establish Version-Two Scan Checkpoint Evidence
+
+[ADR-121](adr/ADR-121-establish-version-two-scan-checkpoint-evidence.md) adds an explicit version-two scan checkpoint with analyzer outcomes subordinate to one original attempt, a prepared manifest digest before publication, and an unresolved local publication barrier. Terminal transitions independently verify exact published evidence or established no effect; partial and failed coverage remains failed required work, with verified individual references when available. Version-one records and generation order remain compatible; no independent analyzer reservation or delivery authority is introduced.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
