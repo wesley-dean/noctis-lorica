@@ -805,6 +805,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-146](ADR-146-compose-independent-named-consumer-delivery.md) Compose one explicit named consumer phase over independently verified expected streams and exact durable checkpoint/source evidence. Reverify original successful managed scan, reservation, plugin fingerprint and individual report bytes, prepare shared parents only for eligible work, and select existing initial or recurring native import by independently resolved binding. Continue only independently contained work; retain all incomplete outcomes without repeating confirmed work or scanning. No implicit checkpoint/order initialization or provider qualification expansion.
 
+### ADR-147: Establish Protected Named-Consumer Operational Plan
+
+[ADR-147](ADR-147-establish-protected-named-consumer-operational-plan.md) Require a separate protected bounded versioned operator plan for one independently pinned consumer run and selected destination, original artifacts, current source and native association scope. Validate exact original/current instance identity, nonsecret credential binding, complete declared expected work and individually scoped evidence references, including explicit initialization proof selections. Independent evidence verification is required and no input or digest alone is a mutation grant. Actual runtime authority, protection and completion remain separately established.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -954,3 +958,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-144: Select Exact Checkpoint-Based Retry Work](ADR-144-select-exact-checkpoint-based-retry-work.md)
 - [ADR-145: Compose Explicit Shared Consumer Parent Readiness](ADR-145-compose-explicit-shared-consumer-parent-readiness.md)
 - [ADR-146: Compose Independent Named Consumer Delivery](ADR-146-compose-independent-named-consumer-delivery.md)
+- [ADR-147: Establish Protected Named-Consumer Operational Plan](ADR-147-establish-protected-named-consumer-operational-plan.md)
