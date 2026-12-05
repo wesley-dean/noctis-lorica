@@ -14,7 +14,7 @@ from noctis_lorica.name_allocation import select_automatic_name, select_explicit
 from noctis_lorica.project_registry import (
     ConsumerBinding, ProjectRecord, SourceBinding, SourceMetadata, _identifier,
 )
-from noctis_lorica.registry_mutation import RegistryWriter
+from noctis_lorica.registry_mutation import RegistryMutation, RegistryWriter
 from noctis_lorica.registry_reader import MAX_PROJECTS, RegistrySnapshot
 
 # Bound distinct remote candidates per source; the selected candidate is
@@ -166,7 +166,9 @@ def _observe(snapshot: RegistrySnapshot, request: AllocationRequest, name: str,
 
 
 def _reserve_one(writer: RegistryWriter, request: AllocationRequest,
-                 claims: tuple[NameClaim, ...], authorize: AllocationAuthorizer) -> ProjectRecord:
+                 claims: tuple[NameClaim, ...], authorize: AllocationAuthorizer, *,
+                 reserve: Callable[[RegistryMutation, AllocationRequest, str], ProjectRecord] | None = None,
+                 ) -> ProjectRecord:
     """Select and reserve one candidate under the enclosing allocation lock.
 
     Retain existing owners unchanged. On new registration, protect pending
@@ -178,6 +180,7 @@ def _reserve_one(writer: RegistryWriter, request: AllocationRequest,
     :param request: One admitted source and its selected destinations.
     :param claims: Complete supplied bootstrap declaration inventory.
     :param authorize: Independent current local authority predicate.
+    :param reserve: Internal exact-candidate publication collaborator, or legacy register.
     :returns: Existing or newly reserved registry record after normal release.
     :raises ApplicationError: Conflict, ambiguity, denial or storage failure.
     """
@@ -219,7 +222,8 @@ def _reserve_one(writer: RegistryWriter, request: AllocationRequest,
             if current != snapshot or current.record_sizes != snapshot.record_sizes:
                 raise CoordinatedNameError("registry changed; name allocation requires reconciliation")
             _authorize(authorize, current, request, candidate, claims)
-            record = mutation.register(request.source, request.metadata, candidate)
+            record = (mutation.register(request.source, request.metadata, candidate)
+                      if reserve is None else reserve(mutation, request, candidate))
         return record
     raise CoordinatedNameError("remote name candidate budget exhausted")
 

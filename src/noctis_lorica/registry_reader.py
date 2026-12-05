@@ -272,10 +272,10 @@ def _number(token: str) -> int:
     """Accept only exact integer tokens used by supported record versions.
 
     :param token: Decoder-supplied numeric token.
-    :returns: Integer one through four.
+    :returns: Integer one through five.
     :raises RegistryReadError: Unsupported numeric value.
     """
-    if token not in ("1", "2", "3", "4"):
+    if token not in ("1", "2", "3", "4", "5"):
         raise RegistryReadError("invalid registry JSON number")
     return int(token)
 

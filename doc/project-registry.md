@@ -695,3 +695,48 @@ must be deployed before version-four writes. Ordinary updates and later
 source/lifecycle transitions preserve this history. Existing inspection
 exposes the guarded audit; no new command, remote mutation or empirical
 qualification is provided.
+
+## Recoverable project registration and settings initialization
+
+[ADR-126](adr/ADR-126-establish-recoverable-project-registration-and-settings-initialization.md)
+composes destination-aware allocation and exclusive UUID-keyed settings
+creation. Provision protected config/projects directories before use.
+Supply independently validated current deployment, admitted exact
+source, complete bootstrap claims, scoped occupancy and separate
+initialization authority. The latter receives snapshot, request, owner,
+phase and observed validated settings (or None). The phases are reserve,
+create, recover_missing, recover_existing, existing and complete.
+Recovery requires independent provenance, former-writer quiescence
+and current permission; a missing file alone is not evidence of no
+prior effect.
+
+~~~python
+from noctis_lorica.project_registration import register_project
+
+result = register_project(
+    observed_storage, registry_id=expected_registry_uuid,
+    request=admitted_source, claims=complete_bootstrap_claims,
+    current_deployment=validated_current_deployment,
+    authorize_allocation=current_allocation_authority,
+    authorize_initialization=current_initialization_authority,
+)
+~~~
+
+The allocation lock spans the use case. New version-five records
+publish pending together with immutable UUID and name; the exact
+config/projects/<uuid>.json file is then created with empty overrides
+using protected same-parent exclusive publication. Existing validated
+settings are never overwritten. A current pending record with valid
+settings may complete after independent recovery authority; a pending
+record with absent settings may create only when independently
+established safe. A surviving private stage, corrupt file, missing
+established settings or orphaned configuration is unresolved; do
+not delete it or infer a fresh identity. Inactive owners are returned
+unchanged. Pending active projects are denied consequential work.
+
+Version-five readers preserve earlier versions and all prior history
+arrays; deploy compatible readers before writing v5. The initialization
+state is exposed by registry inspection and cannot be changed through
+ordinary updates. Settings schema remains v1. Actual shared-storage
+qualification, independently authorized recovery and the zero-touch
+discovery scenario remain separate.

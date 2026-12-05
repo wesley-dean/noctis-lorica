@@ -137,7 +137,7 @@ class RegistryReaderTests(unittest.TestCase):
         self.assertEqual(record.historical_sources, (SourceBinding("old-forge", "42"),))
         self.assertEqual(record.source_migration_history[0].reason, "verified migration")
         self.assertEqual(path.read_bytes(), original)
-        for invalid in (b"0", b"5", b"3.0", b"3e0", b"-3", b"true", b"NaN"):
+        for invalid in (b"0", b"6", b"3.0", b"3e0", b"-3", b"true", b"NaN"):
             with self.subTest(version=invalid):
                 path.write_bytes(original.replace(b'"schema_version": 3', b'"schema_version": ' + invalid))
                 with self.assertRaises(RegistryReadError):
@@ -164,7 +164,7 @@ class RegistryReaderTests(unittest.TestCase):
         self.assertEqual(record.historical_names, ("old-name",))
         self.assertEqual(record.name_reconciliation_history[0].bindings, record.consumer_bindings)
         self.assertEqual(path.read_bytes(), original)
-        for invalid in (b"0", b"3", b"5", b"4.0", b"4e0", b"-4", b"true", b"NaN"):
+        for invalid in (b"0", b"3", b"6", b"4.0", b"4e0", b"-4", b"true", b"NaN"):
             with self.subTest(version=invalid):
                 path.write_bytes(original.replace(b'"schema_version": 4', b'"schema_version": ' + invalid))
                 with self.assertRaises(RegistryReadError):
@@ -172,6 +172,28 @@ class RegistryReaderTests(unittest.TestCase):
         document = json.loads(original)
         del document["name_reconciliation_history"]
         path.write_text(json.dumps(document), encoding="utf-8")
+        with self.assertRaises(RegistryReadError):
+            self.reader.read()
+
+    def test_version_five_pending_and_complete(self):
+        """Read exact v5 states and reject unknown or inconsistent initialization."""
+        self.initialize_fixture()
+        path = self.write_record(
+            schema_version=5, lifecycle_history=[], source_migration_history=[],
+            name_reconciliation_history=[], initialization_state="pending",
+        )
+        self.assertEqual(self.reader.read().by_id(_FIRST).initialization_state, "pending")
+        original = json.loads(path.read_bytes())
+        for value in ("complete", "unknown", None, True):
+            document = dict(original, initialization_state=value)
+            path.write_text(json.dumps(document), encoding="utf-8")
+            if value == "complete":
+                self.assertEqual(self.reader.read().by_id(_FIRST).initialization_state, "complete")
+            else:
+                with self.assertRaises(RegistryReadError):
+                    self.reader.read()
+        del original["initialization_state"]
+        path.write_text(json.dumps(original), encoding="utf-8")
         with self.assertRaises(RegistryReadError):
             self.reader.read()
 
