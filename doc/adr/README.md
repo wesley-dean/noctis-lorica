@@ -715,6 +715,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-125](ADR-125-establish-explicit-audited-project-name-reconciliation.md) establishes a separately authorized local alignment to verified existing native destination identities, coordinated with new allocations and shared Product intent. Require complete scope, claims and current native/occupancy evidence, and reject stale, ambiguous or conflicting state without remote mutation. Version-four records retain former names and exact association audit while preserving earlier schemas and histories. Remote rename, unbound reconciliation, live provider and shared-storage qualification remain separate.
 
+### ADR-126: Establish Recoverable Project Registration and Settings Initialization
+
+[ADR-126](ADR-126-establish-recoverable-project-registration-and-settings-initialization.md) establishes version-five pending registration as an atomic UUID/name reservation and separates exclusive minimal editable settings publication from completion. Deny consequential work while pending, preserve existing edits, require independently authorized recovery of distinguishable partial states, and reject missing established settings or unresolved staging. Legacy records remain readable and settings schema stays unchanged. Discovery composition and actual shared-storage qualification remain separate.
+
 <!-- adrctl-generated-footer -->
 
 
@@ -846,3 +850,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-123: Establish Bounded Managed Scan Portfolio Integration](ADR-123-establish-bounded-managed-scan-portfolio-integration.md)
 - [ADR-124: Establish Coordinated Project Name Allocation](ADR-124-establish-coordinated-project-name-allocation.md)
 - [ADR-125: Establish Explicit Audited Project Name Reconciliation](ADR-125-establish-explicit-audited-project-name-reconciliation.md)
+- [ADR-126: Establish Recoverable Project Registration and Settings Initialization](ADR-126-establish-recoverable-project-registration-and-settings-initialization.md)

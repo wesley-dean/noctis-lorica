@@ -115,6 +115,8 @@ def _check(
         return EligibilityDecision(EligibilityStatus.DENIED, "target_mismatch")
     if record.lifecycle != "active":
         return _exclusion(work, "inactive")
+    if record.initialization_state == "pending":
+        return EligibilityDecision(EligibilityStatus.DENIED, "project_initialization_pending")
     try:
         configuration = current_configuration(record)
         if type(configuration) is not ForgeConfiguration:

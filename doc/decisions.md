@@ -934,6 +934,10 @@ and multipart import remain separate.
 
 [ADR-125](adr/ADR-125-establish-explicit-audited-project-name-reconciliation.md) establishes a separately authorized local alignment to verified existing native destination identities, coordinated with new allocations and shared Product intent. Require complete scope, claims and current native/occupancy evidence, and reject stale, ambiguous or conflicting state without remote mutation. Version-four records retain former names and exact association audit while preserving earlier schemas and histories. Remote rename, unbound reconciliation, live provider and shared-storage qualification remain separate.
 
+### ADR-126: Establish Recoverable Project Registration and Settings Initialization
+
+[ADR-126](adr/ADR-126-establish-recoverable-project-registration-and-settings-initialization.md) establishes version-five pending registration as an atomic UUID/name reservation and separates exclusive minimal editable settings publication from completion. Deny consequential work while pending, preserve existing edits, require independently authorized recovery of distinguishable partial states, and reject missing established settings or unresolved staging. Legacy records remain readable and settings schema stays unchanged. Discovery composition and actual shared-storage qualification remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

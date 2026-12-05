@@ -136,6 +136,7 @@ def check_name_reconciliation(snapshot: RegistrySnapshot, record: ProjectRecord,
     if (type(record) is not ProjectRecord or type(command) is not NameReconciliationCommand
             or command.project_id != record.project_id or command.deployment_id != record.deployment_id
             or command.previous != record.allocated_name or record.lifecycle != "active"
+            or record.initialization_state == "pending"
             or snapshot.by_id(record.project_id) != record
             or set(command.bindings) != {item for item in record.consumer_bindings if item.kind == "project"}
             or any(item.consumer_instance_id not in {binding.consumer_instance_id for binding in command.bindings}
@@ -151,6 +152,10 @@ def check_name_reconciliation(snapshot: RegistrySnapshot, record: ProjectRecord,
             raise RegistryMutationError("ambiguous native destination reservation")
 
 
+# Trusted local authorization; no network or nested registry coordination.
+InitializationAuthorizer = Callable[[RegistrySnapshot, ProjectRecord], bool]
+
+
 class RegistryMutation(Protocol):
     """One lock-scoped starting snapshot and at most one mutation attempt."""
 
@@ -161,6 +166,16 @@ class RegistryMutation(Protocol):
 
     def register(self, source: SourceBinding, metadata: SourceMetadata, allocated_name: str) -> ProjectRecord:
         """Reserve one new identity or return its existing source owner."""
+        ...
+
+    def register_pending(self, source: SourceBinding, metadata: SourceMetadata, allocated_name: str, *,
+                         authorize: InitializationAuthorizer) -> ProjectRecord:
+        """Reserve a new project together with its durable initialization obligation."""
+        ...
+
+    def complete_initialization(self, expected: ProjectRecord, *,
+                                authorize: InitializationAuthorizer) -> ProjectRecord:
+        """Publish completion only after independently verified settings."""
         ...
 
     def update(self, expected: ProjectRecord, replacement: ProjectRecord) -> ProjectRecord:
@@ -218,6 +233,8 @@ def _encode(record: ProjectRecord) -> bytes:
         for event in events:
             event["bindings"] = list(event["bindings"])
         document["name_reconciliation_history"] = events
+    if record.schema_version < 5:
+        del document["initialization_state"]
     guard_nonsecret_json(document)
     data = json.dumps(document, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
     if len(data) > MAX_RECORD_BYTES:
@@ -275,6 +292,29 @@ class _Transaction:
         :returns: Existing owner or locally published new project record.
         :raises ApplicationError: Invalid input, conflict or publication failure.
         """
+        return self._register(source, metadata, allocated_name, pending_authorizer=None)
+
+    def register_pending(self, source: SourceBinding, metadata: SourceMetadata, allocated_name: str, *,
+                         authorize: InitializationAuthorizer) -> ProjectRecord:
+        """Publish an exact new UUID/name and pending initialization in one record.
+
+        The trusted local callback checks independent first-use authority and
+        absence of prior settings/staging for the new UUID before publication.
+        An existing current owner is retained, never implicitly upgraded.
+
+        :param source: Independently admitted native source.
+        :param metadata: Validated source observation.
+        :param allocated_name: Exact selected allocation candidate.
+        :param authorize: Independent current local first-use authorizer.
+        :returns: Existing owner or durable new pending registration.
+        """
+        if not callable(authorize):
+            raise RegistryMutationError("missing pending registration authority")
+        return self._register(source, metadata, allocated_name, pending_authorizer=authorize)
+
+    def _register(self, source: SourceBinding, metadata: SourceMetadata, allocated_name: str, *,
+                  pending_authorizer: InitializationAuthorizer | None) -> ProjectRecord:
+        """Publish a legacy reservation or a managed pending registration."""
         snapshot = self._begin()
         if type(source) is not SourceBinding or type(metadata) is not SourceMetadata:
             raise RegistryMutationError("invalid registration input")
@@ -285,10 +325,48 @@ class _Transaction:
         if snapshot.source_reservations(source):
             raise RegistryMutationError("source has a historical reservation")
         select_explicit_name(allocated_name, occupied=snapshot.occupied_names)
-        record = ProjectRecord(1, self._identity.deployment_id, new_project_id(), source,
-                               metadata, allocated_name, "active", (), (), (), ())
+        record = ProjectRecord(
+            1 if pending_authorizer is None else 5, self._identity.deployment_id,
+            new_project_id(), source, metadata, allocated_name, "active", (), (), (), (),
+            initialization_state=None if pending_authorizer is None else "pending",
+        )
+        if pending_authorizer is not None:
+            try:
+                allowed = pending_authorizer(snapshot, record)
+            except Exception:
+                raise RegistryMutationError("pending registration authority unavailable") from None
+            if allowed is not True:
+                raise RegistryMutationError("pending registration denied")
         self._publish(record, previous=None)
         return record
+
+    def complete_initialization(self, expected: ProjectRecord, *,
+                                authorize: InitializationAuthorizer) -> ProjectRecord:
+        """Complete the exact active pending record after current local verification.
+
+        The caller must retain applicable coordination and independently
+        corroborate protected UUID-keyed settings. No missing-state repair
+        or legacy upgrade is inferred by this persistence operation.
+
+        :param expected: Exact prior active managed pending record.
+        :param authorize: Trusted local current authority and settings check.
+        :returns: Published complete record after normal scope exit.
+        :raises ApplicationError: Stale, ineligible, denied or uncertain mutation.
+        """
+        snapshot = self._begin()
+        if (type(expected) is not ProjectRecord or expected.schema_version != 5
+                or expected.initialization_state != "pending" or expected.lifecycle != "active"
+                or snapshot.by_id(expected.project_id) != expected):
+            raise RegistryMutationError("invalid pending initialization target")
+        try:
+            allowed = authorize(snapshot, expected)
+        except Exception:
+            raise RegistryMutationError("initialization completion authority unavailable") from None
+        if allowed is not True:
+            raise RegistryMutationError("initialization completion denied")
+        replacement = replace(expected, initialization_state="complete")
+        self._publish(replacement, previous=expected)
+        return replacement
 
     def update(self, expected: ProjectRecord, replacement: ProjectRecord) -> ProjectRecord:
         """Compare the full prior value and update permitted fields only.
@@ -313,7 +391,7 @@ class _Transaction:
             return expected
         protected = ("schema_version", "deployment_id", "project_id", "source", "allocated_name",
                      "lifecycle", "historical_sources", "historical_consumers", "historical_names",
-                     "lifecycle_history", "source_migration_history", "name_reconciliation_history")
+                     "lifecycle_history", "source_migration_history", "name_reconciliation_history", "initialization_state")
         if (expected.lifecycle == "deleted"
                 or any(getattr(expected, key) != getattr(replacement, key) for key in protected)
                 or replacement.consumer_bindings[:len(expected.consumer_bindings)] != expected.consumer_bindings):
@@ -381,7 +459,8 @@ class _Transaction:
                 or type(metadata) is not SourceMetadata
                 or command.deployment_id != expected.deployment_id
                 or command.project_id != expected.project_id or command.previous != expected.source
-                or snapshot.by_id(expected.project_id) != expected or expected.lifecycle != "active"):
+                or snapshot.by_id(expected.project_id) != expected or expected.lifecycle != "active"
+                or expected.initialization_state == "pending"):
             raise RegistryMutationError("stale or ineligible source migration target")
         if snapshot.source_reservations(command.target):
             raise RegistryMutationError("source migration target is reserved")
@@ -430,7 +509,7 @@ class _Transaction:
             command.actor, command.reason, timestamp,
         )
         replacement = replace(
-            expected, schema_version=4, allocated_name=command.target,
+            expected, schema_version=max(4, expected.schema_version), allocated_name=command.target,
             historical_names=expected.historical_names + (expected.allocated_name,),
             name_reconciliation_history=expected.name_reconciliation_history + (event,),
         )
