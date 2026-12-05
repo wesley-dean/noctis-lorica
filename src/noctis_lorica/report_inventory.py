@@ -148,7 +148,7 @@ def _observe(identity, parts, quiescent):
 
 
 def build_staged_manifest(identity: StorageIdentity, staged: StagedReport, *,
-                          provenance: dict, request: bytes, response: bytes,
+                          provenance: dict, request: bytes, response: bytes | None,
                           quiescent: Callable[[], bool],
                           intelligence: dict | None = None,
                           known_credentials: tuple[str, ...] = ()) -> ScanManifest:
@@ -158,8 +158,10 @@ def build_staged_manifest(identity: StorageIdentity, staged: StagedReport, *,
     tool/image, configuration, scope, timestamps and staged correspondence
     to the exact original request/output. The response must have already
     passed process/outcome and trust-boundary checks; protocol validation
-    alone does not prove its truth. A failure/null response records unknown
-    execution and analyzer coverage, never inferred successful absence.
+    alone does not prove its truth. A failure/null response or independently
+    established invocation failure without a trustworthy response records
+    unknown execution and coverage, never inferred successful absence.
+    None is not a fallback for rejected response bytes.
     Return the sibling manifest bytes for later exclusive publication.
 
     :param identity: Independently observed storage identity.
@@ -167,7 +169,8 @@ def build_staged_manifest(identity: StorageIdentity, staged: StagedReport, *,
     :param provenance: Exact source, plugin, tool, configuration, scope,
         started_at and finished_at metadata from trusted composition.
     :param request: Original validated scanner request bytes.
-    :param response: Correlated validated scanner response bytes.
+    :param response: Correlated validated scanner response bytes, or None
+        only for an independently established invocation failure.
     :param quiescent: Independent current tree quiescence/ownership guard.
     :param intelligence: Optional per-analyzer dictionary of independently
         observed analyzer_version, rule_version and database_version.
@@ -184,7 +187,7 @@ def build_staged_manifest(identity: StorageIdentity, staged: StagedReport, *,
         if staged.directory != _root_path(identity.root).joinpath(*parts[:-1]):
             raise InventoryError("staging path mismatch")
         req = parse_observation_request(request)
-        res = parse_observation_response(response, request=request)
+        res = None if response is None else parse_observation_response(response, request=request)
         params = req["parameters"]
         expected = provenance["scope"]["expected_analyzers"]
         if (req["operation"] != "scan" or req["instance_id"] != generation.scanner_instance_id
@@ -200,7 +203,8 @@ def build_staged_manifest(identity: StorageIdentity, staged: StagedReport, *,
                 or any(type(value) is not dict or not set(value) <= version_fields
                        for value in versions.values())):
             raise InventoryError("invalid intelligence metadata")
-        result = res["result"]
+        result = None if res is None else res["result"]
+        outcome = "failure" if res is None else res["outcome"]
         artifacts = []
         if result is None:
             execution = "unknown"
@@ -223,7 +227,7 @@ def build_staged_manifest(identity: StorageIdentity, staged: StagedReport, *,
                      run_id=generation.run_id, project_id=generation.project_id,
                      scanner_instance_id=generation.scanner_instance_id,
                      generation_id=generation.generation_id, execution=execution,
-                     outcome=res["outcome"], analyzers=analyzers,
+                     outcome=outcome, analyzers=analyzers,
                      artifacts=sorted(artifacts, key=lambda item: item["path"]),
                      inventory=_observe(identity, parts, quiescent))
         return build_manifest(value, known_credentials=known_credentials)

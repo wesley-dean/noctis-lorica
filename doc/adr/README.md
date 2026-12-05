@@ -831,3 +831,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-116: Establish Bounded Individual SARIF Selection](ADR-116-establish-bounded-individual-sarif-selection.md)
 - [ADR-117: Establish Exclusive Atomic Generation Publication](ADR-117-establish-exclusive-atomic-generation-publication.md)
 - [ADR-118: Establish Read-Only Historical Generation Inspection](ADR-118-establish-read-only-historical-generation-inspection.md)
+- [ADR-119: Establish Incomplete Scan Diagnostic Preservation](ADR-119-establish-incomplete-scan-diagnostic-preservation.md)
