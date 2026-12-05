@@ -70,3 +70,19 @@ wrapper for Test resolution and initial import publication. Never acquire
 project under stream. The independent verifier publishes the new registry
 binding before returning a confirmed assessment; unresolved checkpoint
 ordering still blocks later delivery even if the binding is durable.
+
+## Explicit DefectDojo import recovery
+
+[ADR-134](adr/ADR-134-establish-explicit-durable-defectdojo-import-recovery.md) defines ImportRecovery.reconcile over
+TestBindings and RemoteOperation. Select the exact indeterminate
+checkpoint digest, original analyzer artifact and native scope; require
+independent current authority and former-owner quiescence. The shared
+project lock precedes the stream lock. Require the exact retained
+ordering pointer and original successful scan reservation. Confirm
+only from ADR-133 evidence; publish a missing exact Test binding first,
+then append reconciled_success. A separate explicitly selected verifier
+may establish conclusive no-effect, corroborated by scoped native reads;
+missing history or empty occupancy alone never proves absence. Append
+reconciled_no_effect only after all current guards pass. The pointer
+remains unchanged until the next ordinary admission resolves terminal
+history. No remote mutation, implicit retry or ordering repair occurs.

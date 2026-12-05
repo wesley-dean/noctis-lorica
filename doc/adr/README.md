@@ -750,6 +750,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-133](ADR-133-establish-read-only-defectdojo-import-reconciliation-evidence.md) establishes bounded read-only native Test, import-history and finding observations against the exact indeterminate consumer checkpoint. A unique matching history record establishes activity only; require independently authenticated retained explicit completion and exact attempt, artifact, native identity and history-baseline correlation before returning a confirmed assessment. Missing, contradictory or incomplete evidence stays uncertain, with no no-effect inference, remote mutation or local publication. Durable binding and checkpoint recovery remain separate.
 
+### ADR-134: Establish Explicit Durable DefectDojo Import Recovery
+
+[ADR-134](ADR-134-establish-explicit-durable-defectdojo-import-recovery.md) composes exact read-only import evidence with native binding publication and the original indeterminate checkpoint under project-then-stream coordination. Require matching retained ordering pointer, independent current authority and quiescence, and conclusive completion or independently established no-effect; preserve the original attempt and publish any missing initial Test binding before checkpoint success. Unresolved evidence stays blocked and the next normal admission resolves the unchanged pointer from terminal history. No remote mutation, implicit retry, schema change or freshness bypass is introduced.
+
 <!-- adrctl-generated-footer -->
 
 
@@ -889,3 +893,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-131: Establish Explicit Product Intent Reconciliation](ADR-131-establish-explicit-product-intent-reconciliation.md)
 - [ADR-132: Establish Explicit Engagement Intent Reconciliation](ADR-132-establish-explicit-engagement-intent-reconciliation.md)
 - [ADR-133: Establish Read-Only DefectDojo Import Reconciliation Evidence](ADR-133-establish-read-only-defectdojo-import-reconciliation-evidence.md)
+- [ADR-134: Establish Explicit Durable DefectDojo Import Recovery](ADR-134-establish-explicit-durable-defectdojo-import-recovery.md)
