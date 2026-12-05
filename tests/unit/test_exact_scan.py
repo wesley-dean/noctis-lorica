@@ -180,11 +180,14 @@ class ExactScanTests(unittest.TestCase):
             self.attempt()
         self.assertTrue(self.workspace.directory.exists())
         self.scan_invoke.assert_not_called()
-        self.f.source = replace(self.f.source, source_state="unavailable",
-                                revision_algorithm=None, revision_oid=None)
-        with self.assertRaises(ExactScanError):
-            self.attempt()
+        for state in ("unresolved", "empty"):
+            with self.subTest(state=state):
+                self.f.source = replace(self.f.source, source_state=state,
+                                        revision_algorithm=None, revision_oid=None)
+                with self.assertRaises(ExactScanError):
+                    self.attempt()
         self.checkout_invoke.assert_called_once()
+        self.scan_invoke.assert_not_called()
 
     def test_timeout_retains_attempt_without_claiming_quiescence(self):
         """Retain the request and classified invocation failure for preservation."""
