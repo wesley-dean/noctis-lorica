@@ -47,3 +47,19 @@ verifier calls persist_confirmed_locked with the exact running checkpoint
 and confirmed assessment, including verified import-history ID. Use the
 attempt UUID as initial build_id. Only after durable registry publication
 return the assessment to the wrapper. A failure remains unresolved.
+
+## Read-only import reconciliation evidence
+
+[ADR-133](adr/ADR-133-establish-read-only-defectdojo-import-reconciliation-evidence.md) defines ImportReconciler.observe_locked. Hold project
+then stream coordination, select the exact indeterminate consume_sarif
+checkpoint, independent native Test and parser Type IDs and current
+artifact/destination authority. The component checks native parents,
+Test, complete scoped history and finding observations. The matching
+build_id is the original attempt UUID. A unique history record is
+activity, not completion. Optional ImportCompletion must be independently
+authenticated against retained original response and complete prior
+history, exact artifact/attempt and native IDs, with an explicit true
+completion indicator. Without this evidence even unchanged findings
+and matching history remain uncertain. Only a confirmed in-memory
+assessment can support later separately governed local publication.
+No no-effect inference, remote mutation or registry/checkpoint writes.
