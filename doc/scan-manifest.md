@@ -104,3 +104,5 @@ closed. Successful verification is an observed comparison, not proof
 of origin, future integrity, publication or permission to consume.
 
 [ADR-116](adr/ADR-116-establish-bounded-individual-sarif-selection.md) defines the separate [original individual SARIF selector](defectdojo-sarif.md). Selection requires independent publication and current authority; it does not submit or confirm delivery.
+
+[ADR-117](adr/ADR-117-establish-exclusive-atomic-generation-publication.md) defines [exclusive generation publication](generation-publication.md), report-run coordination and explicit non-destructive abandoned stage quarantine. No-replace directory rename support must be qualified on the actual filesystem.
