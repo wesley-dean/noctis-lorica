@@ -797,6 +797,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-144](ADR-144-select-exact-checkpoint-based-retry-work.md) Define a bounded pure retry planner over independently expected units, exact verified checkpoints and current eligibility, independence and freshness observations. Retain every unit and block missing or unresolved work; exclude confirmed success and expected optional skips. Require exact confirmed original source and individual artifact references for consumer selection without admission, mutation or execution. Later composition must independently recheck authority and exact durable state.
 
+### ADR-145: Compose Explicit Shared Consumer Parent Readiness
+
+[ADR-145](ADR-145-compose-explicit-shared-consumer-parent-readiness.md) Compose shared native Product and Engagement readiness through existing permanent intent and provisioning boundaries. Require separate explicit new-scope selection and independent no-prior-intent proof, preserve current eligibility and exact native ownership, and retain verified partial Product outcomes. Missing or unresolved intent blocks creation, with no automatic retry, adoption, recovery or analyzer execution. The result is an observation, not an authorization grant.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -944,3 +948,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-142: Establish Original Resume Evidence Verification](ADR-142-establish-original-resume-evidence-verification.md)
 - [ADR-143: Compose Explicit Original Run Resume and Recovery](ADR-143-compose-explicit-original-run-resume-and-recovery.md)
 - [ADR-144: Select Exact Checkpoint-Based Retry Work](ADR-144-select-exact-checkpoint-based-retry-work.md)
+- [ADR-145: Compose Explicit Shared Consumer Parent Readiness](ADR-145-compose-explicit-shared-consumer-parent-readiness.md)
