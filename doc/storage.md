@@ -213,3 +213,9 @@ retention. Preserve referenced checkpoint history; never reset missing order.
 [ADR-098](adr/ADR-098-establish-descriptor-relative-verbatim-report-staging.md) reserves private
 [staging directories](report-staging.md) beside the future generation.
 Never treat incomplete staging as published evidence.
+
+[ADR-109](adr/ADR-109-establish-project-scoped-defectdojo-product-provisioning.md)
+adds a destination-project lock and permanent product-provision intent
+records directly in runs/. Preserve these records across run retention,
+backup and recovery; their lifetimes are independent of individual runs.
+Missing or unresolved intent must not be automatically reset.

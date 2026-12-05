@@ -1,0 +1,36 @@
+# DefectDojo Product provisioning
+
+[ADR-109](adr/ADR-109-establish-project-scoped-defectdojo-product-provisioning.md) establishes a shared
+destination-project lock and durable first-create intent. Use
+ProductProvisioner only through trusted composition with current ADR-074
+guards, verified storage/registry identity, installed 3.5.400 evidence,
+and a current exact-target scoped client factory.
+
+The caller establishes provider visibility, naming compatibility and
+current operation authorization independently. Supply the already
+selected native Product Type ID and configured name; the component
+verifies that Type but does not create it. Explicitly initialize only
+a genuinely new operation scope. The permanent intent record in runs/
+is not run-retention data. Missing state must not be reset.
+
+The first create requires an active registered project, unique reserved
+name, no conflicting historical/current association, and exhausted
+missing occupancy. The operation publishes intent before POST, confirms
+the returned Product with a separately authorized native detail GET,
+and appends a binding through the existing coordinated registry writer.
+The global registry lock is not held during external work.
+
+| Result | Meaning |
+| --- | --- |
+| bound | Existing Product binding and parent verified; no mutation |
+| confirmed | New Product confirmed, registry binding and intent persisted |
+| blocked | Current preconditions did not permit creation |
+| indeterminate | Prior or current incomplete evidence; reconcile, do not retry |
+
+An exception reports rejected or incomplete local state; inspect the
+durable intent and registry before deciding what happened. Neither
+HTTP rejection nor an absent binding proves remote no effect. No
+automatic retry, adoption, cleanup or remote deletion is provided.
+Shared context and adoption workflows must honor the project lock and
+unresolved intent. Production composition, shared-storage qualification
+and explicit reconciliation remain separate.

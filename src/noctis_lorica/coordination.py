@@ -38,8 +38,9 @@ class CoordinationTimeout(CoordinationError):
 
 @dataclass(frozen=True, slots=True, repr=False)
 class LockKey:
-    """Identify a registry, run-allocation or destination-stream lock.
+    """Identify a registry, run-allocation, destination-project or stream lock.
 
+    Destination-project components are consumer instance and project UUID.
     Destination-stream components are consumer instance, project UUID,
     scanner instance and opaque analyzer ID, in that order. Names are
     never filesystem components. All locks are scoped by the storage root.
@@ -53,6 +54,13 @@ class LockKey:
         if type(self.components) is not tuple or type(self.scope) is not str:
             raise CoordinationError("invalid coordination key")
         if self.scope in ("registry", "run-allocation") and not self.components:
+            return
+        if self.scope == "destination-project" and len(self.components) == 2:
+            try:
+                _identifier(self.components[0])
+                _uuid(self.components[1])
+            except RegistryValidationError:
+                raise CoordinationError("invalid coordination key") from None
             return
         if self.scope != "destination-stream" or len(self.components) != 4:
             raise CoordinationError("invalid coordination key")

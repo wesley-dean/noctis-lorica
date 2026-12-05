@@ -62,3 +62,5 @@ or cross-host locking. No exactly-once delivery is asserted.
 [stream admission](stream-order.md) after independent guards and before
 mutation. Initialize new source and stream scopes explicitly. No historical
 freshness override is supported.
+
+[ADR-109](adr/ADR-109-establish-project-scoped-defectdojo-product-provisioning.md) governs the separate [shared Product provisioning boundary](defectdojo-provisioning.md). The destination-project lock and permanent intent do not substitute for analyzer-stream ordering.

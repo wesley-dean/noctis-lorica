@@ -35,3 +35,5 @@ component does not fetch schema, provision, adopt, mutate or persist
 anything. Synthetic tests exercise the actual scoped transport with
 fake HTTPS responses; multi-page and collision behavior remain unqualified
 against a live provider.
+
+[ADR-109](adr/ADR-109-establish-project-scoped-defectdojo-product-provisioning.md) governs the separate [shared Product provisioning boundary](defectdojo-provisioning.md). The destination-project lock and permanent intent do not substitute for analyzer-stream ordering.
