@@ -145,6 +145,7 @@ def _project_view(record: ProjectRecord) -> dict:
         "lifecycle_history": [asdict(event) for event in record.lifecycle_history],
         "source_migration_history": [asdict(event) for event in record.source_migration_history],
         "name_reconciliation_history": name_events,
+        "initialization_state": record.initialization_state,
     }
 
 
