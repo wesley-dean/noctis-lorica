@@ -51,3 +51,19 @@ adoption blocks both creation and adoption pending reconciliation. Adopted
 Product bindings can be verified normally by the provisioning interface;
 no implicit adoption or audit rewrite is permitted. The permanent record
 contains operator provenance, not remote credentials or raw responses.
+
+## Recurring Engagement
+
+[ADR-111](adr/ADR-111-establish-stable-recurring-defectdojo-engagement-provisioning.md) establishes the
+EngagementProvisioner and EngagementPlan interfaces. Compose with the
+existing ProductProvisioner and a current independent context authorizer.
+Require a confirmed or adopted Product with matching native identity.
+Supply the configured recurring name and explicit initial target dates;
+there is no automatic date extension or remote lifecycle modification.
+Initialize new context intent explicitly, then exhaust occupancy under
+the shared lock. Nonempty or incomplete observations block creation.
+A single POST and independent native detail verification precede the
+registry binding and confirmed outcome. Later runs verify native ID,
+parent, In Progress status and deduplication policy, allowing rename.
+Retain the permanent context intent. Ambiguous or interrupted work
+requires separate reconciliation; no automatic retry or adoption.
