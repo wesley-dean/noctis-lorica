@@ -12,7 +12,7 @@ from noctis_lorica.checkpoint import abandoned_event
 from noctis_lorica.run_header import _canonical, _hash
 from test_checkpoint import finish, start
 from test_defectdojo_test import _TIME
-from test_defectdojo_client import _TOKEN
+from test_defectdojo_client import _PREFIX, _TOKEN
 
 import test_consumer_runtime
 
@@ -84,8 +84,9 @@ class ConsumeCliTests(unittest.TestCase):
         self.assertNotIn(_TOKEN, output)
         self.assertNotIn("bindings", output)
         self.assertNotIn("deduplication_complete", output)
-        self.assertTrue(all("/api/v2/" in call.args[1]
-                            for call in self.f.f.connection.request.call_args_list))
+        requests = self.f.f.connection.request.call_args_list
+        self.assertTrue(requests)
+        self.assertTrue(all(call.args[1].startswith(_PREFIX) for call in requests))
         self.e.value["streams"][0].update(checkpoint_sha256=checkpoint.sha256, native_test_id=30)
         self.f.f.connection.request.reset_mock()
         status, text, diagnostic = self.invoke(self.arguments() + ["--format", "text"])
