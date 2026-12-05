@@ -49,7 +49,8 @@ copy the marker to the underlying local mountpoint or another volume.
             megalinter-reports/
     runs/
         <run-id>/
-            inventory.json
+            inventory.json  # reserved, not a mutable latest pointer
+            inventory-<attempt-uuid>.json
             header.json
             checkpoint-<key-digest>.json
             discovery/
@@ -226,3 +227,10 @@ Product intent independently of individual run retention. Missing or
 unresolved state must not be reset.
 
 [ADR-117](adr/ADR-117-establish-exclusive-atomic-generation-publication.md) defines [exclusive generation publication](generation-publication.md), report-run coordination and explicit non-destructive abandoned stage quarantine. No-replace directory rename support must be qualified on the actual filesystem.
+
+## Immutable discovery inventories
+
+[ADR-128](adr/ADR-128-establish-immutable-run-specific-discovery-inventory.md) uses one exclusive immutable record per
+original discovery attempt under the run-allocation lock. A surviving
+attempt stage requires explicit reconciliation; absence is not no-effect
+evidence. See the [inventory contract](discovery-inventory.md).

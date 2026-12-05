@@ -148,3 +148,9 @@ collaborators are synthetic. No actual forge, DefectDojo, scanner,
 distributed storage, or Jenkins compatibility follows from these
 offline tests. Live onboarding belongs to Feature 10; empirical
 acceptance is separate.
+
+## Immutable discovery inventory
+
+[ADR-128](adr/ADR-128-establish-immutable-run-specific-discovery-inventory.md) defines protected immutable attempt-specific
+inventory publication. See the [inventory contract](discovery-inventory.md).
+Checkpoint and integrated run outcome remain separate.
