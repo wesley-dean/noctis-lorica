@@ -981,6 +981,10 @@ and multipart import remain separate.
 
 [ADR-136](adr/ADR-136-establish-conservative-defectdojo-import-policy-mapping.md) Map only the qualified DefectDojo 3.5.400 Info policy for a trusted selected original individual SARIF and exact generation/stream. Explicitly disable verification, closure, product-wide closure, implicit context and ticket pushes; require do_not_reactivate for recurring import. Keep the broader lexical severity vocabulary under ADR-086 but reject unqualified severity at the submission policy boundary. No I/O, authorization, binding, completion inference or analyst disposition mutation is introduced.
 
+### ADR-137: Establish Bounded DefectDojo SARIF Multipart Submission
+
+[ADR-137](adr/ADR-137-establish-bounded-defectdojo-sarif-multipart-submission.md) Extend the scoped HTTPS client with a closed individual SARIF multipart interface derived from the exact running checkpoint, original selection and stream. Use observed sync for first import and async_wait for recurring imports, fixed conservative policy, collision-checked bounded framing, and one submission per client. Retain verified TLS, scoped credentials, existing response bounds and no retry; acceptance is not completion. Source revision remains correlated locally rather than adding an unqualified wire field.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

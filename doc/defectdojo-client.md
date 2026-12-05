@@ -43,10 +43,9 @@ Normal exhaustion is necessary for complete traversal, not proof of
 a consistent remote snapshot. An installed API that caps page size
 differently or emits a different link shape fails closed.
 
-POST currently accepts only JSON objects. Multipart SARIF uploads,
-remote object identity, installed-version permissions, actual pagination,
-provisioning, reconciliation, and import policy remain later work.
-No live DefectDojo compatibility is claimed.
+Ordinary POST accepts JSON objects. Native identity, installed-version
+permissions, actual pagination and semantic completion remain separate
+boundaries. No live reference-client compatibility is claimed.
 
 [ADR-107](adr/ADR-107-establish-empirical-defectdojo-identity-and-completion-contract.md) records the bounded operator-run POC C evidence for DefectDojo 3.5.400. These observations support later implementation; they do not qualify this reference client against the live API or modify its transport and authorization constraints.
 
@@ -58,3 +57,26 @@ This decision does not itself add multipart support or change the
 existing GET and JSON POST interfaces.
 
 [ADR-116](adr/ADR-116-establish-bounded-individual-sarif-selection.md) defines the separate [original individual SARIF selector](defectdojo-sarif.md). Selection requires independent publication and current authority; it does not submit or confirm delivery.
+
+## Individual SARIF multipart submission
+
+[ADR-137](adr/ADR-137-establish-bounded-defectdojo-sarif-multipart-submission.md) adds `submit_sarif`.
+Trusted composition supplies the exact running consume_sarif checkpoint,
+independently selected original evidence, exact generation and stream,
+installed 3.5.400 version and explicit recurring selection. The client
+derives the configured endpoint and all scalar fields from the checkpoint
+and ADR-136 policy; no arbitrary fields or file path are accepted. Initial
+uses engagement and derived Test title, sync mode; reimport uses bound
+Test ID and async_wait. Both use original attempt UUID as build_id. Exact
+source provenance is retained locally; no unqualified commit_hash field.
+
+The caller establishes durable intent, original publication, native parent
+relationships, title occupancy and collision-free inventory, authority,
+stream ordering and coordination; the client cannot establish these.
+The fixed file part carries original bytes under report.sarif. Artifact
+ceiling is 16 MiB, multipart overhead 16 KiB, response 8 MiB. Random
+boundary candidates are checked against the contents, at most eight
+attempts. No raw payload or credential logging, no retries; one multipart
+submission per client after local validation. Existing GET/JSON behavior
+is unchanged. Guarded HTTP acceptance is not semantic completion; even
+HTTP rejection is not proof of no effect.
