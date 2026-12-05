@@ -785,6 +785,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-141](ADR-141-establish-bounded-run-checkpoint-inventory.md) Establish a bounded read-only run-wide observation of exact version-one/two/three checkpoints under run-allocation coordination. Require an independently selected original header digest, whole-run authority, integrity, quiescence and explicit minimum expected keys; reject unsafe or unresolved namespace entries and missing expected records. Return exact observed histories without inferring required coverage, remote effects, current authorization or artifact validity. No persisted index, schema migration or recovery mutation is introduced.
 
+### ADR-142: Establish Original Resume Evidence Verification
+
+[ADR-142](ADR-142-establish-original-resume-evidence-verification.md) Compose exact original header and checkpoint observations, protected discovery inventory verification, scan reservation and complete original report verification, and consumer reference correlation without delivery admission. Preserve pending, unresolved, failed and partial histories; require explicit cross-run original header digests and pinned discovery attempt. Bound retained metadata and recheck exact records and independent protection across separate locks. No current operation authority, recovery, retry or live qualification is established.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -929,3 +933,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-139: Compose Confirmed Initial DefectDojo Import](ADR-139-compose-confirmed-initial-defectdojo-import.md)
 - [ADR-140: Compose Confirmed Recurring DefectDojo Reimport](ADR-140-compose-confirmed-recurring-defectdojo-reimport.md)
 - [ADR-141: Establish Bounded Run Checkpoint Inventory](ADR-141-establish-bounded-run-checkpoint-inventory.md)
+- [ADR-142: Establish Original Resume Evidence Verification](ADR-142-establish-original-resume-evidence-verification.md)

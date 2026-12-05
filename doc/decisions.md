@@ -1001,6 +1001,10 @@ and multipart import remain separate.
 
 [ADR-141](adr/ADR-141-establish-bounded-run-checkpoint-inventory.md) Establish a bounded read-only run-wide observation of exact version-one/two/three checkpoints under run-allocation coordination. Require an independently selected original header digest, whole-run authority, integrity, quiescence and explicit minimum expected keys; reject unsafe or unresolved namespace entries and missing expected records. Return exact observed histories without inferring required coverage, remote effects, current authorization or artifact validity. No persisted index, schema migration or recovery mutation is introduced.
 
+### ADR-142: Establish Original Resume Evidence Verification
+
+[ADR-142](adr/ADR-142-establish-original-resume-evidence-verification.md) Compose exact original header and checkpoint observations, protected discovery inventory verification, scan reservation and complete original report verification, and consumer reference correlation without delivery admission. Preserve pending, unresolved, failed and partial histories; require explicit cross-run original header digests and pinned discovery attempt. Bound retained metadata and recheck exact records and independent protection across separate locks. No current operation authority, recovery, retry or live qualification is established.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
