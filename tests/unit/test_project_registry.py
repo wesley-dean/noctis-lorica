@@ -26,6 +26,7 @@ def document() -> dict:
     del value["lifecycle_history"]
     del value["source_migration_history"]
     del value["name_reconciliation_history"]
+    del value["initialization_state"]
     for key in ("consumer_bindings", "historical_sources", "historical_consumers", "historical_names"):
         value[key] = list(value[key])
     return value

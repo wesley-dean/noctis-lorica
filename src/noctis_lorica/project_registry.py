@@ -310,13 +310,14 @@ class ProjectRecord:
     lifecycle_history: tuple[LifecycleEvent, ...] = ()
     source_migration_history: tuple[SourceMigrationEvent, ...] = ()
     name_reconciliation_history: tuple[NameReconciliationEvent, ...] = ()
+    initialization_state: str | None = None
 
     def __post_init__(self) -> None:
         """Validate record shape, identity and local reservation invariants.
 
         :raises RegistryValidationError: Invalid or inconsistent record.
         """
-        if type(self.schema_version) is not int or self.schema_version not in (1, 2, 3, 4):
+        if type(self.schema_version) is not int or self.schema_version not in (1, 2, 3, 4, 5):
             raise RegistryValidationError("unsupported registry record version")
         _identifier(self.deployment_id)
         _uuid(self.project_id)
@@ -354,13 +355,24 @@ class ProjectRecord:
         names = self.name_reconciliation_history
         if self.schema_version < 4 and names:
             raise RegistryValidationError("unexpected name reconciliation history")
-        if self.schema_version == 4:
+        if self.schema_version == 4 and not names:
+            raise RegistryValidationError("missing name reconciliation history")
+        if names:
             associations = self.consumer_bindings + self.historical_consumers
-            if (not names or names[-1].current != self.allocated_name
+            if (names[-1].current != self.allocated_name
                     or any(left.current != right.previous for left, right in zip(names, names[1:]))
                     or tuple(event.previous for event in names) != self.historical_names[-len(names):]
                     or any(binding not in associations for event in names for binding in event.bindings)):
                 raise RegistryValidationError("inconsistent name reconciliation history")
+        if self.schema_version < 5:
+            if self.initialization_state is not None:
+                raise RegistryValidationError("unexpected project initialization state")
+        elif type(self.initialization_state) is not str or self.initialization_state not in ("pending", "complete"):
+            raise RegistryValidationError("invalid project initialization state")
+        if self.initialization_state == "pending" and (
+                self.consumer_bindings or self.historical_consumers or self.historical_names
+                or self.historical_sources or migrations or names):
+            raise RegistryValidationError("pending project has consequential associations or history")
         for name in self.historical_names:
             _text(name)
         _unique((self.source, *self.historical_sources))
@@ -414,9 +426,11 @@ def parse_project_record(value: object, *, deployment_id: str) -> ProjectRecord:
     if not isinstance(value, dict) or type(value.get("schema_version")) is not int:
         raise RegistryValidationError("invalid registry record version")
     version = value["schema_version"]
-    if version not in (1, 2, 3, 4):
+    if version not in (1, 2, 3, 4, 5):
         raise RegistryValidationError("unsupported registry record version")
     expected = {field.name for field in fields(ProjectRecord)}
+    if version < 5:
+        expected.remove("initialization_state")
     if version < 4:
         expected.remove("name_reconciliation_history")
     if version < 3:
@@ -439,7 +453,7 @@ def parse_project_record(value: object, *, deployment_id: str) -> ProjectRecord:
                 item[key] = SourceBinding(**_object(item[key], SourceBinding))
             decoded.append(SourceMigrationEvent(**item))
         record["source_migration_history"] = tuple(decoded)
-    if version == 4:
+    if version >= 4:
         events = record["name_reconciliation_history"]
         if not isinstance(events, list):
             raise RegistryValidationError("invalid name reconciliation history")
