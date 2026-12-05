@@ -973,6 +973,10 @@ and multipart import remain separate.
 
 [ADR-134](adr/ADR-134-establish-explicit-durable-defectdojo-import-recovery.md) composes exact read-only import evidence with native binding publication and the original indeterminate checkpoint under project-then-stream coordination. Require matching retained ordering pointer, independent current authority and quiescence, and conclusive completion or independently established no-effect; preserve the original attempt and publish any missing initial Test binding before checkpoint success. Unresolved evidence stays blocked and the next normal admission resolves the unchanged pointer from terminal history. No remote mutation, implicit retry, schema change or freshness bypass is introduced.
 
+### ADR-135: Establish Empirical DefectDojo Triage Preservation Boundary
+
+[ADR-135](adr/ADR-135-establish-empirical-defectdojo-triage-preservation-boundary.md) The operator-run POC C follow-up on DefectDojo 3.5.400 observed stable finding identity and selected verification, false-positive, mitigation and risk-acceptance disposition across conservative reimports. Retain explicit closure-disabled and no-reactivation fields; never automatically mutate analyst decisions, submit missing/failed reports as empty, or infer remediation from reduced scope. Empty Semgrep isolation does not qualify overlapping positive streams, and a deliberately derived subset is not fresh changed-source evidence. Production permissions, TLS, concurrent writers and other versions remain separate qualifications.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

@@ -754,6 +754,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-134](ADR-134-establish-explicit-durable-defectdojo-import-recovery.md) composes exact read-only import evidence with native binding publication and the original indeterminate checkpoint under project-then-stream coordination. Require matching retained ordering pointer, independent current authority and quiescence, and conclusive completion or independently established no-effect; preserve the original attempt and publish any missing initial Test binding before checkpoint success. Unresolved evidence stays blocked and the next normal admission resolves the unchanged pointer from terminal history. No remote mutation, implicit retry, schema change or freshness bypass is introduced.
 
+### ADR-135: Establish Empirical DefectDojo Triage Preservation Boundary
+
+[ADR-135](ADR-135-establish-empirical-defectdojo-triage-preservation-boundary.md) The operator-run POC C follow-up on DefectDojo 3.5.400 observed stable finding identity and selected verification, false-positive, mitigation and risk-acceptance disposition across conservative reimports. Retain explicit closure-disabled and no-reactivation fields; never automatically mutate analyst decisions, submit missing/failed reports as empty, or infer remediation from reduced scope. Empty Semgrep isolation does not qualify overlapping positive streams, and a deliberately derived subset is not fresh changed-source evidence. Production permissions, TLS, concurrent writers and other versions remain separate qualifications.
+
 <!-- adrctl-generated-footer -->
 
 
@@ -894,3 +898,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-132: Establish Explicit Engagement Intent Reconciliation](ADR-132-establish-explicit-engagement-intent-reconciliation.md)
 - [ADR-133: Establish Read-Only DefectDojo Import Reconciliation Evidence](ADR-133-establish-read-only-defectdojo-import-reconciliation-evidence.md)
 - [ADR-134: Establish Explicit Durable DefectDojo Import Recovery](ADR-134-establish-explicit-durable-defectdojo-import-recovery.md)
+- [ADR-135: Establish Empirical DefectDojo Triage Preservation Boundary](ADR-135-establish-empirical-defectdojo-triage-preservation-boundary.md)

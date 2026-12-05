@@ -120,3 +120,9 @@ observations.
 Additional qualifications and follow-up constraints are recorded in
 ADR-107. The disposable instance can be removed after evidence
 preservation is accepted; retain the original operator evidence.
+
+## Analyst disposition follow-up
+
+Task #179 extends this baseline with the [December 5 triage evidence](triage.md)
+and ADR-135. The selected follow-up does not change production policy or
+qualify closure-enabled behavior.
