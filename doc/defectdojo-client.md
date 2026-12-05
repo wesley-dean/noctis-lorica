@@ -51,3 +51,8 @@ No live DefectDojo compatibility is claimed.
 [ADR-107](adr/ADR-107-establish-empirical-defectdojo-identity-and-completion-contract.md) records the bounded operator-run POC C evidence for DefectDojo 3.5.400. These observations support later implementation; they do not qualify this reference client against the live API or modify its transport and authorization constraints.
 
 [ADR-108](adr/ADR-108-establish-read-only-defectdojo-occupancy-and-binding-lookup.md) defines the separate [read-only lookup](defectdojo-lookup.md) over this transport.
+
+[ADR-114](adr/ADR-114-select-scoped-native-defectdojo-multipart-transport.md) selects a bounded multipart extension for subsequent
+approved delivery tasks after the [uploader compatibility assessment](defectdojo-uploader-assessment.md).
+This decision does not itself add multipart support or change the
+existing GET and JSON POST interfaces.

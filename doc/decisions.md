@@ -886,6 +886,10 @@ and multipart import remain separate.
 
 [ADR-113](adr/ADR-113-establish-native-defectdojo-test-binding-resolution-and-publication.md) establishes exact parent and analyzer Test identity resolution under project-then-stream coordination. Initial import uses durable attempt UUID correlation and independent completion assessment before binding publication and checkpoint success. Missing or inconsistent bound identity, conflicting titles and reservations, and interrupted publication remain conservative. No actual import execution or remote reconciliation is introduced.
 
+### ADR-114: Select Scoped Native DefectDojo Multipart Transport
+
+[ADR-114](adr/ADR-114-select-scoped-native-defectdojo-multipart-transport.md) records the source-backed evaluation of the existing v0.1.9 Bash uploader. Native Test selection, credential exposure and completion contract gaps prevent safe reuse of that release for Noctis delivery. Subsequent approved tasks extend the existing scoped HTTP client with bounded multipart support while retaining independent semantic verification. No upstream changes or new runtime dependency are introduced.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
