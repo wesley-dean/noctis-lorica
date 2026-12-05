@@ -817,6 +817,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-149](ADR-149-bind-native-consumer-credentials-and-actual-submission-receipts.md) Extend the internal credential context only for project-scoped shared consumer provisioning, without inventing generation or analyzer identity or extending the plugin protocol. Bind one-use native clients to exact current plan, evidence, method/path, fields, durable intent and reference; defer credential lookup until the actual invocation matches and recheck authority before wire use. Authenticate actual multipart receipt identity against the original request, artifact, checkpoint and prior native baseline while preserving separate semantic completion and external supervision.
 
+### ADR-150: Compose Independently Authorized Named-Consumer Runtime
+
+[ADR-150](ADR-150-compose-independently-authorized-named-consumer-runtime.md) Compose one explicitly selected original named-consumer runtime from actual protected plan and current issuer evidence, current registry/source eligibility, original artifact and checkpoint observations, and exact scoped native transport. Restrict dynamic native reads to independently selected bindings or actual scoped acceptance candidates with reservation checks; preserve native semantic completion, explicit initialization, durable retry rules, and conservative independent continuation. No ambient grant, source network, implicit recovery or live qualification.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -969,3 +973,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-147: Establish Protected Named-Consumer Operational Plan](ADR-147-establish-protected-named-consumer-operational-plan.md)
 - [ADR-148: Establish Independent Consumer Evidence and Current Authority](ADR-148-establish-independent-consumer-evidence-and-current-authority.md)
 - [ADR-149: Bind Native Consumer Credentials and Actual Submission Receipts](ADR-149-bind-native-consumer-credentials-and-actual-submission-receipts.md)
+- [ADR-150: Compose Independently Authorized Named-Consumer Runtime](ADR-150-compose-independently-authorized-named-consumer-runtime.md)
