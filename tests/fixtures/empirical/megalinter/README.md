@@ -8,7 +8,8 @@ ADR-035 and ADR-036.  No classifier or new architectural contract is introduced.
 
 ## Original evidence
 
-Place the three unchanged archives next to this README.  Verify SHA-256
+The operator committed the three unchanged archives next to this README
+at commit `017bd0bc0873d17789c43c7b568d38e33f56fef0`.  Verify SHA-256
 against SHA256SUMS before use.  The archive names identify the intended
 source repositories under the wesley-dean GitHub account:
 
@@ -20,11 +21,14 @@ source repositories under the wesley-dean GitHub account:
 Source descriptions are operator context, not independently established
 scanned commit identities.  Archive members are evidence, not executable
 test inputs; do not install the intentionally vulnerable dependency.
-Review the original archives for disclosure before publication.
-No archive bytes have been committed by the agent in this initial draft.
+The operator reports verifying SHA256SUMS before committing.  Independent
+local SHA-256 and Git blob hash calculations on the uploaded archives
+matched the checksum manifest and the GitHub directory entries at the
+operator commit.  This establishes byte identity with the supplied archives;
+no additional disclosure review is claimed.
 
 All three archives were readable locally and contained the original
-megalinter-reports directory with seven regular files: aggregate SARIF,
+megalinter-reports directory with eight regular files: aggregate SARIF,
 two individual SARIF files, main log, two analyzer logs, IDE-config.txt
 and IDE-config/.vscode/extensions.json.  The individual filenames are
 REPOSITORY_SEMGREP.sarif and REPOSITORY_TRIVY.sarif under sarif/.
@@ -96,8 +100,8 @@ insufficient.
 - Establish actual unsupported/inapplicable and missing report
   semantics; synthetic missing or corrupt report tests can support
   regression coverage but cannot substitute for empirical evidence.
-- Establish report disclosure review and archive availability in the
-  repository, then run the canonical offline suite.
+- Confirm report disclosure review and run the canonical offline suite.
+  Archive availability and byte identity have been verified.
 
 Do not claim task completion, implement classification under this
 task, or treat these reports as DefectDojo compatibility evidence.
