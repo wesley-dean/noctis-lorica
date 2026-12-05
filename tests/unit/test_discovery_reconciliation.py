@@ -12,7 +12,8 @@ from noctis_lorica.discovery_reconciliation import DiscoveryReconciliationError,
 from noctis_lorica.forge_configuration import ForgeConfiguration
 from noctis_lorica.project_registry import SourceBinding
 from noctis_lorica.registry_mutation import LifecycleCommand
-from test_discovery_consolidation import DiscoveryConsolidationTests, _row
+from test_discovery_consolidation import _row
+import test_discovery_consolidation
 import test_project_registration
 
 
@@ -24,7 +25,7 @@ class DiscoveryReconciliationTests(unittest.TestCase):
         self.f = test_project_registration.ProjectRegistrationTests()
         self.f.setUp()
         self.addCleanup(self.f.doCleanups)
-        config = DiscoveryConsolidationTests()
+        config = test_discovery_consolidation.DiscoveryConsolidationTests()
         config.setUp()
         self.settings = config.settings
         self.settings["deployment_id"] = "deployment"
