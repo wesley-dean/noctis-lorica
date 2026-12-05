@@ -1013,6 +1013,10 @@ and multipart import remain separate.
 
 [ADR-144](adr/ADR-144-select-exact-checkpoint-based-retry-work.md) Define a bounded pure retry planner over independently expected units, exact verified checkpoints and current eligibility, independence and freshness observations. Retain every unit and block missing or unresolved work; exclude confirmed success and expected optional skips. Require exact confirmed original source and individual artifact references for consumer selection without admission, mutation or execution. Later composition must independently recheck authority and exact durable state.
 
+### ADR-145: Compose Explicit Shared Consumer Parent Readiness
+
+[ADR-145](adr/ADR-145-compose-explicit-shared-consumer-parent-readiness.md) Compose shared native Product and Engagement readiness through existing permanent intent and provisioning boundaries. Require separate explicit new-scope selection and independent no-prior-intent proof, preserve current eligibility and exact native ownership, and retain verified partial Product outcomes. Missing or unresolved intent blocks creation, with no automatic retry, adoption, recovery or analyzer execution. The result is an observation, not an authorization grant.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
