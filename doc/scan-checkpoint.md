@@ -48,3 +48,5 @@ and exact authority between separately acquired report-run and
 run-allocation locks; do not acquire one while holding the other.
 A checkpoint publication error may require inspecting actual persisted
 state. Never blindly retry, erase history or reuse generation UUIDs.
+
+[ADR-122](adr/ADR-122-establish-single-generation-managed-scan-composition.md) supplies the [single-generation managed scan composition](managed-scan.md), including the mandatory prepared-digest transition before incomplete or successful publication.

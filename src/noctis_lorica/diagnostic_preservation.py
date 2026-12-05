@@ -128,6 +128,7 @@ def preserve_incomplete_scan(
     failure: ApplicationError | None = None,
     authorized: Callable[[], bool], quiescent: Callable[[], bool],
     intelligence: dict | None = None, known_credentials: tuple[str, ...] = (),
+    before_publish: Callable[[ScanManifest], bool] | None = None,
 ) -> DiagnosticPreservation:
     """Preserve available original evidence for a trusted incomplete attempt.
 
@@ -159,6 +160,9 @@ def preserve_incomplete_scan(
     :param quiescent: Independent source and destination writer protection.
     :param intelligence: Optional independently observed analyzer versions.
     :param known_credentials: Explicit known disclosure values.
+    :param before_publish: Optional trusted preparation gate, called after
+        normal staging lock release and before publication. Managed scans
+        must durably anchor the exact manifest digest through this gate.
     :returns: Original incomplete outcome with independent preservation status.
     :raises DiagnosticPreservationError: Invalid attempt identity or inputs.
     """
@@ -221,6 +225,9 @@ def preserve_incomplete_scan(
         if state is not None:
             _guard(authorized, quiescent)
             return result(state)
+        if before_publish is not None and before_publish(manifest) is not True:
+            raise DiagnosticPreservationError("manifest preparation unverified")
+        _guard(authorized, quiescent)
         published = publisher.publish(
             staged, document=manifest.record, expected_sha256=manifest.sha256,
             authorized=authorized, quiescent=quiescent, known_credentials=known_credentials)
