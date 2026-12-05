@@ -52,12 +52,13 @@ class DefectDojoClientError(ApplicationError):
         self.status = status
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, weakref_slot=True)
 class AcceptedSubmission:
     """Represent a validated HTTP acceptance, not confirmed remote completion.
 
     Payload is guarded, transient untrusted evidence for later semantic
-    validation. Exclude it from automatic representations.
+    validation. Exclude it from automatic representations. Permit a weak
+    reference for ADR-149 receipt correlation without retaining the payload.
     """
 
     status: int
@@ -110,11 +111,12 @@ class DefectDojoClient:
     """
 
     __slots__ = ("_api", "_prefix", "_credential", "_timeout", "_allowed", "_max_pages",
-                 "_limited", "_settings", "_multipart_used")
+                 "_limited", "_settings", "_multipart_used", "_scope")
 
     def __init__(
-        self, settings: object, environment: Mapping[str, str], *,
+        self, settings: object, environment: Mapping[str, str] | None, *,
         allowed_endpoints: tuple[tuple[str, str], ...], max_pages: int = 1000,
+        scope=None,
     ) -> None:
         """Validate settings and bind a scoped credential to exact endpoints.
 
@@ -122,6 +124,7 @@ class DefectDojoClient:
         :param environment: Explicit scoped child environment, not a provider.
         :param allowed_endpoints: Nonempty exact GET/POST method/path pairs.
         :param max_pages: Positive pagination ceiling, at most 1000.
+        :param scope: Optional ADR-149 one-use trusted request scope; requires deferred environment.
         :raises DefectDojoClientError: Invalid scope or unavailable credential.
         """
         parsed = parse_defectdojo_settings(settings)
@@ -132,6 +135,23 @@ class DefectDojoClient:
                 or len(set(allowed_endpoints)) != len(allowed_endpoints)
                 or type(max_pages) is not int or not 1 <= max_pages <= 1000):
             raise DefectDojoClientError("invalid_endpoint_scope", "local_failure")
+        self._api = urlsplit(parsed["server_url"])
+        self._prefix = self._api.path + parsed["api_path"]
+        self._credential = None
+        self._timeout = parsed["timeout_seconds"]
+        self._allowed = frozenset(allowed_endpoints)
+        self._max_pages = max_pages
+        self._limited = False
+        self._settings = parsed
+        self._multipart_used = False
+        self._scope = scope
+        if scope is None:
+            self._set_credential(environment)
+        elif environment is not None:
+            raise DefectDojoClientError("invalid_deferred_credential_scope", "local_failure")
+
+    def _set_credential(self, environment):
+        """Resolve the already authorized scoped environment into this call-local client."""
         try:
             credential = environment["NOCTIS_CREDENTIAL"]
         except Exception:
@@ -140,20 +160,24 @@ class DefectDojoClient:
                 or not re.fullmatch(r"[A-Za-z0-9._~-]+", credential)):
             raise DefectDojoClientError("credential_unavailable", "local_failure")
         try:
-            guard_nonsecret_json(parsed, known_credentials=(credential,))
-            guard_nonsecret_json([list(pair) for pair in allowed_endpoints],
+            guard_nonsecret_json(self._settings, known_credentials=(credential,))
+            guard_nonsecret_json([list(pair) for pair in self._allowed],
                                  known_credentials=(credential,))
         except ApplicationError:
             raise DefectDojoClientError("invalid_settings", "local_failure") from None
-        self._api = urlsplit(parsed["server_url"])
-        self._prefix = self._api.path + parsed["api_path"]
         self._credential = credential
-        self._timeout = parsed["timeout_seconds"]
-        self._allowed = frozenset(allowed_endpoints)
-        self._max_pages = max_pages
-        self._limited = False
-        self._settings = parsed
-        self._multipart_used = False
+
+    def _begin(self, method, path, fields, *, submission=None):
+        """Authorize exact actual invocation before any deferred credential lookup."""
+        if self._scope is not None:
+            self._scope.begin(method, path, fields, submission=submission)
+            self._set_credential(self._scope.environment())
+
+    def _end(self):
+        """Drop the scoped credential after the one logical invocation."""
+        if self._scope is not None:
+            self._credential = None
+            self._scope.end()
 
     def __reduce__(self):
         """Prohibit serialization of a credential-bearing client."""
@@ -247,6 +271,8 @@ class DefectDojoClient:
         if self._limited:
             raise DefectDojoClientError("rate_limited", "local_failure")
         target = self._target(method, path, query)
+        if self._scope is not None:
+            self._scope.check()
         connection = None
         attempted = False
         status = None
@@ -306,8 +332,13 @@ class DefectDojoClient:
         :param query: Independently authorized nonsecret filters.
         :returns: Transient guarded object, not confirmed identity evidence.
         """
-        _, payload = self._request("GET", path, {} if query is None else query)
-        return payload
+        filters = {} if query is None else query
+        try:
+            self._begin("GET", path, filters)
+            _, payload = self._request("GET", path, filters)
+            return payload
+        finally:
+            self._end()
 
     def post(self, path: str, payload: dict) -> AcceptedSubmission:
         """Submit an explicitly permitted JSON POST exactly once.
@@ -320,8 +351,12 @@ class DefectDojoClient:
         :param payload: Independently validated and authorized JSON object.
         :returns: Accepted HTTP submission with transient guarded evidence.
         """
-        status, result = self._request("POST", path, {}, self._body(payload))
-        return AcceptedSubmission(status, result)
+        try:
+            self._begin("POST", path, payload)
+            status, result = self._request("POST", path, {}, self._body(payload))
+            return AcceptedSubmission(status, result)
+        finally:
+            self._end()
 
     def submit_sarif(self, selected: SelectedSarif, *, stream: StreamKey,
                      generation: GenerationIdentity, running: Checkpoint,
@@ -347,20 +382,38 @@ class DefectDojoClient:
             MultipartEvidenceError, prepare_sarif_submission,
         )
 
+        from noctis_lorica.adapters.defectdojo_multipart import submission_fields
+
         if self._multipart_used:
             raise DefectDojoClientError("multipart_attempt_already_used", "local_failure")
         try:
-            path, body, content_type = prepare_sarif_submission(
-                self._settings, selected, stream=stream, generation=generation,
-                running=running, observed_version=observed_version, recurring=recurring,
-                credential=self._credential)
-        except MultipartEvidenceError:
-            raise DefectDojoClientError("invalid_multipart_evidence", "local_failure") from None
-        self._target("POST", path, {})
-        # Latch before transport, including an observed rejection or uncertainty.
-        self._multipart_used = True
-        status, result = self._request("POST", path, {}, body, content_type=content_type)
-        return AcceptedSubmission(status, result)
+            if self._scope is not None:
+                try:
+                    path, fields = submission_fields(
+                        self._settings, selected, stream=stream, generation=generation,
+                        running=running, observed_version=observed_version, recurring=recurring)
+                except MultipartEvidenceError:
+                    raise DefectDojoClientError("invalid_multipart_evidence", "local_failure") from None
+                self._begin("POST", path, fields, submission=(selected, stream, generation,
+                            running, observed_version, recurring))
+            try:
+                path, body, content_type = prepare_sarif_submission(
+                    self._settings, selected, stream=stream, generation=generation,
+                    running=running, observed_version=observed_version, recurring=recurring,
+                    credential=self._credential)
+            except MultipartEvidenceError:
+                raise DefectDojoClientError("invalid_multipart_evidence", "local_failure") from None
+            self._target("POST", path, {})
+            if self._scope is not None:
+                self._scope.check()
+            self._multipart_used = True
+            status, result = self._request("POST", path, {}, body, content_type=content_type)
+            receipt = AcceptedSubmission(status, result)
+            if self._scope is not None:
+                self._scope.capture(receipt)
+            return receipt
+        finally:
+            self._end()
 
     def _next(self, link: object, path: str, expected: dict[str, str]) -> None:
         """Require an exact same-origin next link; never follow a supplied URL."""
@@ -395,29 +448,37 @@ class DefectDojoClient:
         """
         if query is not None and (type(query) is not dict or {"limit", "offset"} & query.keys()):
             raise DefectDojoClientError("invalid_query", "local_failure")
-        filters = {} if query is None else query.copy()
-        filters["limit"] = str(_PAGE_SIZE)
-        count = None
-        seen = 0
-        for _ in range(self._max_pages):
-            payload = self.get(path, query=dict(filters, offset=str(seen)))
-            if not {"count", "next", "previous", "results"} <= payload.keys():
-                raise DefectDojoClientError("invalid_pagination", "read_failure")
-            total, results, link = payload["count"], payload["results"], payload["next"]
-            if (type(total) is not int or not 0 <= total <= self._max_pages * _PAGE_SIZE
-                    or (count is not None and total != count)
-                    or type(results) is not list or len(results) > _PAGE_SIZE
-                    or any(type(item) is not dict for item in results)):
-                raise DefectDojoClientError("invalid_pagination", "read_failure")
-            count = total
-            seen += len(results)
-            if seen > count or (link is None and seen != count):
-                raise DefectDojoClientError("invalid_pagination", "read_failure")
-            if link is not None:
-                if len(results) != _PAGE_SIZE or seen >= count:
+        try:
+            self._begin("GET", path, {} if query is None else query)
+            filters = {} if query is None else query.copy()
+            filters["limit"] = str(_PAGE_SIZE)
+            count = None
+            seen = 0
+            for _ in range(self._max_pages):
+                if self._scope is None:
+                    payload = self.get(path, query=dict(filters, offset=str(seen)))
+                else:
+                    self._scope.check()
+                    _, payload = self._request("GET", path, dict(filters, offset=str(seen)))
+                if not {"count", "next", "previous", "results"} <= payload.keys():
                     raise DefectDojoClientError("invalid_pagination", "read_failure")
-                self._next(link, path, dict(filters, offset=str(seen)))
-            yield results
-            if link is None:
-                return
-        raise DefectDojoClientError("pagination_limit", "read_failure")
+                total, results, link = payload["count"], payload["results"], payload["next"]
+                if (type(total) is not int or not 0 <= total <= self._max_pages * _PAGE_SIZE
+                        or (count is not None and total != count)
+                        or type(results) is not list or len(results) > _PAGE_SIZE
+                        or any(type(item) is not dict for item in results)):
+                    raise DefectDojoClientError("invalid_pagination", "read_failure")
+                count = total
+                seen += len(results)
+                if seen > count or (link is None and seen != count):
+                    raise DefectDojoClientError("invalid_pagination", "read_failure")
+                if link is not None:
+                    if len(results) != _PAGE_SIZE or seen >= count:
+                        raise DefectDojoClientError("invalid_pagination", "read_failure")
+                    self._next(link, path, dict(filters, offset=str(seen)))
+                yield results
+                if link is None:
+                    return
+            raise DefectDojoClientError("pagination_limit", "read_failure")
+        finally:
+            self._end()

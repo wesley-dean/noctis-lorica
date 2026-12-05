@@ -82,6 +82,7 @@ class ProductProvisioner:
                  observed_version: str, client_for: Callable,
                  current_configuration: Callable, current_observation: Callable,
                  authorize: Callable, authorize_create: Callable,
+                 submission_client_for: Callable | None = None,
                  timeout_seconds: float = 30, mode: int = 0o600) -> None:
         """Retain explicit trusted composition; do not resolve credentials here.
 
@@ -93,6 +94,8 @@ class ProductProvisioner:
         :param current_configuration: Current local ADR-074 settings loader.
         :param current_observation: Current independently obtained source evidence.
         :param authorize: ADR-074 exact current operation authorizer.
+        :param submission_client_for: Optional independently authorized exact artifact/intent
+            factory for native multipart delivery; legacy trusted compositions retain client_for.
         :param authorize_create: Local current authorization/visibility/name
             compatibility check receiving record, work, Product Type ID and Type name.
         :param timeout_seconds: Lock contention budget, not remote deadline.
@@ -107,6 +110,7 @@ class ProductProvisioner:
                                           timeout_seconds=timeout_seconds, mode=mode)
         self._coordinator = FilesystemCoordinator(identity)
         self._client_for = client_for
+        self._submission_client_for = submission_client_for
         self._guards = dict(current_configuration=current_configuration,
                             current_observation=current_observation, authorize=authorize)
         self._authorize_create = authorize_create
@@ -244,6 +248,28 @@ class ProductProvisioner:
         client = self._client_for(work, method, path, None if fields is None else dict(fields))
         if type(client) is not DefectDojoClient:
             raise ProductProvisioningError("invalid provisioning client")
+        return client
+
+    def _submission_client(self, work, path, fields, **submission) -> DefectDojoClient:
+        """Obtain a client bound to actual artifact, running intent and prior history.
+
+        The optional ADR-149 operational factory receives the original
+        selected bytes and the native importer's immediately observed
+        baseline before any credential resolution. Existing direct trusted
+        adapter compositions retain their independently scoped factory.
+
+        :param work: Exact native project work.
+        :param path: Exact configured import or reimport endpoint.
+        :param fields: Internally derived scalar multipart fields.
+        :param submission: Exact original artifact, running intent and baseline.
+        :returns: Scoped native client.
+        :raises ProductProvisioningError: Invalid client composition.
+        """
+        if self._submission_client_for is None:
+            return self._client(work, "POST", path, fields)
+        client = self._submission_client_for(work, "POST", path, dict(fields), **submission)
+        if type(client) is not DefectDojoClient:
+            raise ProductProvisioningError("invalid submission client")
         return client
 
     def _lookup(self, work, path, fields=None) -> DefectDojoLookup:

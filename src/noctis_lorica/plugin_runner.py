@@ -222,7 +222,7 @@ def invoke_plugin(
     :raises InvocationError: Invalid limits, scope, transport, exit or cleanup.
     :raises ApplicationError: Invalid protocol, selection or credential boundary.
     """
-    if type(context) is not OperationContext:
+    if type(context) is not OperationContext or context.operation == "provision":
         raise InvocationError("invalid plugin invocation context")
     for value, maximum in ((timeout_seconds, MAX_TIMEOUT_SECONDS),
                            (stdout_limit, MAX_RESPONSE_BYTES), (stderr_limit, MAX_STDERR_BYTES)):

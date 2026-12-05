@@ -67,33 +67,31 @@ def _encode(fields: dict, data: bytes) -> tuple[bytes, str]:
     return b"".join(parts), "multipart/form-data; boundary=" + boundary.decode("ascii")
 
 
-def prepare_sarif_submission(settings: object, selected: SelectedSarif, *,
-                             stream: StreamKey, generation: GenerationIdentity,
-                             running: Checkpoint, observed_version: str, recurring: bool,
-                             credential: str) -> tuple[str, bytes, str]:
-    """Construct one exact internally derived submission, not authorization.
+def submission_fields(settings: object, selected: SelectedSarif, *,
+                      stream: StreamKey, generation: GenerationIdentity,
+                      running: Checkpoint, observed_version: str,
+                      recurring: bool) -> tuple[str, dict]:
+    """Derive exact endpoint and scalar fields before credential resolution.
 
-    The caller independently verifies the durable running intent, native
-    associations, scope, original publication, source and title inventory,
-    current authorization, ordering and project/stream coordination.
-    A canonical checkpoint or matching digest cannot establish these facts.
+    This validates local original bytes and running intent shape, not
+    independent authorization or durable publication. The transport
+    composition must establish both before obtaining the credential.
 
-    :param settings: Original trusted parsed client settings.
-    :param selected: Independently selected immutable individual evidence.
-    :param stream: Exact independently authorized destination stream.
-    :param generation: Exact independently selected original generation.
-    :param running: Current durable running checkpoint for the submission.
-    :param observed_version: Independently observed installed version.
-    :param recurring: Explicit choice of initial or recurring operation.
-    :param credential: Current scoped credential for disclosure checks only.
-    :returns: Configured relative endpoint, body and multipart content type.
-    :raises MultipartEvidenceError: Unsupported or inconsistent local input.
+    :param settings: Independently selected current vendor settings.
+    :param selected: Exact original selected individual artifact.
+    :param stream: Exact destination stream.
+    :param generation: Original generation identity.
+    :param running: Durable running checkpoint observation.
+    :param observed_version: Independently selected provider version.
+    :param recurring: Explicit recurring versus first delivery selection.
+    :returns: Exact configured endpoint and scalar multipart fields.
+    :raises MultipartEvidenceError: Invalid local evidence.
     """
     try:
         fields = map_import_policy(settings, selected, stream=stream, generation=generation,
                                    observed_version=observed_version, recurring=recurring)
         if (type(running) is not Checkpoint
-                or parse_checkpoint(running.record, known_credentials=(credential,)) != running
+                or parse_checkpoint(running.record) != running
                 or running.state != "running"):
             raise MultipartEvidenceError("running intent required")
         key, event = running.key, running.current
@@ -123,6 +121,39 @@ def prepare_sarif_submission(settings: object, selected: SelectedSarif, *,
             path = settings["import_path"]
         fields.update(build_id=event["attempt_id"],
                       deduplication_execution_mode="async_wait" if recurring else "sync")
+        return path, fields
+    except (ApplicationError, OSError, TypeError, ValueError, KeyError, AttributeError):
+        raise MultipartEvidenceError("multipart evidence rejected") from None
+
+
+def prepare_sarif_submission(settings: object, selected: SelectedSarif, *,
+                             stream: StreamKey, generation: GenerationIdentity,
+                             running: Checkpoint, observed_version: str, recurring: bool,
+                             credential: str) -> tuple[str, bytes, str]:
+    """Construct one exact internally derived submission, not authorization.
+
+    The caller independently verifies the durable running intent, native
+    associations, scope, original publication, source and title inventory,
+    current authorization, ordering and project/stream coordination.
+    A canonical checkpoint or matching digest cannot establish these facts.
+
+    :param settings: Original trusted parsed client settings.
+    :param selected: Independently selected immutable individual evidence.
+    :param stream: Exact independently authorized destination stream.
+    :param generation: Exact independently selected original generation.
+    :param running: Current durable running checkpoint for the submission.
+    :param observed_version: Independently observed installed version.
+    :param recurring: Explicit choice of initial or recurring operation.
+    :param credential: Current scoped credential for disclosure checks only.
+    :returns: Configured relative endpoint, body and multipart content type.
+    :raises MultipartEvidenceError: Unsupported or inconsistent local input.
+    """
+    try:
+        path, fields = submission_fields(settings, selected, stream=stream, generation=generation,
+                                         running=running, observed_version=observed_version,
+                                         recurring=recurring)
+        if parse_checkpoint(running.record, known_credentials=(credential,)) != running:
+            raise MultipartEvidenceError("running intent disclosure guard rejected data")
         guard_nonsecret_json(fields, known_credentials=(credential,))
         if credential.encode("ascii") in selected.data:
             raise MultipartEvidenceError("artifact contains scoped credential")
