@@ -789,6 +789,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-142](ADR-142-establish-original-resume-evidence-verification.md) Compose exact original header and checkpoint observations, protected discovery inventory verification, scan reservation and complete original report verification, and consumer reference correlation without delivery admission. Preserve pending, unresolved, failed and partial histories; require explicit cross-run original header digests and pinned discovery attempt. Bound retained metadata and recheck exact records and independent protection across separate locks. No current operation authority, recovery, retry or live qualification is established.
 
+### ADR-143: Compose Explicit Original Run Resume and Recovery
+
+[ADR-143](ADR-143-compose-explicit-original-run-resume-and-recovery.md) Compose original run evidence verification with exact current plugin and material configuration comparison, current project lifecycle and authorization, and explicit single-attempt abandonment or reconciliation. Preserve original inputs and terminal work; resolve current consumer credentials by the original reference only for authorized remote reconciliation through the existing semantic recovery port. Reject stale or ambiguous selections without retry or remote mutation. No persisted schema, CLI, live qualification or generic remote completion bypass is introduced.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -934,3 +938,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-140: Compose Confirmed Recurring DefectDojo Reimport](ADR-140-compose-confirmed-recurring-defectdojo-reimport.md)
 - [ADR-141: Establish Bounded Run Checkpoint Inventory](ADR-141-establish-bounded-run-checkpoint-inventory.md)
 - [ADR-142: Establish Original Resume Evidence Verification](ADR-142-establish-original-resume-evidence-verification.md)
+- [ADR-143: Compose Explicit Original Run Resume and Recovery](ADR-143-compose-explicit-original-run-resume-and-recovery.md)
