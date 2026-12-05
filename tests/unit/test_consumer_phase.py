@@ -165,7 +165,8 @@ class ConsumerPhaseTests(unittest.TestCase):
         """Supply independently selected fictional authority and complete coverage."""
         options = dict(run_id=self.header.run_id, header_sha256=self.header.sha256, consumer_instance_id="dd",
                        expected=expected, sources=(source,), parents=(self.parent,),
-                       current_deployment=lambda: self.settings, verify_adapter=lambda *_: True,
+                       current_deployment=lambda: resolve_configuration(self.settings).settings,
+                       verify_adapter=lambda *_: True,
                        verify_plan=lambda *_: True, authorize_run=lambda *_: True,
                        authorize_source=lambda *_: True, authorize_work=lambda *_: True,
                        authorize_parent=lambda *_: True, freshness=lambda *_: True,
@@ -212,6 +213,14 @@ class ConsumerPhaseTests(unittest.TestCase):
         work = self.consumer(source, _TRIVY)
         with self.assertRaises(ConsumerPhaseError):
             self.execute((work,), source, verify_adapter=lambda *_: False)
+        # Raw declarations omit the inherited per-instance execution limits.
+        with self.assertRaises(ConsumerPhaseError):
+            self.execute((work,), source, current_deployment=lambda: self.settings)
+        changed = copy.deepcopy(self.settings)
+        changed["execution"]["workers"] += 1
+        with self.assertRaises(ConsumerPhaseError):
+            self.execute((work,), source,
+                         current_deployment=lambda: resolve_configuration(changed).settings)
         self.f.factory.assert_not_called()
         path = (Path(self.identity.root) / "reports" / work.unit.key.project_id
                 / source.manifest.identity.run_id / source.manifest.identity.generation_id / "manifest.json")

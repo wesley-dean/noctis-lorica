@@ -203,7 +203,7 @@ class ConsumerPhase:
         :param expected: Complete ordered stream work and exact prior digests.
         :param sources: Independently selected original source evidence.
         :param parents: Explicit per-project shared parent plans.
-        :param current_deployment: Fresh validated nonsecret deployment observation.
+        :param current_deployment: Fresh validated resolved nonsecret deployment settings.
         :param verify_adapter: Independent selected adapter identity/version guard.
         :param verify_plan: Independent expected coverage guard.
         :param authorize_run: Current whole-run read authority.

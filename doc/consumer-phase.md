@@ -5,7 +5,10 @@ Supply one exact original run and named configured consumer, a
 complete independently verified ordered expected stream plan with
 exact prior checkpoint digests, independently selected original
 source evidence, native Test plans and per-project parent plans.
-The existing scoped adapter factories and authorizers must establish
+Supply fresh validated resolved deployment settings, including inherited
+per-instance execution limits, for the current configuration comparison.
+Raw unresolved declarations are not interchangeable with the original
+resolved snapshot. The existing scoped adapter factories and authorizers must establish
 current provider/version/credential authority. Expected coverage,
 current adapter identity, lifecycle, protection, publication,
 freshness, containment and independence are separate trusted checks.
