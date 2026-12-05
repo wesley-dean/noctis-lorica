@@ -866,6 +866,10 @@ and multipart import remain separate.
 
 [ADR-108](adr/ADR-108-establish-read-only-defectdojo-occupancy-and-binding-lookup.md) establishes bounded filtered occupancy and native Product and Engagement identity verification. A single unbound match is occupied; missing filtered results do not establish global availability. Existing bindings require exact native identity and parent correlation, and missing or inconsistent bound objects remain ambiguous. No mutation, adoption or allocation is introduced.
 
+### ADR-109: Establish Project-Scoped DefectDojo Product Provisioning
+
+[ADR-109](adr/ADR-109-establish-project-scoped-defectdojo-product-provisioning.md) establishes a shared destination-project lock and permanent first-create intent for native Product provisioning. Current eligibility, reserved name, complete occupancy, separately authorized detail verification and coordinated binding publication are required. Unresolved or missing intent never authorizes another create. The analyzer-specific checkpoint and registry schemas remain unchanged.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

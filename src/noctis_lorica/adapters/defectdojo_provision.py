@@ -1,0 +1,332 @@
+"""Provision one native Product under ADR-109, never by implicit adoption.
+
+Shared project intent is independent of scanner and analyzer streams.
+The trusted caller supplies current local guards and an exact-target
+client factory. No remote request runs under the registry lock.
+"""
+
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, replace
+from uuid import uuid4
+
+from noctis_lorica.adapters.defectdojo_client import AcceptedSubmission, DefectDojoClient
+from noctis_lorica.adapters.defectdojo_lookup import (
+    DefectDojoLookup, _VERSION, _binding_id, _name, _native,
+)
+from noctis_lorica.coordination import FilesystemCoordinator, LockKey
+from noctis_lorica.errors import ApplicationError
+from noctis_lorica.generation_order import _read_record, _write_record
+from noctis_lorica.project_eligibility import EligibilityStatus, ProjectWork, _check
+from noctis_lorica.project_registry import ConsumerBinding, SourceBinding, _identifier, _uuid
+from noctis_lorica.registry_mutation import JsonRegistryWriter
+from noctis_lorica.run_header import _canonical, _hash
+from noctis_lorica.storage_preflight import StorageIdentity
+
+
+_DESCRIPTION = "Noctis Lorica managed project"
+
+
+class ProductProvisioningError(ApplicationError):
+    """Indicate blocked or incomplete provisioning with fixed diagnostics."""
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class ProductResult:
+    """Return a verified existing/new binding or a fixed incomplete outcome."""
+
+    status: str
+    binding: ConsumerBinding | None = None
+    reason: str | None = None
+
+
+class ProductProvisioner:
+    """Coordinate a single first-create attempt for one destination/project.
+
+    The new project-scoped lock precedes brief registry transactions.
+    Existing stream locks do not serialize shared context creation. All
+    participants, including future adoption and context provisioning,
+    must honor this lock and unresolved intent before changing bindings.
+    The caller owns external authority, verified storage, independent
+    provider visibility, naming compatibility, and whole-attempt deadlines.
+    """
+
+    def __init__(self, identity: StorageIdentity, *, registry_id: str,
+                 observed_version: str, client_for: Callable,
+                 current_configuration: Callable, current_observation: Callable,
+                 authorize: Callable, authorize_create: Callable,
+                 timeout_seconds: float = 30, mode: int = 0o600) -> None:
+        """Retain explicit trusted composition; do not resolve credentials here.
+
+        :param identity: Independently verified storage identity.
+        :param registry_id: Independently expected initialized registry UUID.
+        :param observed_version: Independently verified installed API version.
+        :param client_for: Current exact-target client factory, receiving work,
+            method, path and authorized fixed filters/body (or None).
+        :param current_configuration: Current local ADR-074 settings loader.
+        :param current_observation: Current independently obtained source evidence.
+        :param authorize: ADR-074 exact current operation authorizer.
+        :param authorize_create: Local current authorization/visibility/name
+            compatibility check receiving record, work, Product Type ID and Type name.
+        :param timeout_seconds: Lock contention budget, not remote deadline.
+        :param mode: Protected record and registry publication mode.
+        :raises ProductProvisioningError: Unsupported version or invalid storage.
+        """
+        if (type(identity) is not StorageIdentity or type(observed_version) is not str
+                or observed_version != _VERSION):
+            raise ProductProvisioningError("unsupported provisioning context")
+        self._identity = identity
+        self._writer = JsonRegistryWriter(identity, registry_id=registry_id,
+                                          timeout_seconds=timeout_seconds, mode=mode)
+        self._coordinator = FilesystemCoordinator(identity)
+        self._client_for = client_for
+        self._guards = dict(current_configuration=current_configuration,
+                            current_observation=current_observation, authorize=authorize)
+        self._authorize_create = authorize_create
+        self._timeout = timeout_seconds
+        self._mode = mode
+
+    def _scope(self, work: ProjectWork) -> tuple[LockKey, list, str]:
+        """Derive a fixed project lock and persistent intent filename."""
+        if (type(work) is not ProjectWork or work.operation != "provision"
+                or work.deployment_id != self._identity.deployment_id):
+            raise ProductProvisioningError("invalid provisioning work")
+        lock = LockKey("destination-project", (work.instance_id, work.project_id))
+        scope = [work.deployment_id, self._identity.storage_id,
+                 work.instance_id, work.project_id]
+        return lock, scope, "product-provision-" + _hash(_canonical([1, *scope])) + ".json"
+
+    def _load(self, name: str, scope: list) -> dict:
+        """Read the exact existing intent; missing state is not a fresh scope."""
+        row = _read_record(self._identity, name)
+        if (type(row) is not dict
+                or set(row) != {"schema_version", "scope", "state", "intent", "native_id"}
+                or type(row["schema_version"]) is not int or row["schema_version"] != 1
+                or row["scope"] != scope
+                or row["state"] not in ("ready", "running", "indeterminate", "no_effect", "confirmed")):
+            raise ProductProvisioningError("product intent missing or invalid")
+        intent = row["intent"]
+        if row["state"] == "ready":
+            if intent is not None or row["native_id"] is not None:
+                raise ProductProvisioningError("invalid initial product intent")
+        else:
+            if (type(intent) is not dict or set(intent) != {
+                    "attempt_id", "request_id", "source", "name", "description",
+                    "product_type_id", "product_type_name"}):
+                raise ProductProvisioningError("invalid product intent")
+            _uuid(intent["attempt_id"])
+            _identifier(intent["request_id"])
+            if type(intent["source"]) is not dict:
+                raise ProductProvisioningError("invalid product source")
+            source = SourceBinding(**intent["source"])
+            if asdict(source) != intent["source"]:
+                raise ProductProvisioningError("invalid product source")
+            _name(intent["name"])
+            if intent["description"] != _DESCRIPTION:
+                raise ProductProvisioningError("invalid product description")
+            _native(intent["product_type_id"])
+            _name(intent["product_type_name"])
+            if row["state"] == "confirmed":
+                _native(row["native_id"])
+            elif row["native_id"] is not None:
+                raise ProductProvisioningError("unexpected product identity")
+        return row
+
+    @staticmethod
+    def _binding(record, work: ProjectWork) -> ConsumerBinding | None:
+        """Select only the current Product binding in the exact instance."""
+        return next((item for item in record.consumer_bindings
+                     if item.consumer_instance_id == work.instance_id
+                     and item.kind == "project"), None)
+
+    def _eligible(self, transaction, work: ProjectWork):
+        """Recheck current lifecycle, authority and unique reserved name locally."""
+        record = transaction.snapshot.by_id(work.project_id)
+        decision = _check(record, work, **self._guards)
+        if decision.status is not EligibilityStatus.ALLOWED:
+            return None
+        reservations = transaction.snapshot.name_reservations(record.allocated_name)
+        if (len(reservations) != 1 or reservations[0].historical
+                or reservations[0].record != record):
+            return None
+        return record
+
+    def _current(self, work: ProjectWork):
+        """Return a fresh authorized record only after normal registry release."""
+        with self._writer.transaction() as transaction:
+            return self._eligible(transaction, work)
+
+    def initialize(self, work: ProjectWork, *, authorize_empty: Callable) -> None:
+        """Initialize an independently established new provisioning scope.
+
+        Require current eligibility and no existing/current or retired Product
+        binding in that instance. Independent operator evidence must establish
+        no earlier relevant operation or lost intent. Never repair missing
+        history or reset an existing record through this method.
+
+        :param work: Exact current provisioning work.
+        :param authorize_empty: Trusted new-scope authority receiving record and scope.
+        :raises ProductProvisioningError: Rejected or uncertain initialization.
+        """
+        try:
+            lock, scope, name = self._scope(work)
+            with self._coordinator.acquire(lock, timeout_seconds=self._timeout):
+                if _read_record(self._identity, name) is not None:
+                    raise ProductProvisioningError("product intent already exists")
+                record = self._current(work)
+                if (record is None or self._binding(record, work) is not None
+                        or any(item.consumer_instance_id == work.instance_id and item.kind == "project"
+                               for item in record.historical_consumers)
+                        or authorize_empty(record, tuple(scope)) is not True):
+                    raise ProductProvisioningError("product initialization denied")
+                _write_record(self._identity, name, {"schema_version": 1, "scope": scope,
+                              "state": "ready", "intent": None, "native_id": None},
+                              create=True, mode=self._mode)
+        except Exception:
+            raise ProductProvisioningError("product intent initialization rejected or uncertain") from None
+
+    def _client(self, work, method, path, fields=None) -> DefectDojoClient:
+        """Obtain a fresh independently authorized exact-target client.
+
+        The factory must bind current instance, credential, version, method,
+        path and fields; for list GET it authorizes bounded pagination too.
+        A returned provider ID does not itself authorize a detail request.
+        """
+        client = self._client_for(work, method, path, None if fields is None else dict(fields))
+        if type(client) is not DefectDojoClient:
+            raise ProductProvisioningError("invalid provisioning client")
+        return client
+
+    def _lookup(self, work, path, fields=None) -> DefectDojoLookup:
+        """Compose the existing GET-only semantic lookup for one target."""
+        return DefectDojoLookup(self._client(work, "GET", path, fields),
+                                consumer_instance_id=work.instance_id, observed_version=_VERSION)
+
+    def _type(self, work, identity: int, expected_name: str) -> bool:
+        """Verify the independently selected native Product Type and name."""
+        path = f"product_types/{identity}/"
+        row = self._client(work, "GET", path).get(path)
+        return _native(row.get("id")) == identity and _name(row.get("name")) == expected_name
+
+    def _permit_create(self, record, work, type_id, type_name) -> bool:
+        """Require independently current visibility, name compatibility and authority."""
+        return self._authorize_create(record, work, type_id, type_name) is True
+
+    def _publish_binding(self, expected, work, binding, type_id, type_name) -> None:
+        """Append only after fresh eligibility and complete reservation checks."""
+        with self._writer.transaction() as transaction:
+            record = self._eligible(transaction, work)
+            if (record != expected or self._binding(record, work) is not None
+                    or transaction.snapshot.consumer_reservations(
+                        work.instance_id, "project", binding.native_id)
+                    or not self._permit_create(record, work, type_id, type_name)):
+                raise ProductProvisioningError("product binding publication blocked")
+            transaction.update(record, replace(record, consumer_bindings=record.consumer_bindings + (binding,)))
+
+    def _submit(self, work, record, type_id, type_name) -> ConsumerBinding:
+        """Submit once and independently confirm returned Product identity.
+
+        Only the observed 201 shape with exact name, parent and ID is
+        eligible. GET detail has separately selected exact scope. This
+        operation does not create a Product Type or infer adoption by name.
+        """
+        payload = {"name": record.allocated_name, "description": _DESCRIPTION,
+                   "prod_type": type_id}
+        accepted = self._client(work, "POST", "products/", payload).post("products/", payload)
+        if (type(accepted) is not AcceptedSubmission or accepted.status != 201
+                or type(accepted.payload) is not dict):
+            raise ProductProvisioningError("unconfirmed product creation")
+        row = accepted.payload
+        native = _native(row.get("id"))
+        if _name(row.get("name")) != record.allocated_name or _native(row.get("prod_type")) != type_id:
+            raise ProductProvisioningError("inconsistent product creation")
+        path = f"products/{native}/"
+        observed = self._client(work, "GET", path).get(path)
+        if (_native(observed.get("id")) != native or _name(observed.get("name")) != record.allocated_name
+                or _native(observed.get("prod_type")) != type_id):
+            raise ProductProvisioningError("unconfirmed product detail")
+        binding = ConsumerBinding(work.instance_id, "project", str(native), None, None)
+        self._publish_binding(record, work, binding, type_id, type_name)
+        return binding
+
+    def provision(self, work: ProjectWork, *, product_type_id: int,
+                  product_type_name: str) -> ProductResult:
+        """Verify an existing binding or attempt a new first create once.
+
+        Readiness is explicit. Hold the project lock across preflight,
+        durable intent, one POST, detail verification, registry publication
+        and intent outcome. No registry lock spans remote work. Every
+        ordinary failure after possible submission is indeterminate, even
+        a rejected response; interrupted execution leaves running intent.
+        No automatic retry, adoption, compensation or recreation occurs.
+
+        :param work: Exact current project and configured consumer attempt.
+        :param product_type_id: Independently selected native Product Type ID.
+        :param product_type_name: Independently selected configured Type name.
+        :returns: Bound, confirmed, blocked or indeterminate observation.
+        :raises ProductProvisioningError: Unavailable or uncertain local state.
+        """
+        try:
+            type_id, type_name = _native(product_type_id), _name(product_type_name)
+            lock, scope, name = self._scope(work)
+            with self._coordinator.acquire(lock, timeout_seconds=self._timeout):
+                state = self._load(name, scope)
+                if state["state"] in ("running", "indeterminate"):
+                    return ProductResult("indeterminate", reason="prior_intent_unresolved")
+                if state["state"] == "no_effect":
+                    return ProductResult("blocked", reason="prior_no_effect")
+                record = self._current(work)
+                if record is None:
+                    return ProductResult("blocked", reason="eligibility_denied")
+                existing = self._binding(record, work)
+                if state["state"] == "confirmed" and (
+                        existing is None or existing.native_id != str(state["native_id"])
+                        or state["intent"]["product_type_id"] != type_id):
+                    return ProductResult("indeterminate", reason="binding_mismatch")
+                if not self._type(work, type_id, type_name):
+                    return ProductResult("blocked", reason="product_type_unverified")
+                if existing is not None:
+                    native = _binding_id(existing, work.instance_id, "project")
+                    result = self._lookup(work, f"products/{native}/").bound_product(
+                        existing, product_type_id=type_id)
+                    if result.status != "bound":
+                        return ProductResult("indeterminate", reason="bound_product_unverified")
+                    return ProductResult("bound", existing)
+                if (any(item.consumer_instance_id == work.instance_id and item.kind == "project"
+                        for item in record.historical_consumers)
+                        or any(item.consumer_instance_id == work.instance_id
+                               for item in record.consumer_bindings)
+                        or not self._permit_create(record, work, type_id, type_name)):
+                    return ProductResult("blocked", reason="creation_not_authorized")
+                occupancy = self._lookup(work, "products/", {"name_exact": record.allocated_name})
+                if occupancy.product_occupancy(record.allocated_name).status != "missing":
+                    return ProductResult("blocked", reason="occupancy_not_clear")
+                # Recheck the exact record before recording intent, then again
+                # after its durable publication, immediately before submission.
+                if self._current(work) != record or not self._permit_create(record, work, type_id, type_name):
+                    return ProductResult("blocked", reason="eligibility_changed")
+                intent = {"attempt_id": str(uuid4()), "request_id": work.request_id,
+                          "source": asdict(work.source), "name": record.allocated_name,
+                          "description": _DESCRIPTION, "product_type_id": type_id, "product_type_name": type_name}
+                running = dict(state, state="running", intent=intent)
+                _write_record(self._identity, name, running, create=False, mode=self._mode)
+                try:
+                    permitted = (self._current(work) == record
+                                 and self._permit_create(record, work, type_id, type_name))
+                except Exception:
+                    permitted = False
+                if not permitted:
+                    _write_record(self._identity, name, dict(running, state="no_effect"),
+                                  create=False, mode=self._mode)
+                    return ProductResult("blocked", reason="eligibility_changed")
+                try:
+                    binding = self._submit(work, record, type_id, type_name)
+                except Exception:
+                    _write_record(self._identity, name, dict(running, state="indeterminate"),
+                                  create=False, mode=self._mode)
+                    return ProductResult("indeterminate", reason="uncertain_remote_effect")
+                _write_record(self._identity, name, dict(running, state="confirmed",
+                                                        native_id=int(binding.native_id)),
+                              create=False, mode=self._mode)
+                return ProductResult("confirmed", binding)
+        except Exception:
+            raise ProductProvisioningError("product provisioning blocked or incomplete; inspect durable state") from None
