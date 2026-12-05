@@ -17,7 +17,7 @@ from noctis_lorica.observation_protocol import _token
 from noctis_lorica.record_publication import _directory_identity, _parent, _target, publish_record
 from noctis_lorica.registry_reader import _read, _stamp
 from noctis_lorica.run_header import _canonical, _hash
-from noctis_lorica.scan_manifest import _uuid
+from noctis_lorica.scan_manifest import GenerationIdentity, _uuid
 from noctis_lorica.storage_preflight import StorageIdentity
 
 MAX_ORDER_BYTES = 16 * 1024 * 1024
@@ -147,15 +147,32 @@ def reserve_scan_locked(identity: StorageIdentity, running: Checkpoint, *, mode:
     _write_record(identity, name, ledger, create=False, mode=mode)
 
 
+def lookup_scan_reservation(identity: StorageIdentity, generation: GenerationIdentity, *,
+                            timeout_seconds: float = 30) -> tuple[int, dict]:
+    """Observe the original reservation without allocating or admitting delivery.
+
+    :param identity: Independently verified storage identity.
+    :param generation: Exact independently selected generation scope.
+    :param timeout_seconds: Existing run-allocation contention budget.
+    :returns: Original sequence and detached reservation declaration.
+    :raises OrderingError: Missing or mismatched reservation.
+    """
+    if type(generation) is not GenerationIdentity or generation.deployment_id != identity.deployment_id:
+        raise OrderingError("generation reservation deployment mismatch")
+    with FilesystemCoordinator(identity).acquire(LockKey("run-allocation"), timeout_seconds=timeout_seconds):
+        _, ledger = _ledger(identity, generation.project_id, generation.scanner_instance_id)
+        for index, row in enumerate(ledger["reservations"], 1):
+            if row["generation_id"] == generation.generation_id:
+                if row["key"]["run_id"] != generation.run_id:
+                    raise OrderingError("generation reservation run mismatch")
+                return index, row
+    raise OrderingError("generation has no original order reservation")
+
+
 def lookup_generation(identity: StorageIdentity, consumer: Checkpoint, *,
                       timeout_seconds: float) -> tuple[int, dict]:
     """Find the original pre-scan reservation, never allocate on delivery."""
     key, evidence = consumer.key, consumer.current["generation"]
-    with FilesystemCoordinator(identity).acquire(LockKey("run-allocation"), timeout_seconds=timeout_seconds):
-        _, ledger = _ledger(identity, key.project_id, key.scanner_instance_id)
-        for index, row in enumerate(ledger["reservations"], 1):
-            if row["generation_id"] == evidence["generation_id"]:
-                if row["key"]["run_id"] != evidence["run_id"]:
-                    raise OrderingError("generation reservation run mismatch")
-                return index, row
-    raise OrderingError("generation has no original order reservation")
+    generation = GenerationIdentity(key.deployment_id, evidence["run_id"], key.project_id,
+                                    key.scanner_instance_id, evidence["generation_id"])
+    return lookup_scan_reservation(identity, generation, timeout_seconds=timeout_seconds)
