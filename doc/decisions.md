@@ -942,6 +942,11 @@ and multipart import remain separate.
 
 [ADR-127](adr/ADR-127-establish-discovery-registry-reconciliation-and-eligible-inventory.md) composes admitted consolidated discovery and original expected-scope coverage with managed registration, authorized metadata reconciliation and current optional project planning eligibility. Stable native identity, operator settings and inactive owners remain protected; missing or conflicting observations are unknown, not deletion. Definite naming conflicts are localized; uncertain shared state propagates, and incomplete evidence remains explicit. Durable run inventory and actual operation authorization remain separate.
 
+
+### ADR-128: Establish Immutable Run-Specific Discovery Inventory
+
+[ADR-128](adr/ADR-128-establish-immutable-run-specific-discovery-inventory.md) establishes a bounded canonical version-one discovery inventory, correlated to the original run header and discovery attempt. Preserve original expected-scope evidence, independently admitted exact project revisions and credential references, historical availability and explicit incomplete disposition without granting further authority. Publish each attempt exclusively under run-allocation coordination, retain unresolved stages, and require exact digest readback; absence does not establish no effect. Checkpoint binding and final operational integration remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
