@@ -137,11 +137,43 @@ class RegistryReaderTests(unittest.TestCase):
         self.assertEqual(record.historical_sources, (SourceBinding("old-forge", "42"),))
         self.assertEqual(record.source_migration_history[0].reason, "verified migration")
         self.assertEqual(path.read_bytes(), original)
-        for invalid in (b"0", b"4", b"3.0", b"3e0", b"-3", b"true", b"NaN"):
+        for invalid in (b"0", b"5", b"3.0", b"3e0", b"-3", b"true", b"NaN"):
             with self.subTest(version=invalid):
                 path.write_bytes(original.replace(b'"schema_version": 3', b'"schema_version": ' + invalid))
                 with self.assertRaises(RegistryReadError):
                     self.reader.read()
+
+    def test_version_four_readback_and_numeric_boundary(self):
+        """Read a reconciled record and reject invalid version tokens or history."""
+        self.initialize_fixture()
+        binding = {"consumer_instance_id": "dd", "kind": "project", "native_id": "42",
+                   "scanner_instance_id": None, "analyzer_id": None}
+        path = self.write_record(
+            schema_version=4, allocated_name="new-name", historical_names=["old-name"],
+            consumer_bindings=[binding], lifecycle_history=[], source_migration_history=[],
+            name_reconciliation_history=[{
+                "previous": "old-name", "current": "new-name", "bindings": [binding],
+                "actor": "fixture-actor", "reason": "verified native name",
+                "timestamp": "2026-12-04T18:19:33.942018Z",
+            }],
+        )
+        original = path.read_bytes()
+        record = self.reader.read().by_id(_FIRST)
+        self.assertEqual(record.schema_version, 4)
+        self.assertEqual(record.allocated_name, "new-name")
+        self.assertEqual(record.historical_names, ("old-name",))
+        self.assertEqual(record.name_reconciliation_history[0].bindings, record.consumer_bindings)
+        self.assertEqual(path.read_bytes(), original)
+        for invalid in (b"0", b"3", b"5", b"4.0", b"4e0", b"-4", b"true", b"NaN"):
+            with self.subTest(version=invalid):
+                path.write_bytes(original.replace(b'"schema_version": 4', b'"schema_version": ' + invalid))
+                with self.assertRaises(RegistryReadError):
+                    self.reader.read()
+        document = json.loads(original)
+        del document["name_reconciliation_history"]
+        path.write_text(json.dumps(document), encoding="utf-8")
+        with self.assertRaises(RegistryReadError):
+            self.reader.read()
 
     def test_unsafe_files_and_entries(self):
         """Reject links, special files, permissive modes and leftover staging."""
