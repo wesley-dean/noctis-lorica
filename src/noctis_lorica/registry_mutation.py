@@ -2,7 +2,7 @@
 
 This is a persistence boundary for already authorized application decisions.
 It does not initialize missing storage, allocate destination names remotely,
-create project settings, or perform migration operations.
+create project settings, or perform remote migration operations.
 """
 
 import json
@@ -17,7 +17,7 @@ from noctis_lorica.errors import ApplicationError
 from noctis_lorica.name_allocation import select_explicit_name
 from noctis_lorica.project_registry import (
     LIFECYCLE_TRANSITIONS, LifecycleEvent, ProjectRecord, SourceBinding, SourceMetadata,
-    SourceMigrationEvent,
+    ConsumerBinding, NameReconciliationEvent, SourceMigrationEvent,
     _identifier, _text, _uuid, new_project_id,
     validate_registry_records,
 )
@@ -92,6 +92,65 @@ class SourceMigrationCommand:
 SourceMigrationAuthorizer = Callable[[ProjectRecord, SourceMigrationCommand, SourceMetadata], bool]
 
 
+@dataclass(frozen=True, slots=True, repr=False)
+class NameReconciliationCommand:
+    """Request one exact local name change, not a grant or remote rename.
+
+    Bind the request to the project UUID, former name and all independently
+    selected native project associations. An actor string is not authority.
+    """
+
+    deployment_id: str
+    project_id: str
+    previous: str
+    target: str
+    bindings: tuple[ConsumerBinding, ...]
+    actor: str
+    reason: str
+
+    def __post_init__(self) -> None:
+        """Reject malformed, unchanged or incompletely scoped commands."""
+        _identifier(self.deployment_id)
+        _uuid(self.project_id)
+        for value in (self.previous, self.target, self.actor, self.reason):
+            _text(value)
+        if (self.previous == self.target or type(self.bindings) is not tuple or not self.bindings
+                or len(self.bindings) > 128
+                or any(type(item) is not ConsumerBinding or item.kind != "project" for item in self.bindings)
+                or len({item.consumer_instance_id for item in self.bindings}) != len(self.bindings)):
+            raise RegistryMutationError("invalid name reconciliation command")
+
+
+NameReconciliationAuthorizer = Callable[[RegistrySnapshot, ProjectRecord, NameReconciliationCommand], bool]
+
+
+def check_name_reconciliation(snapshot: RegistrySnapshot, record: ProjectRecord,
+                              command: NameReconciliationCommand) -> None:
+    """Validate the exact active owner and every local reservation.
+
+    :param snapshot: Complete coordinated current registry.
+    :param record: Expected full current record.
+    :param command: Exact independently requested change and native associations.
+    :raises ApplicationError: Stale, ineligible or conflicting request.
+    """
+    if (type(record) is not ProjectRecord or type(command) is not NameReconciliationCommand
+            or command.project_id != record.project_id or command.deployment_id != record.deployment_id
+            or command.previous != record.allocated_name or record.lifecycle != "active"
+            or snapshot.by_id(record.project_id) != record
+            or set(command.bindings) != {item for item in record.consumer_bindings if item.kind == "project"}
+            or any(item.consumer_instance_id not in {binding.consumer_instance_id for binding in command.bindings}
+                   for item in record.consumer_bindings)):
+        raise RegistryMutationError("stale or ineligible name reconciliation target")
+    previous = snapshot.name_reservations(command.previous)
+    if len(previous) != 1 or previous[0].historical or previous[0].record != record:
+        raise RegistryMutationError("ambiguous current name reservation")
+    select_explicit_name(command.target, occupied=snapshot.occupied_names)
+    for binding in command.bindings:
+        matches = snapshot.consumer_reservations(*binding.reservation)
+        if len(matches) != 1 or matches[0].historical or matches[0].record != record:
+            raise RegistryMutationError("ambiguous native destination reservation")
+
+
 class RegistryMutation(Protocol):
     """One lock-scoped starting snapshot and at most one mutation attempt."""
 
@@ -117,6 +176,12 @@ class RegistryMutation(Protocol):
     def migrate_source(self, expected: ProjectRecord, command: SourceMigrationCommand,
                        metadata: SourceMetadata, *, authorize: SourceMigrationAuthorizer) -> ProjectRecord:
         """Publish an independently authorized binding migration and audit event."""
+        ...
+
+
+    def reconcile_name(self, expected: ProjectRecord, command: NameReconciliationCommand, *,
+                       authorize: NameReconciliationAuthorizer) -> ProjectRecord:
+        """Publish an independently authorized name change and audit event."""
         ...
 
 
@@ -146,6 +211,13 @@ def _encode(record: ProjectRecord) -> bytes:
         del document["source_migration_history"]
     else:
         document["source_migration_history"] = list(document["source_migration_history"])
+    if record.schema_version < 4:
+        del document["name_reconciliation_history"]
+    else:
+        events = list(document["name_reconciliation_history"])
+        for event in events:
+            event["bindings"] = list(event["bindings"])
+        document["name_reconciliation_history"] = events
     guard_nonsecret_json(document)
     data = json.dumps(document, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
     if len(data) > MAX_RECORD_BYTES:
@@ -241,7 +313,7 @@ class _Transaction:
             return expected
         protected = ("schema_version", "deployment_id", "project_id", "source", "allocated_name",
                      "lifecycle", "historical_sources", "historical_consumers", "historical_names",
-                     "lifecycle_history", "source_migration_history")
+                     "lifecycle_history", "source_migration_history", "name_reconciliation_history")
         if (expected.lifecycle == "deleted"
                 or any(getattr(expected, key) != getattr(replacement, key) for key in protected)
                 or replacement.consumer_bindings[:len(expected.consumer_bindings)] != expected.consumer_bindings):
@@ -322,9 +394,45 @@ class _Transaction:
         timestamp = datetime.now(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
         event = SourceMigrationEvent(expected.source, command.target, command.actor, command.reason, timestamp)
         replacement = replace(
-            expected, schema_version=3, source=command.target, metadata=metadata,
+            expected, schema_version=max(3, expected.schema_version), source=command.target, metadata=metadata,
             historical_sources=expected.historical_sources + (expected.source,),
             source_migration_history=expected.source_migration_history + (event,),
+        )
+        self._publish(replacement, previous=expected)
+        return replacement
+
+    def reconcile_name(self, expected: ProjectRecord, command: NameReconciliationCommand, *,
+                       authorize: NameReconciliationAuthorizer) -> ProjectRecord:
+        """Publish the name, retired reservation and audit event atomically.
+
+        The caller holds the ADR-125 allocation and destination locks and
+        supplies independent current native verification and authorization.
+        The local callback must not perform remote I/O or acquire locks.
+
+        :param expected: Complete expected active registry owner.
+        :param command: Exact explicit reconciliation request.
+        :param authorize: Trusted local current authority, exactly True to permit.
+        :returns: Observed published record; success requires normal scope exit.
+        :raises ApplicationError: Conflict, denial, stale evidence or uncertain publication.
+        """
+        snapshot = self._begin()
+        check_name_reconciliation(snapshot, expected, command)
+        try:
+            allowed = authorize(snapshot, expected, command)
+        except Exception:
+            raise RegistryMutationError("name reconciliation authorization unavailable") from None
+        if allowed is not True:
+            raise RegistryMutationError("name reconciliation authorization denied")
+        timestamp = datetime.now(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
+        event = NameReconciliationEvent(
+            command.previous, command.target,
+            tuple(sorted(command.bindings, key=lambda item: item.consumer_instance_id)),
+            command.actor, command.reason, timestamp,
+        )
+        replacement = replace(
+            expected, schema_version=4, allocated_name=command.target,
+            historical_names=expected.historical_names + (expected.allocated_name,),
+            name_reconciliation_history=expected.name_reconciliation_history + (event,),
         )
         self._publish(replacement, previous=expected)
         return replacement

@@ -711,6 +711,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-124](ADR-124-establish-coordinated-project-name-allocation.md) establishes a deployment-wide allocation lock, stable source-key batch ordering and short registry mutation scopes around independent read-only destination observations. Protect current and historical reservations and pending explicit claims; reject ambiguity, explicit conflicts, stale inventory and changed occupancy. Local reservations do not establish remote ownership or availability, and existing assignments remain unchanged. Configuration initialization, explicit reconciliation and empirical shared-storage and destination qualification remain separate.
 
+### ADR-125: Establish Explicit Audited Project Name Reconciliation
+
+[ADR-125](ADR-125-establish-explicit-audited-project-name-reconciliation.md) establishes a separately authorized local alignment to verified existing native destination identities, coordinated with new allocations and shared Product intent. Require complete scope, claims and current native/occupancy evidence, and reject stale, ambiguous or conflicting state without remote mutation. Version-four records retain former names and exact association audit while preserving earlier schemas and histories. Remote rename, unbound reconciliation, live provider and shared-storage qualification remain separate.
+
 <!-- adrctl-generated-footer -->
 
 
@@ -841,3 +845,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-122: Establish Single-Generation Managed Scan Composition](ADR-122-establish-single-generation-managed-scan-composition.md)
 - [ADR-123: Establish Bounded Managed Scan Portfolio Integration](ADR-123-establish-bounded-managed-scan-portfolio-integration.md)
 - [ADR-124: Establish Coordinated Project Name Allocation](ADR-124-establish-coordinated-project-name-allocation.md)
+- [ADR-125: Establish Explicit Audited Project Name Reconciliation](ADR-125-establish-explicit-audited-project-name-reconciliation.md)

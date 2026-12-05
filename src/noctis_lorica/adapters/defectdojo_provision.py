@@ -17,8 +17,8 @@ from noctis_lorica.coordination import FilesystemCoordinator, LockKey
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.generation_order import _read_record, _write_record
 from noctis_lorica.project_eligibility import EligibilityStatus, ProjectWork, _check
-from noctis_lorica.project_registry import ConsumerBinding, SourceBinding, _identifier, _uuid
-from noctis_lorica.registry_mutation import JsonRegistryWriter
+from noctis_lorica.project_registry import ConsumerBinding, ProjectRecord, SourceBinding, _identifier, _uuid
+from noctis_lorica.registry_mutation import JsonRegistryWriter, NameReconciliationCommand
 from noctis_lorica.run_header import _canonical, _hash
 from noctis_lorica.storage_preflight import StorageIdentity
 
@@ -271,6 +271,67 @@ class ProductProvisioner:
                     or not self._permit_create(record, work, type_id, type_name)):
                 raise ProductProvisioningError("product binding publication blocked")
             transaction.update(record, replace(record, consumer_bindings=record.consumer_bindings + (binding,)))
+
+    def verify_name_reconciliation(
+        self, work: ProjectWork, expected: ProjectRecord, command: NameReconciliationCommand, *,
+        product_type_id: int, product_type_name: str,
+    ) -> bool:
+        """Verify an already bound Product at the exact requested remote name.
+
+        The caller holds the ADR-125 allocation and selected destination-project
+        locks through subsequent publication. This read-only collaborator does
+        not acquire them itself. It requires resolved shared Product intent and
+        current eligibility, validates separately authorized detail and exhausted
+        exact-name list observations, and never treats a name as ownership.
+        Independent complete visibility, collation, syntax, related intent
+        reconciliation and administrative authority remain caller preconditions.
+
+        :param work: Current exact provision-scope read authorization context.
+        :param expected: Complete expected current registry owner.
+        :param command: Exact operator-requested local name change.
+        :param product_type_id: Independently selected native Product Type ID.
+        :param product_type_name: Independently selected current Type name.
+        :returns: True only on consistent native and exact-name observations.
+        """
+        try:
+            type_id, type_name = _native(product_type_id), _name(product_type_name)
+            _, scope, name = self._scope(work)
+            if (type(expected) is not ProjectRecord or type(command) is not NameReconciliationCommand
+                    or command.project_id != work.project_id or command.deployment_id != work.deployment_id
+                    or command.previous != expected.allocated_name or self._current(work) != expected):
+                return False
+            binding = self._binding(expected, work)
+            if binding is None or binding not in command.bindings:
+                return False
+            native = _binding_id(binding, work.instance_id, "project")
+            state = self._load(name, scope)
+            if (state["state"] not in ("confirmed", "adopted") or state["native_id"] != native
+                    or state["intent"]["product_type_id"] != type_id
+                    or state["intent"]["name"] not in (expected.allocated_name, *expected.historical_names)
+                    or SourceBinding(**state["intent"]["source"]) not in
+                    (expected.source, *expected.historical_sources)):
+                return False
+            target = _name(command.target)
+            if not self._type(work, type_id, type_name):
+                return False
+            path = f"products/{native}/"
+            detail = self._client(work, "GET", path).get(path)
+            if (_native(detail.get("id")) != native or _native(detail.get("prod_type")) != type_id
+                    or _name(detail.get("name")) != target):
+                return False
+            query = {"name_exact": target}
+            matches = 0
+            for page in self._client(work, "GET", "products/", query).pages("products/", query=query):
+                for row in page:
+                    if (_native(row.get("id")) != native or _native(row.get("prod_type")) != type_id
+                            or _name(row.get("name")) != target):
+                        return False
+                    matches += 1
+                    if matches > 1:
+                        return False
+            return matches == 1 and self._current(work) == expected
+        except Exception:
+            return False
 
     def _submit(self, work, record, type_id, type_name) -> ConsumerBinding:
         """Submit once and independently confirm returned Product identity.

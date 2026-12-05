@@ -930,6 +930,10 @@ and multipart import remain separate.
 
 [ADR-124](adr/ADR-124-establish-coordinated-project-name-allocation.md) establishes a deployment-wide allocation lock, stable source-key batch ordering and short registry mutation scopes around independent read-only destination observations. Protect current and historical reservations and pending explicit claims; reject ambiguity, explicit conflicts, stale inventory and changed occupancy. Local reservations do not establish remote ownership or availability, and existing assignments remain unchanged. Configuration initialization, explicit reconciliation and empirical shared-storage and destination qualification remain separate.
 
+### ADR-125: Establish Explicit Audited Project Name Reconciliation
+
+[ADR-125](adr/ADR-125-establish-explicit-audited-project-name-reconciliation.md) establishes a separately authorized local alignment to verified existing native destination identities, coordinated with new allocations and shared Product intent. Require complete scope, claims and current native/occupancy evidence, and reject stale, ambiguous or conflicting state without remote mutation. Version-four records retain former names and exact association audit while preserving earlier schemas and histories. Remote rename, unbound reconciliation, live provider and shared-storage qualification remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

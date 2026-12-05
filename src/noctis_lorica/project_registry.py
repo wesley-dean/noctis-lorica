@@ -255,6 +255,39 @@ class SourceMigrationEvent:
 
 
 @dataclass(frozen=True, slots=True, repr=False)
+class NameReconciliationEvent:
+    """Record one authorized local name change against verified native bindings.
+
+    The array order records transitions. The timestamp and audit actor are
+    evidence, not independent authentication or proof of remote continuity.
+    """
+
+    previous: str
+    current: str
+    bindings: tuple[ConsumerBinding, ...]
+    actor: str
+    reason: str
+    timestamp: str
+
+    def __post_init__(self) -> None:
+        """Validate a distinct name change, native associations and audit fields."""
+        for value in (self.previous, self.current, self.actor, self.reason):
+            _text(value)
+        _typed_tuple(self.bindings, ConsumerBinding)
+        if (self.previous == self.current or not self.bindings
+                or any(binding.kind != "project" for binding in self.bindings)):
+            raise RegistryValidationError("invalid name reconciliation event")
+        _unique(tuple(binding.consumer_instance_id for binding in self.bindings))
+        value = _text(self.timestamp, 27)
+        if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z", value) is None:
+            raise RegistryValidationError("invalid name reconciliation timestamp")
+        try:
+            datetime.fromisoformat(value)
+        except ValueError:
+            raise RegistryValidationError("invalid name reconciliation timestamp") from None
+
+
+@dataclass(frozen=True, slots=True, repr=False)
 class ProjectRecord:
     """Represent a versioned project record, including retired reservations.
 
@@ -276,13 +309,14 @@ class ProjectRecord:
     historical_names: tuple[str, ...]
     lifecycle_history: tuple[LifecycleEvent, ...] = ()
     source_migration_history: tuple[SourceMigrationEvent, ...] = ()
+    name_reconciliation_history: tuple[NameReconciliationEvent, ...] = ()
 
     def __post_init__(self) -> None:
         """Validate record shape, identity and local reservation invariants.
 
         :raises RegistryValidationError: Invalid or inconsistent record.
         """
-        if type(self.schema_version) is not int or self.schema_version not in (1, 2, 3):
+        if type(self.schema_version) is not int or self.schema_version not in (1, 2, 3, 4):
             raise RegistryValidationError("unsupported registry record version")
         _identifier(self.deployment_id)
         _uuid(self.project_id)
@@ -309,11 +343,24 @@ class ProjectRecord:
         migrations = self.source_migration_history
         if self.schema_version < 3 and migrations:
             raise RegistryValidationError("unexpected source migration history")
-        if self.schema_version == 3:
-            if (not migrations or migrations[-1].current != self.source
+        if self.schema_version == 3 and not migrations:
+            raise RegistryValidationError("missing source migration history")
+        if migrations:
+            if (migrations[-1].current != self.source
                     or any(left.current != right.previous for left, right in zip(migrations, migrations[1:]))
                     or tuple(event.previous for event in migrations) != self.historical_sources[-len(migrations):]):
                 raise RegistryValidationError("inconsistent source migration history")
+        _typed_tuple(self.name_reconciliation_history, NameReconciliationEvent)
+        names = self.name_reconciliation_history
+        if self.schema_version < 4 and names:
+            raise RegistryValidationError("unexpected name reconciliation history")
+        if self.schema_version == 4:
+            associations = self.consumer_bindings + self.historical_consumers
+            if (not names or names[-1].current != self.allocated_name
+                    or any(left.current != right.previous for left, right in zip(names, names[1:]))
+                    or tuple(event.previous for event in names) != self.historical_names[-len(names):]
+                    or any(binding not in associations for event in names for binding in event.bindings)):
+                raise RegistryValidationError("inconsistent name reconciliation history")
         for name in self.historical_names:
             _text(name)
         _unique((self.source, *self.historical_sources))
@@ -367,9 +414,11 @@ def parse_project_record(value: object, *, deployment_id: str) -> ProjectRecord:
     if not isinstance(value, dict) or type(value.get("schema_version")) is not int:
         raise RegistryValidationError("invalid registry record version")
     version = value["schema_version"]
-    if version not in (1, 2, 3):
+    if version not in (1, 2, 3, 4):
         raise RegistryValidationError("unsupported registry record version")
     expected = {field.name for field in fields(ProjectRecord)}
+    if version < 4:
+        expected.remove("name_reconciliation_history")
     if version < 3:
         expected.remove("source_migration_history")
     if version == 1:
@@ -379,7 +428,7 @@ def parse_project_record(value: object, *, deployment_id: str) -> ProjectRecord:
     record = dict(value)
     if version >= 2:
         record["lifecycle_history"] = _array(record["lifecycle_history"], LifecycleEvent)
-    if version == 3:
+    if version >= 3:
         events = record["source_migration_history"]
         if not isinstance(events, list):
             raise RegistryValidationError("invalid source migration history")
@@ -390,6 +439,16 @@ def parse_project_record(value: object, *, deployment_id: str) -> ProjectRecord:
                 item[key] = SourceBinding(**_object(item[key], SourceBinding))
             decoded.append(SourceMigrationEvent(**item))
         record["source_migration_history"] = tuple(decoded)
+    if version == 4:
+        events = record["name_reconciliation_history"]
+        if not isinstance(events, list):
+            raise RegistryValidationError("invalid name reconciliation history")
+        decoded_names = []
+        for event in events:
+            item = _object(event, NameReconciliationEvent)
+            item["bindings"] = _array(item["bindings"], ConsumerBinding)
+            decoded_names.append(NameReconciliationEvent(**item))
+        record["name_reconciliation_history"] = tuple(decoded_names)
     if record["deployment_id"] != deployment_id:
         raise RegistryValidationError("registry deployment mismatch")
     record["source"] = SourceBinding(**_object(record["source"], SourceBinding))

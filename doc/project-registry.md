@@ -640,3 +640,58 @@ requires fresh occupancy and independent authority before Product creation.
 Actual provider collation, visibility and shared-storage locking remain
 unqualified. No settings initialization, rename, remote mutation or
 automatic recovery is introduced.
+
+## Explicit audited project name reconciliation
+
+[ADR-125](adr/ADR-125-establish-explicit-audited-project-name-reconciliation.md)
+aligns a local allocation with an independently verified already-bound
+native destination. It is not a remote rename or adoption. Existing
+bootstrap drift does not execute this operation. Supply an exact explicit
+request, complete current bootstrap claims and independently authorized
+current UUID-specific naming intent or equivalent administrative request.
+
+~~~python
+from noctis_lorica.name_reconciliation import (
+    ReconciliationDestination, reconcile_project_name,
+)
+from noctis_lorica.registry_mutation import NameReconciliationCommand
+
+command = NameReconciliationCommand(
+    project.deployment_id, project.project_id, project.allocated_name,
+    requested_name, (verified_project_binding,), actor, reason,
+)
+updated = reconcile_project_name(
+    command,
+    destinations=(ReconciliationDestination(verified_project_binding, verify_native_name),),
+    claims=complete_bootstrap_claims, writer=writer, coordinator=coordinator,
+    timeout_seconds=10, authorize=current_local_reconciliation_authority,
+)
+~~~
+
+This example assumes one applicable consumer and independently established
+complete current authority and resolved relevant intent. The verifier can
+compose ProductProvisioner.verify_name_reconciliation with a current
+explicit ProjectWork and independently selected Product Type. It checks
+resolved Product intent, native detail and unique exhausted exact-name
+occupancy outside registry coordination. Other related intent and actual
+destination equivalence, visibility and syntax remain independent
+preconditions. Multiple applicable consumers require all native project
+bindings and verifiers; unbound applicable consumers are denied.
+
+Acquire name-allocation, then destination-project locks in instance order,
+then short registry scopes. Reject stale local state, inactive owner,
+unrelated/ambiguous destination, denied authority and any occupied
+local or pending explicit reservation, including former names and
+case-equivalent spellings. The successful local publication preserves
+all UUIDs and associations and appends the former name and audit event.
+No implicit retry or rollback follows uncertain publication.
+
+Version-four records retain both prior history arrays and add nonempty
+name_reconciliation_history. Events contain previous, current, bindings
+(array of exact verified project associations), actor, reason and UTC
+timestamp. The previous-name chain and association reservations must be
+retained. Older records remain readable unchanged. Compatible readers
+must be deployed before version-four writes. Ordinary updates and later
+source/lifecycle transitions preserve this history. Existing inspection
+exposes the guarded audit; no new command, remote mutation or empirical
+qualification is provided.
