@@ -5,6 +5,8 @@ engine or remote completion verifier. Never expose a credential-bearing
 client to untrusted code or persist a raw response.
 """
 
+from __future__ import annotations
+
 import http.client
 import json
 import math
@@ -12,11 +14,18 @@ import re
 import ssl
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from noctis_lorica.adapters.defectdojo_configuration import parse_defectdojo_settings
 from noctis_lorica.disclosure_guard import guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError
+
+if TYPE_CHECKING:
+    from noctis_lorica.adapters.defectdojo_sarif import SelectedSarif
+    from noctis_lorica.adapters.defectdojo_stream import StreamKey
+    from noctis_lorica.checkpoint import Checkpoint
+    from noctis_lorica.scan_manifest import GenerationIdentity
 
 _MAX_BODY = 8 * 1024 * 1024
 _PAGE_SIZE = 100
@@ -100,7 +109,8 @@ class DefectDojoClient:
     credentials or retries. Create a new client per authorized attempt.
     """
 
-    __slots__ = ("_api", "_prefix", "_credential", "_timeout", "_allowed", "_max_pages", "_limited")
+    __slots__ = ("_api", "_prefix", "_credential", "_timeout", "_allowed", "_max_pages",
+                 "_limited", "_settings", "_multipart_used")
 
     def __init__(
         self, settings: object, environment: Mapping[str, str], *,
@@ -142,6 +152,8 @@ class DefectDojoClient:
         self._allowed = frozenset(allowed_endpoints)
         self._max_pages = max_pages
         self._limited = False
+        self._settings = parsed
+        self._multipart_used = False
 
     def __reduce__(self):
         """Prohibit serialization of a credential-bearing client."""
@@ -224,7 +236,8 @@ class DefectDojoClient:
         return payload
 
     def _request(self, method: str, path: str, query: dict[str, str],
-                 body: bytes | None = None) -> tuple[int, dict | None]:
+                 body: bytes | None = None, *,
+                 content_type: str = "application/json") -> tuple[int, dict | None]:
         """Execute a single request and classify observed HTTP/transport outcomes.
 
         After a POST is attempted, uncertain transport or malformed success
@@ -247,7 +260,7 @@ class DefectDojoClient:
                        "Accept": "application/json", "Accept-Encoding": "identity",
                        "User-Agent": "noctis-lorica"}
             if body is not None:
-                headers["Content-Type"] = "application/json"
+                headers["Content-Type"] = content_type
             attempted = True
             connection.request(method, target, body=body, headers=headers)
             response = connection.getresponse()
@@ -308,6 +321,45 @@ class DefectDojoClient:
         :returns: Accepted HTTP submission with transient guarded evidence.
         """
         status, result = self._request("POST", path, {}, self._body(payload))
+        return AcceptedSubmission(status, result)
+
+    def submit_sarif(self, selected: SelectedSarif, *, stream: StreamKey,
+                     generation: GenerationIdentity, running: Checkpoint,
+                     observed_version: str, recurring: bool) -> AcceptedSubmission:
+        """Submit one bounded original individual SARIF after durable intent.
+
+        Trusted composition independently verifies persistence, current
+        authority, native identities, title inventory/occupancy, freshness,
+        and exact original publication while holding applicable coordination.
+        This method derives all wire fields; it does not confirm completion.
+
+        :param selected: Independently selected original individual SARIF.
+        :param stream: Exact authorized stream.
+        :param generation: Independently selected original generation.
+        :param running: Exact durable running checkpoint.
+        :param observed_version: Independently observed installed version.
+        :param recurring: Explicit initial or recurring selection.
+        :returns: Transient guarded HTTP acceptance, not semantic success.
+        :raises DefectDojoClientError: Invalid scope/evidence or HTTP/transport failure.
+        """
+        # Import locally to keep existing lookup/client initialization independent.
+        from noctis_lorica.adapters.defectdojo_multipart import (
+            MultipartEvidenceError, prepare_sarif_submission,
+        )
+
+        if self._multipart_used:
+            raise DefectDojoClientError("multipart_attempt_already_used", "local_failure")
+        try:
+            path, body, content_type = prepare_sarif_submission(
+                self._settings, selected, stream=stream, generation=generation,
+                running=running, observed_version=observed_version, recurring=recurring,
+                credential=self._credential)
+        except MultipartEvidenceError:
+            raise DefectDojoClientError("invalid_multipart_evidence", "local_failure") from None
+        self._target("POST", path, {})
+        # Latch before transport, including an observed rejection or uncertainty.
+        self._multipart_used = True
+        status, result = self._request("POST", path, {}, body, content_type=content_type)
         return AcceptedSubmission(status, result)
 
     def _next(self, link: object, path: str, expected: dict[str, str]) -> None:

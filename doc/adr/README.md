@@ -762,6 +762,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-136](ADR-136-establish-conservative-defectdojo-import-policy-mapping.md) Map only the qualified DefectDojo 3.5.400 Info policy for a trusted selected original individual SARIF and exact generation/stream. Explicitly disable verification, closure, product-wide closure, implicit context and ticket pushes; require do_not_reactivate for recurring import. Keep the broader lexical severity vocabulary under ADR-086 but reject unqualified severity at the submission policy boundary. No I/O, authorization, binding, completion inference or analyst disposition mutation is introduced.
 
+### ADR-137: Establish Bounded DefectDojo SARIF Multipart Submission
+
+[ADR-137](ADR-137-establish-bounded-defectdojo-sarif-multipart-submission.md) Extend the scoped HTTPS client with a closed individual SARIF multipart interface derived from the exact running checkpoint, original selection and stream. Use observed sync for first import and async_wait for recurring imports, fixed conservative policy, collision-checked bounded framing, and one submission per client. Retain verified TLS, scoped credentials, existing response bounds and no retry; acceptance is not completion. Source revision remains correlated locally rather than adding an unqualified wire field.
+
 <!-- adrctl-generated-footer -->
 
 
@@ -904,3 +908,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-134: Establish Explicit Durable DefectDojo Import Recovery](ADR-134-establish-explicit-durable-defectdojo-import-recovery.md)
 - [ADR-135: Establish Empirical DefectDojo Triage Preservation Boundary](ADR-135-establish-empirical-defectdojo-triage-preservation-boundary.md)
 - [ADR-136: Establish Conservative DefectDojo Import Policy Mapping](ADR-136-establish-conservative-defectdojo-import-policy-mapping.md)
+- [ADR-137: Establish Bounded DefectDojo SARIF Multipart Submission](ADR-137-establish-bounded-defectdojo-sarif-multipart-submission.md)
