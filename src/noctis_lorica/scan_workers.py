@@ -252,7 +252,8 @@ class ScanWorkerPool:
 
     def run(self, jobs: Iterable[ScanJob], *,
             operation: Callable[[ScanJob, AttemptWorkspace], object],
-            quiescent: Callable[[ScanJob, AttemptWorkspace], bool]) -> Iterator[WorkerOutcome]:
+            quiescent: Callable[[ScanJob, AttemptWorkspace], bool],
+            admit_wave: Callable[[tuple[ScanJob, ...]], bool] | None = None) -> Iterator[WorkerOutcome]:
         """Stream outcomes from bounded waves, with conservative stop on uncertainty.
 
         The caller supplies an already authorized, lazily produced job
@@ -267,6 +268,8 @@ class ScanWorkerPool:
         :param jobs: Lazy trusted job iterable for this scanner scope.
         :param operation: Trusted per-job execution collaborator.
         :param quiescent: Independent former writer inactivity verifier.
+        :param admit_wave: Optional trusted last-mile wave admission gate,
+            called after the preceding wave drains and before submission.
         :yields: Per-job local outcome, in completion order within a wave.
         :raises ScanWorkerError: Invalid scope, overlapping use or unsafe continuation.
         """
@@ -296,6 +299,8 @@ class ScanWorkerPool:
                         pending = None
                     if not wave:
                         break
+                    if admit_wave is not None and admit_wave(tuple(wave)) is not True:
+                        raise ScanWorkerError("wave admission denied")
                     futures = [executor.submit(self._execute, job, operation, quiescent) for job in wave]
                     unsafe = False
                     for future in as_completed(futures):

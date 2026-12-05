@@ -770,3 +770,7 @@ validation is explicitly limited to observed records. See the
 ## Single-generation managed scan
 
 [ADR-122](doc/adr/ADR-122-establish-single-generation-managed-scan-composition.md) establishes [single-generation scan composition](doc/managed-scan.md) with durable intent and prepared manifest digest before execution and publication respectively, independent terminal verification, and conservative failure disposition.
+
+## Managed scan portfolio
+
+[ADR-123](doc/adr/ADR-123-establish-bounded-managed-scan-portfolio-integration.md) establishes [bounded portfolio integration](doc/scan-portfolio.md) with independent continuation, exact managed checkpoint references and explicit missing required work.

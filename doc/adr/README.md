@@ -835,3 +835,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-120: Establish Exact Revision Scan Composition](ADR-120-establish-exact-revision-scan-composition.md)
 - [ADR-121: Establish Version-Two Scan Checkpoint Evidence](ADR-121-establish-version-two-scan-checkpoint-evidence.md)
 - [ADR-122: Establish Single-Generation Managed Scan Composition](ADR-122-establish-single-generation-managed-scan-composition.md)
+- [ADR-123: Establish Bounded Managed Scan Portfolio Integration](ADR-123-establish-bounded-managed-scan-portfolio-integration.md)

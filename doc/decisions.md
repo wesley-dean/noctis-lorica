@@ -922,6 +922,10 @@ and multipart import remain separate.
 
 [ADR-122](adr/ADR-122-establish-single-generation-managed-scan-composition.md) integrates a single managed scan with durable intent before invocation, exact attempt UUID as staging identity, prepared digest before publication, and independent terminal checkpoint verification. Both successful and incomplete preservation use the same preparation gate outside the report-run lock. Unknown integrity or uncertain effects stop new admission; contained failed work remains failed and all evidence is retained. Portfolio dispatch and consumer delivery remain separate.
 
+### ADR-123: Establish Bounded Managed Scan Portfolio Integration
+
+[ADR-123](adr/ADR-123-establish-bounded-managed-scan-portfolio-integration.md) integrates independently verified required project selection with bounded worker waves, managed scan checkpoints, and exact per-project outcome references. Recheck current authority, shared integrity and independence before later admission; drain existing work while stopping subsequent waves on uncertainty. Aggregate all expected work and a deployment-level integrity obligation without inventing completion or duplicating durable records. Live operational composition and shared-storage qualification remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
