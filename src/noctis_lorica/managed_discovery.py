@@ -336,7 +336,7 @@ class ManagedDiscovery:
             self._scanner(scanner_instance_id)
             if inventory is None:
                 raise ManagedDiscoveryError("no published inventory for scan planning")
-            writer = JsonRegistryWriter(self._identity, registry_id=registry_id)
+            writer = JsonRegistryWriter(self._identity, registry_id=registry_id, timeout_seconds=30)
             candidates = []
             for row in inventory.document()["eligible"]:
                 self._require_attempt(result.attempt_id)
