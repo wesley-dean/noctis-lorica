@@ -985,6 +985,10 @@ and multipart import remain separate.
 
 [ADR-137](adr/ADR-137-establish-bounded-defectdojo-sarif-multipart-submission.md) Extend the scoped HTTPS client with a closed individual SARIF multipart interface derived from the exact running checkpoint, original selection and stream. Use observed sync for first import and async_wait for recurring imports, fixed conservative policy, collision-checked bounded framing, and one submission per client. Retain verified TLS, scoped credentials, existing response bounds and no retry; acceptance is not completion. Source revision remains correlated locally rather than adding an unqualified wire field.
 
+### ADR-138: Establish Live Initial Import Completion Verification
+
+[ADR-138](adr/ADR-138-establish-live-initial-import-completion-verification.md) Provide a separate read-only running-attempt verifier for first import, requiring actual retained HTTP 201 sync acceptance with explicit true deduplication completion and independent exact submission/artifact and prior-empty occupancy authentication. Corroborate current native parents, unreserved Test, instance-specific parser Type, unique initial history and scoped findings, then recheck current evidence. Return confirmed only for conclusive evidence; no binding/checkpoint write or retry. Indeterminate recovery retains its separate existing entry point.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

@@ -63,3 +63,21 @@ completion indicator. Without this evidence even unchanged findings
 and matching history remain uncertain. Only a confirmed in-memory
 assessment can support later separately governed local publication.
 No no-effect inference, remote mutation or registry/checkpoint writes.
+
+## Live initial import verification
+
+[ADR-138](adr/ADR-138-establish-live-initial-import-completion-verification.md) adds
+`ImportReconciler.observe_initial_locked` for the exact running first
+import. Hold project then stream coordination and supply the actual
+retained transport acceptance, independently selected original digest,
+observed 3.5.400 version, instance-specific Type ID and independent
+current-authority and submission-authentication callbacks. Authentication
+must establish the actual exact request/artifact/response and prior
+empty occupancy under external fencing. Require HTTP 201, explicit
+Boolean deduplication completion, sync mode, exact build and native
+identities, one initial history record and consistent affected findings.
+The candidate Test must be unbound and unreserved. Recheck authority,
+response and local scope before returning a confirmed assessment.
+No binding or checkpoint writes, mutation, retry or no-effect inference.
+The indeterminate recovery entry point is unchanged. Initial async_wait
+remains unqualified; live reference-client interoperability is separate.
