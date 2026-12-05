@@ -38,8 +38,9 @@ class CoordinationTimeout(CoordinationError):
 
 @dataclass(frozen=True, slots=True, repr=False)
 class LockKey:
-    """Identify a registry, run-allocation, destination-project or stream lock.
+    """Identify an allocation, registry, report-run or destination lock.
 
+    Name-allocation, registry and run-allocation have no components.
     Report-run components are project UUID and run UUID.
     Destination-project components are consumer instance and project UUID.
     Destination-stream components are consumer instance, project UUID,
@@ -54,7 +55,7 @@ class LockKey:
         """Reject unknown scopes and malformed structured identities."""
         if type(self.components) is not tuple or type(self.scope) is not str:
             raise CoordinationError("invalid coordination key")
-        if self.scope in ("registry", "run-allocation") and not self.components:
+        if self.scope in ("registry", "run-allocation", "name-allocation") and not self.components:
             return
         if self.scope == "report-run" and len(self.components) == 2:
             try:
