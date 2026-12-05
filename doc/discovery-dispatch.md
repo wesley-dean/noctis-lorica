@@ -154,3 +154,6 @@ acceptance is separate.
 [ADR-128](adr/ADR-128-establish-immutable-run-specific-discovery-inventory.md) defines protected immutable attempt-specific
 inventory publication. See the [inventory contract](discovery-inventory.md).
 Checkpoint and integrated run outcome remain separate.
+
+[ADR-130](adr/ADR-130-establish-managed-discovery-and-independent-scan-planning.md) composes these boundaries in
+[managed discovery and independent scan planning](managed-discovery.md).

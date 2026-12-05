@@ -42,3 +42,6 @@ original invocation's durable failure independently. The aggregator
 does not authorize or execute work, validate findings, reconcile remote
 effects, publish summaries, or translate a final result to a CLI or
 Jenkins status. No finding counts or severity enter the decision.
+
+[ADR-130](adr/ADR-130-establish-managed-discovery-and-independent-scan-planning.md) composes these boundaries in
+[managed discovery and independent scan planning](managed-discovery.md).
