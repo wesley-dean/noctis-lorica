@@ -51,3 +51,8 @@ quarantined. Never reuse, blindly delete or publish it. #159 verifies
 the actual complete inventory and #157 implements atomic publication.
 Local synthetic tests do not qualify shared storage or actual
 scanner behavior.
+
+[ADR-115](adr/ADR-115-establish-complete-report-inventory-construction-and-verification.md) implements the independent complete inventory and
+canonical manifest verification boundary. Staging still neither writes
+manifest.json nor publishes a generation. The caller must independently
+establish exact source/stage correspondence and writer quiescence.

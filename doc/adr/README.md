@@ -391,6 +391,10 @@ be revisited before operational readiness.
 
 [ADR-114](ADR-114-select-scoped-native-defectdojo-multipart-transport.md) records the source-backed evaluation of the existing v0.1.9 Bash uploader. Native Test selection, credential exposure and completion contract gaps prevent safe reuse of that release for Noctis delivery. Subsequent approved tasks extend the existing scoped HTTP client with bounded multipart support while retaining independent semantic verification. No upstream changes or new runtime dependency are introduced.
 
+### ADR-115: Establish Complete Report Inventory Construction and Verification
+
+[ADR-115](ADR-115-establish-complete-report-inventory-construction-and-verification.md) establishes complete descriptor-relative inventory construction from protected staged bytes and correlated provenance. Independently verify exact canonical manifest bytes, scope, digest and every original file and directory through a fresh read. Missing, extra, unsafe or changed evidence fails closed; preservation remains independent of parser eligibility and origin authentication. Manifest placement and atomic publication remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
@@ -815,3 +819,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-112: Establish Stable Analyzer Stream Identity and Test Titles](ADR-112-establish-stable-analyzer-stream-identity-and-test-titles.md)
 - [ADR-113: Establish Native DefectDojo Test Binding Resolution and Publication](ADR-113-establish-native-defectdojo-test-binding-resolution-and-publication.md)
 - [ADR-114: Select Scoped Native DefectDojo Multipart Transport](ADR-114-select-scoped-native-defectdojo-multipart-transport.md)
+- [ADR-115: Establish Complete Report Inventory Construction and Verification](ADR-115-establish-complete-report-inventory-construction-and-verification.md)
