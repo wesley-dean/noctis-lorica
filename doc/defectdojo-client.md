@@ -56,3 +56,5 @@ No live DefectDojo compatibility is claimed.
 approved delivery tasks after the [uploader compatibility assessment](defectdojo-uploader-assessment.md).
 This decision does not itself add multipart support or change the
 existing GET and JSON POST interfaces.
+
+[ADR-116](adr/ADR-116-establish-bounded-individual-sarif-selection.md) defines the separate [original individual SARIF selector](defectdojo-sarif.md). Selection requires independent publication and current authority; it does not submit or confirm delivery.
