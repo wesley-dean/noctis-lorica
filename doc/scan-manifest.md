@@ -80,3 +80,25 @@ invoked by the validator or its fixtures.
 [ADR-098](adr/ADR-098-establish-descriptor-relative-verbatim-report-staging.md) implements the preceding
 [verbatim staging boundary](report-staging.md). Actual inventory hashes
 and publication remain separately governed.
+
+## Actual inventory construction and verification
+
+[ADR-115](adr/ADR-115-establish-complete-report-inventory-construction-and-verification.md) defines build_staged_manifest and verify_report_inventory
+in noctis_lorica.report_inventory. The builder accepts the exact private
+stage, storage identity, independently verified provenance, original scan
+request and correlated process-validated response, and current quiescence
+guard. It derives coverage and original-root artifact references from the
+response, verifies metadata correspondence, and hashes every staged file.
+Failure/null preserves unknown coverage. Optional per-analyzer intelligence
+is explicitly supplied; no versions are guessed. The returned canonical
+manifest bytes are for later sibling placement, not publication.
+
+The verifier requires the actual supplied canonical manifest bytes,
+independently selected expected SHA-256, exact generation and storage
+identity, optional explicit stage ID, and current quiescence. It independently
+hashes the entire tree, re-observes metadata, and compares every row.
+Unlisted, missing, unsafe and altered objects fail. No arbitrary path or
+latest alias is accepted. Raw report contents remain sensitive, unmodified
+and absent from manifest metadata. Known secret values in metadata fail
+closed. Successful verification is an observed comparison, not proof
+of origin, future integrity, publication or permission to consume.
