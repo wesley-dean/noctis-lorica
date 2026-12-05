@@ -128,6 +128,9 @@ def _project_view(record: ProjectRecord) -> dict:
     :param record: Validated project domain record.
     :returns: Fresh JSON-shaped inspection projection.
     """
+    name_events = [asdict(event) for event in record.name_reconciliation_history]
+    for event in name_events:
+        event["bindings"] = list(event["bindings"])
     return {
         "project_id": record.project_id,
         "allocated_name": record.allocated_name,
@@ -141,6 +144,7 @@ def _project_view(record: ProjectRecord) -> dict:
         "historical_names": list(record.historical_names),
         "lifecycle_history": [asdict(event) for event in record.lifecycle_history],
         "source_migration_history": [asdict(event) for event in record.source_migration_history],
+        "name_reconciliation_history": name_events,
     }
 
 

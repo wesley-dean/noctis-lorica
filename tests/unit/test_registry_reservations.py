@@ -60,6 +60,7 @@ class ReservationTests(unittest.TestCase):
         document = asdict(record)
         del document["lifecycle_history"]
         del document["source_migration_history"]
+        del document["name_reconciliation_history"]
         path = self.projects / (record.project_id + ".json")
         path.write_text(json.dumps(document), encoding="utf-8")
         path.chmod(0o600)
