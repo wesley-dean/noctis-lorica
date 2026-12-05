@@ -363,6 +363,10 @@ be revisited before operational readiness.
 
 [ADR-107](ADR-107-establish-empirical-defectdojo-identity-and-completion-contract.md) establishes a version-bounded candidate contract from operator-run DefectDojo 3.5.400 experiments. Native context and Test identities persist across tested reimports; observed completion requires explicit and independently correlated evidence. Matching import history after response loss establishes remote activity but not completed deduplication. Production authorization, TLS, broader parser behavior and permissions remain separate.
 
+### ADR-108: Establish Read-Only DefectDojo Occupancy and Binding Lookup
+
+[ADR-108](ADR-108-establish-read-only-defectdojo-occupancy-and-binding-lookup.md) establishes bounded filtered occupancy and native Product and Engagement identity verification. A single unbound match is occupied; missing filtered results do not establish global availability. Existing bindings require exact native identity and parent correlation, and missing or inconsistent bound objects remain ambiguous. No mutation, adoption or allocation is introduced.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
@@ -780,3 +784,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-105: Establish Read-Only Registry and Backup Validation](ADR-105-establish-read-only-registry-and-backup-validation.md)
 - [ADR-106: Establish Empirical MegaLinter Coverage Classification](ADR-106-establish-empirical-megalinter-coverage-classification.md)
 - [ADR-107: Establish Empirical DefectDojo Identity and Completion Contract](ADR-107-establish-empirical-defectdojo-identity-and-completion-contract.md)
+- [ADR-108: Establish Read-Only DefectDojo Occupancy and Binding Lookup](ADR-108-establish-read-only-defectdojo-occupancy-and-binding-lookup.md)
