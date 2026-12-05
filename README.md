@@ -766,3 +766,7 @@ validation is explicitly limited to observed records. See the
 ## Managed scan checkpoint evidence
 
 [ADR-121](doc/adr/ADR-121-establish-version-two-scan-checkpoint-evidence.md) establishes [version-two scan checkpoints](doc/scan-checkpoint.md) with a prepared manifest digest, durable per-attempt analyzer evidence and conservative uncertain publication recovery. Existing version-one records remain readable.
+
+## Single-generation managed scan
+
+[ADR-122](doc/adr/ADR-122-establish-single-generation-managed-scan-composition.md) establishes [single-generation scan composition](doc/managed-scan.md) with durable intent and prepared manifest digest before execution and publication respectively, independent terminal verification, and conservative failure disposition.

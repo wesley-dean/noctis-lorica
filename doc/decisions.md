@@ -918,6 +918,10 @@ and multipart import remain separate.
 
 [ADR-121](adr/ADR-121-establish-version-two-scan-checkpoint-evidence.md) adds an explicit version-two scan checkpoint with analyzer outcomes subordinate to one original attempt, a prepared manifest digest before publication, and an unresolved local publication barrier. Terminal transitions independently verify exact published evidence or established no effect; partial and failed coverage remains failed required work, with verified individual references when available. Version-one records and generation order remain compatible; no independent analyzer reservation or delivery authority is introduced.
 
+### ADR-122: Establish Single-Generation Managed Scan Composition
+
+[ADR-122](adr/ADR-122-establish-single-generation-managed-scan-composition.md) integrates a single managed scan with durable intent before invocation, exact attempt UUID as staging identity, prepared digest before publication, and independent terminal checkpoint verification. Both successful and incomplete preservation use the same preparation gate outside the report-run lock. Unknown integrity or uncertain effects stop new admission; contained failed work remains failed and all evidence is retained. Portfolio dispatch and consumer delivery remain separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
