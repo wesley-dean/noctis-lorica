@@ -575,3 +575,68 @@ results and observed project count; errors omit paths and record values.
 Keep the root stable and protected while reading. A successful comparison
 does not authenticate the backup or establish that historical record
 contents match a previous snapshot. Restoration is separate.
+
+## Coordinated destination-aware name allocation
+
+[ADR-124](adr/ADR-124-establish-coordinated-project-name-allocation.md)
+composes the existing registry writer and pure allocator with explicitly
+selected consumer occupancy ports. Supply a complete validated bootstrap
+claim inventory, including claims outside the submitted batch, and an
+independent current local authorizer for each new reservation. A claim
+comes from the exact forge-scoped declaration, not a source path or a
+destination name. Existing and retired source identities do not make
+fresh bootstrap claims.
+
+~~~python
+from noctis_lorica.coordinated_names import (
+    AllocationRequest, NameClaim, NameDestination, allocate_project_names,
+)
+
+# All collaborators and identities are independently validated and authorized.
+records = allocate_project_names(
+    (
+        AllocationRequest(
+            source_binding, source_metadata,
+            (NameDestination("dd", scoped_product_occupancy),),
+        ),
+    ),
+    claims=(NameClaim(other_source_binding, "preferred"),),
+    writer=writer,
+    coordinator=coordinator,
+    timeout_seconds=10,
+    authorize=current_local_name_authorizer,
+)
+~~~
+
+The example assumes the complete current bootstrap declarations contain
+only the illustrated claim. Use the ADR-108 Product occupancy method or
+an exactly scoped per-query wrapper. The local authorizer receives the
+registry snapshot, request, exact candidate and complete claims; it must
+establish current source admission, complete destination selection,
+sufficient provider visibility, name syntax and destination equivalence
+against local and pending reservations. It performs no remote work or
+nested lock acquisition. A missing filtered query is not proof of those
+preconditions. Bound or ambiguous observations cannot become a name
+reservation; occupied unrelated names never become bindings.
+
+The deployment-wide name-allocation lock serializes cooperating batches;
+the registry lock is released during destination reads. Within a batch,
+process exact installation and native IDs in lexicographic order. Existing
+owners remain unchanged, including tombstones, and require no new name
+lookup. New automatic names skip historical reservations, other pending
+explicit claims and positively occupied candidates. Explicit conflicts
+fail without suffixing. Reobserve the selected missing candidate, then
+reenter registry coordination and reject changed local inventory or
+revoked authority before the existing single-record publication.
+
+The operation bounds candidate observations to 128 distinct candidates
+per source plus the selected-name reobservation, and at most 128 consumer
+instances per request. Supply a separate whole-operation deadline and
+bounded per-query transport. A changed remote result, ambiguous lookup
+or local snapshot change stops the batch for reconciliation. Earlier
+records can already be durable; this is not a batch transaction.
+A local reservation does not reserve a remote name. ADR-109 still
+requires fresh occupancy and independent authority before Product creation.
+Actual provider collation, visibility and shared-storage locking remain
+unqualified. No settings initialization, rename, remote mutation or
+automatic recovery is introduced.

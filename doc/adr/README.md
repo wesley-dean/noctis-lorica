@@ -707,6 +707,10 @@ confirmation.  Existing list and show projections expose guarded audit
 history.  Logical deletion preserves tombstones and reservations; local
 identity is not individual human authentication or shared-storage proof.
 
+### ADR-124: Establish Coordinated Project Name Allocation
+
+[ADR-124](ADR-124-establish-coordinated-project-name-allocation.md) establishes a deployment-wide allocation lock, stable source-key batch ordering and short registry mutation scopes around independent read-only destination observations. Protect current and historical reservations and pending explicit claims; reject ambiguity, explicit conflicts, stale inventory and changed occupancy. Local reservations do not establish remote ownership or availability, and existing assignments remain unchanged. Configuration initialization, explicit reconciliation and empirical shared-storage and destination qualification remain separate.
+
 <!-- adrctl-generated-footer -->
 
 
@@ -836,3 +840,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-121: Establish Version-Two Scan Checkpoint Evidence](ADR-121-establish-version-two-scan-checkpoint-evidence.md)
 - [ADR-122: Establish Single-Generation Managed Scan Composition](ADR-122-establish-single-generation-managed-scan-composition.md)
 - [ADR-123: Establish Bounded Managed Scan Portfolio Integration](ADR-123-establish-bounded-managed-scan-portfolio-integration.md)
+- [ADR-124: Establish Coordinated Project Name Allocation](ADR-124-establish-coordinated-project-name-allocation.md)
