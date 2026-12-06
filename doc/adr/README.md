@@ -833,6 +833,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-153](ADR-153-compose-independently-authorized-managed-discovery-runtime.md) Compose actual independently selected discovery through scoped forge grants, complete protected destination occupancy and bootstrap claims, coordinated registration and immutable managed inventory publication. Distinguish new and exact pending runs, fresh and explicitly recovered initialization, and original admitted observations from current project eligibility. Recheck exact prepared evidence and current retention before publication, preserve partial or uncertain effects, and grant no checkout, scan, consumer or automatic recovery. External issuer and supervisor qualification remains separate.
 
+### ADR-154: Compose Independently Authorized Original-Inventory Scan Runtime
+
+[ADR-154](ADR-154-compose-independently-authorized-original-inventory-scan-runtime.md) Compose independently selected original-inventory scanning through read-only discovery planning, verified historical completion, explicitly authorized initialization and exact scoped checkout and scanner execution. Require current attempt-specific supervisor observations, verify terminal generations and checkpoint evidence, and preserve incomplete discovery and scan obligations in the aggregate. Restrict retries to independently audited known-no-effect work; no discovery execution, consumer delivery or automatic recovery.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -989,3 +993,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-151: Expose Independent Named-Consumer CLI](ADR-151-expose-independent-named-consumer-cli.md)
 - [ADR-152: Establish Independent Discovery and Scan Operational Authority](ADR-152-establish-independent-discovery-and-scan-operational-authority.md)
 - [ADR-153: Compose Independently Authorized Managed Discovery Runtime](ADR-153-compose-independently-authorized-managed-discovery-runtime.md)
+- [ADR-154: Compose Independently Authorized Original-Inventory Scan Runtime](ADR-154-compose-independently-authorized-original-inventory-scan-runtime.md)

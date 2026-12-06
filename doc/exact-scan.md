@@ -29,3 +29,6 @@ after each attempt before reading, publishing or removing any report.
 Publication, checkpoint integration, cleanup authorization and portfolio
 continuation belong to the later orchestration boundary. No consumer
 invocation occurs.
+
+[ADR-154](adr/ADR-154-compose-independently-authorized-original-inventory-scan-runtime.md) adds an optional last-mile launch
+authorization check after actual pinned image inspection and preparation.

@@ -611,6 +611,44 @@ class PhaseAuthority:
             raise PhaseAuthorityError("scan authority unavailable")
         return self._scanner_identity(self._reader.read().by_id(project_id), self._jobs[project_id])
 
+    def scan_inventory_current(self):
+        """Corroborate exact original discovery evidence without nested coordination."""
+        try:
+            if self.scope.phase != "scan" or not self.current():
+                return False
+            selected = self._selection["scan"]
+            key = CheckpointKey(self.scope.deployment_id, self.scope.run_id, "discovery", "phase")
+            cp = self._checkpoint(key)
+            if (cp.sha256 != selected["discovery_checkpoint_sha256"] or cp.schema_version != 3
+                    or cp.state not in ("success", "failed")
+                    or cp.current["attempt_id"] != selected["inventory_attempt_id"]
+                    or cp.current["discovery_evidence"]["publication"] != "published"
+                    or cp.current["discovery_evidence"]["inventory_sha256"] != selected["inventory_sha256"]):
+                return False
+            actual = InventoryStore(self.identity, validate_plugin_settings=self._validator)._observe(
+                self._header, selected["inventory_attempt_id"], self._known)
+            return actual == self._inventory
+        except Exception:
+            return False
+
+    def authorize_scan_inventory(self, header, attempt_id):
+        """Permit read-only original discovery history, never another discovery attempt.
+
+        ManagedDiscovery.resume verifies every earlier terminal inventory as
+        well as the selected current one. The independently pinned complete
+        checkpoint anchors those earlier exact read references.
+        """
+        try:
+            _uuid(attempt_id)
+            if header != self._header or not self.scan_inventory_current():
+                return False
+            key = CheckpointKey(self.scope.deployment_id, self.scope.run_id, "discovery", "phase")
+            cp = self._checkpoint(key)
+            return any(event["attempt_id"] == attempt_id and event["state"] in ("success", "failed")
+                       for event in cp.document()["history"])
+        except Exception:
+            return False
+
     def authorize_run(self, header, attempt_id):
         """Recheck exact original discovery header and current authority for managed operations."""
         try:
