@@ -60,6 +60,7 @@ No additional aggregate invocation record is persisted. Existing
 phase records preserve attempts, and original invocation status
 remains unknown to historical inspection where not independently
 retained. The initial use case is one scanner and one named consumer;
-CLI and explicit recovery selection remain separate. External issuer,
+[ADR-159](adr/ADR-159-expose-complete-run-cli-and-explicit-phase-resume.md) exposes the [complete-run CLI](run-cli.md) and
+explicit single-phase resume. External issuer,
 supervisor, provider and distributed-storage qualification remain
 deployment prerequisites.

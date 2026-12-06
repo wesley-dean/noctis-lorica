@@ -43,3 +43,7 @@ publication requires explicit durable inspection. Current credentials
 are resolved again by ordinary later execution, not cached in resume
 state. This application interface does not qualify a live provider or
 distributed shared storage.
+
+[ADR-159](adr/ADR-159-expose-complete-run-cli-and-explicit-phase-resume.md) exposes [explicit original phase resume](run-cli.md)
+through the existing independent phase commands. Exact effect reconciliation
+remains the separately selected application boundary described above.
