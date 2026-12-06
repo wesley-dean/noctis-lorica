@@ -849,6 +849,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-157](ADR-157-expose-read-only-run-summary-inspection-cli.md) Expose read-only historical summary inspection over independently selected original scope, protected expected-work and inventory evidence, and explicit operator protection. Verify all evidence before presentation-only project/analyzer filtering, retain historical failure and observed recovery separately, and emit guarded text or JSON with fixed review guidance. Distinguish completed inspection from historical operational success; no execution, credential lookup, remote access or recovery authority.
 
+### ADR-158: Compose Independently Authorized Complete Application Run
+
+[ADR-158](ADR-158-compose-independently-authorized-complete-application-run.md) Compose one independently selected new run through the existing discovery, original-inventory scan and named-consumer runtimes in actual dependency order. Require fresh independent downstream selections, verified original evidence, and explicit handoff containment; offer only successful same-run individual artifacts, preserving failures and stopping on uncertainty. Return fixed phase outcomes and a verified historical summary without implicit retry, Jenkins, or a new persistent aggregate schema.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -1009,3 +1013,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-155: Expose Independent Discovery and Scan CLI](ADR-155-expose-independent-discovery-and-scan-cli.md)
 - [ADR-156: Establish Structured Historical Run Summaries](ADR-156-establish-structured-historical-run-summaries.md)
 - [ADR-157: Expose Read-Only Run Summary Inspection CLI](ADR-157-expose-read-only-run-summary-inspection-cli.md)
+- [ADR-158: Compose Independently Authorized Complete Application Run](ADR-158-compose-independently-authorized-complete-application-run.md)

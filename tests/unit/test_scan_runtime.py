@@ -159,6 +159,10 @@ sys.exit(1 if partial else 0)
         self.install(multiple=multiple, partial=partial_scan)
         self.header = self.f.m.header()
         original = self.f.m.execute(self.f.m.manager(self.header), self.header)
+        self.select_original(original, multiple=multiple, partial_scan=partial_scan)
+
+    def select_original(self, original, *, multiple=False, partial_scan=False, expected_analyzers=None):
+        """Select scan authority after an actual original discovery handoff."""
         self.inventory = InventoryStore(self.f.identity, validate_plugin_settings=self.f.f.validate_settings).load(
             self.header, original.attempt_id, authorize=lambda *_: True, expected_sha256=original.inventory_sha256)
         self.f.scope = PhaseScope("deployment", self.f.identity.storage_id, self.f.m.registry_id,
@@ -187,7 +191,8 @@ sys.exit(1 if partial else 0)
                 "project_settings_sha256": _hash(_canonical(load_project_settings(self.f.identity, record))),
                 "effective_sha256": _hash(_canonical(effective.settings)), "disposition": "scan",
                 "access": candidate["access"][0], "generation_id": new_run_id(), "checkpoint_sha256": None,
-                "expected_analyzers": ["REPOSITORY_TRIVY", "SEMGREP"] if partial_scan else ["REPOSITORY_TRIVY"],
+                "expected_analyzers": (expected_analyzers if expected_analyzers is not None else
+                    ["REPOSITORY_TRIVY", "SEMGREP"] if partial_scan else ["REPOSITORY_TRIVY"]),
                 "image": {"repository_digest": "sha256:" + "a" * 64, "local_image_id": "sha256:" + "b" * 64,
                           "declared_version": "fixture", "configuration_sha256": _hash(Path(
                               scanner["configuration"]["config_path"]).read_bytes())},
