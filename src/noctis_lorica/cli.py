@@ -28,6 +28,7 @@ from noctis_lorica.registry_cli import (
     AmbiguousProjectError, ProjectNotFoundError, add_registry_command, inspect_projects,
 )
 from noctis_lorica.registry_reader import RegistryReadError
+from noctis_lorica.run_cli import add_run_commands, execute_run
 from noctis_lorica.summary_cli import add_summary_command, inspect_summary
 
 
@@ -97,6 +98,7 @@ def _build_parser() -> argparse.ArgumentParser:
     add_consume_command(commands)
     add_phase_commands(commands)
     add_summary_command(commands)
+    add_run_commands(commands)
     return parser
 
 
@@ -184,6 +186,10 @@ def _dispatch(arguments: argparse.Namespace) -> int:
         return execute_preflight(arguments)
     if arguments.command == "generations":
         return inspect_generations(arguments)
+    if arguments.command == "run":
+        return execute_run(arguments)
+    if arguments.command == "resume":
+        arguments.command = arguments.resume_phase
     if arguments.command == "summary":
         return inspect_summary(arguments)
     if arguments.command == "consume":

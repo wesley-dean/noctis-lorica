@@ -13,8 +13,8 @@ is defined by [pyproject.toml](pyproject.toml) under
 [ADR-037](doc/adr/ADR-037-establish-python-packaging-and-runtime-contract.md).
 The distribution is `noctis-lorica`, the import namespace is
 `noctis_lorica`, and the console entry point is `noctis`.  Help and version
-reporting and independently authorized discovery, scan and named-consumer commands are implemented.
-Further orchestration, runtime-matrix verification, CI integration, and
+reporting, independently authorized phases, complete-run and explicit phase resume commands are implemented.
+Runtime-matrix verification, CI integration, and
 deployment validation remain separate development tasks.  There is no
 operational release.
 
@@ -80,7 +80,7 @@ storage, Jenkins, or integration initialization.
 
 Invoking `noctis` without arguments requires an explicit command
 to standard error and exits with status 1.  Unknown options, abbreviated
-options, and unimplemented commands such as `noctis run` are rejected by
+options, and unimplemented commands such as `noctis replay` are rejected by
 the parser with a diagnostic on standard error and exit status 2.  There are
 no operational command stubs that report success.
 
@@ -105,7 +105,9 @@ external storage qualification remain separate.
 The [complete application run use case](doc/run-orchestration.md)
 composes the three existing independently authorized phase runtimes
 in dependency order. It requires independent downstream selections
-and external supervision; the complete-run CLI remains separate.
+and external supervision. Use `noctis run --help` or
+`noctis resume --help`; see the [complete-run CLI guide](doc/run-cli.md)
+for independent controller records and explicit original phase selection.
 
 ### Read-only run summaries
 

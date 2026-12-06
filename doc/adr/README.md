@@ -853,6 +853,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-158](ADR-158-compose-independently-authorized-complete-application-run.md) Compose one independently selected new run through the existing discovery, original-inventory scan and named-consumer runtimes in actual dependency order. Require fresh independent downstream selections, verified original evidence, and explicit handoff containment; offer only successful same-run individual artifacts, preserving failures and stopping on uncertainty. Return fixed phase outcomes and a verified historical summary without implicit retry, Jenkins, or a new persistent aggregate schema.
 
+### ADR-159: Expose Complete Run CLI and Explicit Phase Resume
+
+[ADR-159](ADR-159-expose-complete-run-cli-and-explicit-phase-resume.md) Expose complete new-run orchestration and explicit single-phase original resume through the existing independently authorized runtime ports. Read current protected independently issued handoff, read, protection and coverage observations, pin exact downstream selections, and emit guarded complete-run results. Preserve confirmed work, reject arbitrary ranges and force, and leave effect reconciliation to its explicit application boundary. No Jenkins, controller execution, automatic waiting, or new durable schema.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -1014,3 +1018,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-156: Establish Structured Historical Run Summaries](ADR-156-establish-structured-historical-run-summaries.md)
 - [ADR-157: Expose Read-Only Run Summary Inspection CLI](ADR-157-expose-read-only-run-summary-inspection-cli.md)
 - [ADR-158: Compose Independently Authorized Complete Application Run](ADR-158-compose-independently-authorized-complete-application-run.md)
+- [ADR-159: Expose Complete Run CLI and Explicit Phase Resume](ADR-159-expose-complete-run-cli-and-explicit-phase-resume.md)

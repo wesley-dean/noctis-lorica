@@ -36,10 +36,11 @@ class PhaseCliError(ApplicationError):
     """Indicate an unavailable or inconsistent safe phase result."""
 
 
-def add_phase_commands(commands: argparse._SubParsersAction) -> None:
+def add_phase_commands(commands: argparse._SubParsersAction, *, resume: bool = False) -> None:
     """Register explicit independently selected phases without accessing resources.
 
-    :param commands: Root CLI subcommand collection.
+    :param commands: CLI subcommand collection.
+    :param resume: Require an existing original header for discovery as well.
     """
     for command, description in (
         ("discover", "discover repositories for one independently selected run"),
@@ -51,7 +52,10 @@ def add_phase_commands(commands: argparse._SubParsersAction) -> None:
         parser.add_argument("--storage-id", required=True, metavar="UUID")
         parser.add_argument("--registry-id", required=True, metavar="UUID")
         parser.add_argument("--run-id", required=True, metavar="UUID")
-        if command == "discover":
+        if command == "discover" and resume:
+            parser.add_argument("--header-sha256", required=True, metavar="SHA256")
+            parser.set_defaults(new_run=False)
+        elif command == "discover":
             selection = parser.add_mutually_exclusive_group(required=True)
             selection.add_argument("--new-run", action="store_true",
                                    help="require explicit independently authorized new run")
