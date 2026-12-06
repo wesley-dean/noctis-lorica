@@ -100,6 +100,13 @@ for independent issuer records, operator controls, safe results, and exit status
 This command never invokes discovery, checkout or scanning. Live provider and
 external storage qualification remain separate.
 
+### Complete application run
+
+The [complete application run use case](doc/run-orchestration.md)
+composes the three existing independently authorized phase runtimes
+in dependency order. It requires independent downstream selections
+and external supervision; the complete-run CLI remains separate.
+
 ### Read-only run summaries
 
 Use `noctis summary --help` for explicit original run and independently

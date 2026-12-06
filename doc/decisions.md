@@ -1065,6 +1065,10 @@ and multipart import remain separate.
 
 [ADR-157](adr/ADR-157-expose-read-only-run-summary-inspection-cli.md) Expose read-only historical summary inspection over independently selected original scope, protected expected-work and inventory evidence, and explicit operator protection. Verify all evidence before presentation-only project/analyzer filtering, retain historical failure and observed recovery separately, and emit guarded text or JSON with fixed review guidance. Distinguish completed inspection from historical operational success; no execution, credential lookup, remote access or recovery authority.
 
+### ADR-158: Compose Independently Authorized Complete Application Run
+
+[ADR-158](adr/ADR-158-compose-independently-authorized-complete-application-run.md) Compose one independently selected new run through the existing discovery, original-inventory scan and named-consumer runtimes in actual dependency order. Require fresh independent downstream selections, verified original evidence, and explicit handoff containment; offer only successful same-run individual artifacts, preserving failures and stopping on uncertainty. Return fixed phase outcomes and a verified historical summary without implicit retry, Jenkins, or a new persistent aggregate schema.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
