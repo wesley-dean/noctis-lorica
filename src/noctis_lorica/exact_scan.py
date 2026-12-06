@@ -87,6 +87,7 @@ def scan_exact_revision(
     runtime: Mapping[str, str], expected_analyzers: tuple[str, ...],
     working_directory: Path, checkout_environment: Mapping[str, str],
     scanner_environment: Mapping[str, str],
+    authorize_launch: Callable[..., bool] | None = None,
 ) -> ScanAttempt:
     """Attempt one exact revision using fresh checkout and scanner eligibility.
 
@@ -134,6 +135,7 @@ def scan_exact_revision(
     :param working_directory: Trusted control-plane working directory.
     :param checkout_environment: Explicit checkout child environment.
     :param scanner_environment: Separate explicit scanner child environment.
+    :param authorize_launch: Optional final full-request current authority after daemon inspection.
     :returns: Denied/excluded scan or attempted process evidence; not publication.
     :raises ApplicationError: Invalid scope, checkout or prelaunch failure.
     :raises Exception: Unexpected execution or coordination failure.
@@ -238,6 +240,9 @@ def scan_exact_revision(
                                            for key in ("executable", "socket", "config_directory")))
         verify_scanner_identity(scanner_identity, state["effective"], inspect=inspector)
         prepare_scan(state["request"])
+        if authorize_launch is not None and authorize_launch(
+                record, planned, context, job, deepcopy(state["request"])) is not True:
+            raise ExactScanError("scanner launch authority withdrawn")
         try:
             response = invoke_reference_scan(
                 registry, context, state["request"], job=job, workspace=workspace,

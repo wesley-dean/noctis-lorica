@@ -24,3 +24,6 @@ prevents a stopped invocation from appearing successful. No repeat of
 confirmed work, automatic recovery, cleanup or consumer delivery occurs.
 The caller owns original inventory, operation ownership, retention
 exclusion and independently established former-writer quiescence.
+
+[ADR-154](adr/ADR-154-compose-independently-authorized-original-inventory-scan-runtime.md) composes the [independent original-inventory runtime](scan-runtime.md)
+with separately issued current supervisor observations and verified historical completion.
