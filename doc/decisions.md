@@ -1057,6 +1057,10 @@ and multipart import remain separate.
 
 [ADR-155](adr/ADR-155-expose-independent-discovery-and-scan-cli.md) Expose the existing independently authorized discovery and scan runtimes through explicit original run, configuration, authority and evidence selections. Require an independently preselected UUID for new discovery, original header for scan and a separately protected supervision directory. Resolve current deployment and actual UUID settings, emit guarded exact result references and preserve incomplete combined outcomes with nonzero status. No implicit authorization, phase execution, recovery, or live qualification.
 
+### ADR-156: Establish Structured Historical Run Summaries
+
+[ADR-156](adr/ADR-156-establish-structured-historical-run-summaries.md) Build a bounded versioned historical summary from independently verified original inventory, generations and checkpoint histories. Keep independently selected required work, exclusions, missing or unexpected records, current outcomes and retained attempts distinct; use the existing operational aggregation and disclosure boundaries. Report only recorded coverage and binding evidence, retaining null for unavailable run-attributed registration/provisioning facts. No execution, recovery grant or security posture assessment.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
