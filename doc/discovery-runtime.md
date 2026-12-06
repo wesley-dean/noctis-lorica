@@ -57,3 +57,5 @@ distributed fencing, remote visibility or former-writer quiescence.
 Offline synthetic executable tests do not establish live qualification.
 CLI exposure, checkout, scan, consumer delivery and automatic recovery
 are outside this boundary.
+
+[ADR-155](adr/ADR-155-expose-independent-discovery-and-scan-cli.md) exposes this runtime through the [independent phase CLI](phase-cli.md).

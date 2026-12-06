@@ -263,8 +263,8 @@ security observations and DefectDojo consumption. Implemented components
 do not establish an executable end-to-end operational pipeline. Live
 compatibility, scanner isolation, shared storage, restoration and nightly
 recovery remain subject to their separate acceptance and empirical
-verification tasks. No operational discovery, scan or consume console
-commands are available at this revision.
+verification tasks. Independent discovery, scan and consume console commands are implemented;
+see the [phase CLI guide](phase-cli.md) and [consumer CLI guide](consumer-cli.md).
 
 SonarQube, GitLab, additional forge compatibility, alternate transports,
 automatic installation, compression, dashboards, remediation and web UI

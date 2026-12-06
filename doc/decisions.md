@@ -1053,6 +1053,10 @@ and multipart import remain separate.
 
 [ADR-154](adr/ADR-154-compose-independently-authorized-original-inventory-scan-runtime.md) Compose independently selected original-inventory scanning through read-only discovery planning, verified historical completion, explicitly authorized initialization and exact scoped checkout and scanner execution. Require current attempt-specific supervisor observations, verify terminal generations and checkpoint evidence, and preserve incomplete discovery and scan obligations in the aggregate. Restrict retries to independently audited known-no-effect work; no discovery execution, consumer delivery or automatic recovery.
 
+### ADR-155: Expose Independent Discovery and Scan CLI
+
+[ADR-155](adr/ADR-155-expose-independent-discovery-and-scan-cli.md) Expose the existing independently authorized discovery and scan runtimes through explicit original run, configuration, authority and evidence selections. Require an independently preselected UUID for new discovery, original header for scan and a separately protected supervision directory. Resolve current deployment and actual UUID settings, emit guarded exact result references and preserve incomplete combined outcomes with nonzero status. No implicit authorization, phase execution, recovery, or live qualification.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

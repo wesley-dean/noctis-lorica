@@ -13,8 +13,8 @@ is defined by [pyproject.toml](pyproject.toml) under
 [ADR-037](doc/adr/ADR-037-establish-python-packaging-and-runtime-contract.md).
 The distribution is `noctis-lorica`, the import namespace is
 `noctis_lorica`, and the console entry point is `noctis`.  Help and version
-reporting and the independently authorized named-consumer command are implemented.
-Other processing commands, runtime-matrix verification, CI integration, and
+reporting and independently authorized discovery, scan and named-consumer commands are implemented.
+Further orchestration, runtime-matrix verification, CI integration, and
 deployment validation remain separate development tasks.  There is no
 operational release.
 
@@ -80,9 +80,17 @@ storage, Jenkins, or integration initialization.
 
 Invoking `noctis` without arguments requires an explicit command
 to standard error and exits with status 1.  Unknown options, abbreviated
-options, and unimplemented commands such as `noctis scan` are rejected by
+options, and unimplemented commands such as `noctis run` are rejected by
 the parser with a diagnostic on standard error and exit status 2.  There are
 no operational command stubs that report success.
+
+### Independent discovery and scan
+
+Use `noctis discover --help` and `noctis scan --help` for independently
+selected run, protected authority and issuer evidence inputs. See the
+[phase CLI guide](doc/phase-cli.md) for new and pending discovery,
+original-inventory scanning, required supervision and safe results.
+Neither command implicitly executes another phase.
 
 ### Independent named consumer
 
@@ -107,7 +115,7 @@ Errors use standard error and fixed operator-facing diagnostics rather than
 raw argument values, exception messages, or tracebacks from ordinary handled
 failures. Missing installed metadata prompts reinstallation; unexpected
 failures prompt contacting the maintainer. Configuration and application
-failure categories apply to the implemented independent consumer operation. Status zero does not establish security posture; incomplete
+failure categories apply to the implemented independent phase operations. Status zero does not establish security posture; incomplete
 required work is a failure regardless of finding severity.
 
 ## Initial scope
