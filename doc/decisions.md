@@ -1061,6 +1061,10 @@ and multipart import remain separate.
 
 [ADR-156](adr/ADR-156-establish-structured-historical-run-summaries.md) Build a bounded versioned historical summary from independently verified original inventory, generations and checkpoint histories. Keep independently selected required work, exclusions, missing or unexpected records, current outcomes and retained attempts distinct; use the existing operational aggregation and disclosure boundaries. Report only recorded coverage and binding evidence, retaining null for unavailable run-attributed registration/provisioning facts. No execution, recovery grant or security posture assessment.
 
+### ADR-157: Expose Read-Only Run Summary Inspection CLI
+
+[ADR-157](adr/ADR-157-expose-read-only-run-summary-inspection-cli.md) Expose read-only historical summary inspection over independently selected original scope, protected expected-work and inventory evidence, and explicit operator protection. Verify all evidence before presentation-only project/analyzer filtering, retain historical failure and observed recovery separately, and emit guarded text or JSON with fixed review guidance. Distinguish completed inspection from historical operational success; no execution, credential lookup, remote access or recovery authority.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

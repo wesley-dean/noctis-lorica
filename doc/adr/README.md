@@ -845,6 +845,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-156](ADR-156-establish-structured-historical-run-summaries.md) Build a bounded versioned historical summary from independently verified original inventory, generations and checkpoint histories. Keep independently selected required work, exclusions, missing or unexpected records, current outcomes and retained attempts distinct; use the existing operational aggregation and disclosure boundaries. Report only recorded coverage and binding evidence, retaining null for unavailable run-attributed registration/provisioning facts. No execution, recovery grant or security posture assessment.
 
+### ADR-157: Expose Read-Only Run Summary Inspection CLI
+
+[ADR-157](ADR-157-expose-read-only-run-summary-inspection-cli.md) Expose read-only historical summary inspection over independently selected original scope, protected expected-work and inventory evidence, and explicit operator protection. Verify all evidence before presentation-only project/analyzer filtering, retain historical failure and observed recovery separately, and emit guarded text or JSON with fixed review guidance. Distinguish completed inspection from historical operational success; no execution, credential lookup, remote access or recovery authority.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -1004,3 +1008,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-154: Compose Independently Authorized Original-Inventory Scan Runtime](ADR-154-compose-independently-authorized-original-inventory-scan-runtime.md)
 - [ADR-155: Expose Independent Discovery and Scan CLI](ADR-155-expose-independent-discovery-and-scan-cli.md)
 - [ADR-156: Establish Structured Historical Run Summaries](ADR-156-establish-structured-historical-run-summaries.md)
+- [ADR-157: Expose Read-Only Run Summary Inspection CLI](ADR-157-expose-read-only-run-summary-inspection-cli.md)

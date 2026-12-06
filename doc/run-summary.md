@@ -78,5 +78,5 @@ authoritative for subsequent execution. Retry context describes the
 next kind of evidence review, not a retry grant. Inspection requires
 independently protected storage and exact original read authority;
 no source, scanner, consumer, credential lookup, state transition
-or reconciliation occurs. CLI inspection and complete-run
-orchestration are separate tasks.
+or reconciliation occurs. [ADR-157](adr/ADR-157-expose-read-only-run-summary-inspection-cli.md) exposes [read-only CLI inspection](summary-cli.md).
+Complete-run orchestration remains separate.
