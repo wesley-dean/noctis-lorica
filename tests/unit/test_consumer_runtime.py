@@ -175,8 +175,8 @@ class ConsumerRuntimeTests(unittest.TestCase):
         self.assertEqual(self.f.initial.posts, 1)
         self.assertTrue((self.f.identity.root / "runs" / name).exists())
 
-    def test_contained_distinct_project_can_continue(self):
-        """A known pending blocked project does not suppress independent eligible delivery."""
+    def prepare_contained_distinct_project(self):
+        """Build an independently selected blocked project before valid delivery."""
         fixture = self.f.f.fixture
         source = SourceBinding("forge", "43")
         metadata = SourceMetadata("org", "other", False)
@@ -225,6 +225,11 @@ class ConsumerRuntimeTests(unittest.TestCase):
         self.f.initial.records = fixture.reader.read().records
         self.f.prepare_initial(self.work, self.source)
         connection.request.reset_mock()
+        return key, pending, connection
+
+    def test_contained_distinct_project_can_continue(self):
+        """A known pending blocked project does not suppress independent eligible delivery."""
+        key, pending, connection = self.prepare_contained_distinct_project()
         result = self.runtime().execute()
         self.assertEqual(result.status, "failure")
         self.assertFalse(result.stopped)
