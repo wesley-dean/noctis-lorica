@@ -528,6 +528,12 @@ This is the canonical required source-level unit-test command.  It uses the
 standard library and the checked-out source, without installing the package
 or build dependencies.  The runner discovers `test_*.py` modules in
 `tests/unit/` and returns zero only when tests are discovered and pass.
+Pass `--timings` to the same command for monotonic individual test durations
+and per-class sums. These include each case's setup, body, teardown, and
+cleanups, but not class/module fixtures outside individual cases. The normal
+suite elapsed time remains authoritative for total execution time. Timing
+output does not select, retry, skip, or change the pass/fail behavior of tests.
+CI enables this diagnostic option.
 Isolated interpreter mode prevents ambient PYTHONPATH and user-site packages
 from determining the source under test; bytecode writing is disabled.
 

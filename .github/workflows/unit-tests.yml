@@ -36,4 +36,4 @@ jobs:
         shell: bash
         run: |
           python --version
-          python -I -B tests/run_tests.py
+          python -I -B tests/run_tests.py --timings
