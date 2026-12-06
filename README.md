@@ -546,15 +546,19 @@ integration tests, when introduced, must reside outside `tests/unit/` and
 require separate, explicit opt-in and authorized environments.
 
 The [offline unit-test workflow](.github/workflows/unit-tests.yml) invokes the
-same command on Ubuntu 24.04 across CPython 3.11, 3.12, 3.13, and 3.14.  Its
-job names are `test-unit-python-3.11`, `test-unit-python-3.12`,
-`test-unit-python-3.13`, and `test-unit-python-3.14`.  Each matrix job reports
-the resolved interpreter version, runs independently, and propagates test
-failure.  The workflow runs on pull requests targeting `main`, pushes to
+same runner on Ubuntu 24.04 across CPython 3.11, 3.12, 3.13, and 3.14,
+with three deterministic module-aligned partitions per version. The
+unsharded command above still runs every test locally. CI invokes
+`python -I -B tests/run_tests.py --timings --shard N` for N = 1, 2, 3.
+Job names follow `test-unit-python-VERSION-shard-N`. Each job reports the
+resolved interpreter, complete partition identity/counts, individual timings,
+and its own test failure status. All three shards must be executed to cover
+the complete suite on that interpreter. See [test performance](doc/test-performance.md)
+for the measured baseline, partition policy and verification.  The workflow runs on pull requests targeting `main`, pushes to
 `main`, and manual dispatch.  It checks out the event revision (normally the
 synthetic merge revision for pull requests), not a separately selected head
-revision.  Actual check-run attachment and identity must be verified before
-the aggregate gate is configured.
+revision.  The existing aggregate check gate remains governed separately; cancellation
+is not evidence that a required shard passed.
 
 The workflow uses read-only repository access, does not persist checkout
 credentials, and does not inject application credentials or install package

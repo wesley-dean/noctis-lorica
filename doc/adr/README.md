@@ -857,6 +857,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-159](ADR-159-expose-complete-run-cli-and-explicit-phase-resume.md) Expose complete new-run orchestration and explicit single-phase original resume through the existing independently authorized runtime ports. Read current protected independently issued handoff, read, protection and coverage observations, pin exact downstream selections, and emit guarded complete-run results. Preserve confirmed work, reject arbitrary ranges and force, and leave effect reconciliation to its explicit application boundary. No Jenkins, controller execution, automatic waiting, or new durable schema.
 
+### ADR-160: Partition Required Offline CI Suite with Measured Module Weights
+
+[ADR-160](ADR-160-partition-required-offline-ci-suite-with-measured-module-weights.md) Preserve the complete canonical standard-library offline suite and use measured module weights to partition all cases exactly once across three isolated CI jobs per Python version. Keep fixtures and assertions intact, emit monotonic timing and complete identity digests, and compare actual parallel critical path against the serial baseline. No production behavior, timeout, or gate-policy changes; additional runner overhead and total serial work remain explicit.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -1019,3 +1023,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-157: Expose Read-Only Run Summary Inspection CLI](ADR-157-expose-read-only-run-summary-inspection-cli.md)
 - [ADR-158: Compose Independently Authorized Complete Application Run](ADR-158-compose-independently-authorized-complete-application-run.md)
 - [ADR-159: Expose Complete Run CLI and Explicit Phase Resume](ADR-159-expose-complete-run-cli-and-explicit-phase-resume.md)
+- [ADR-160: Partition Required Offline CI Suite with Measured Module Weights](ADR-160-partition-required-offline-ci-suite-with-measured-module-weights.md)
