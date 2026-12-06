@@ -1041,6 +1041,10 @@ and multipart import remain separate.
 
 [ADR-151](adr/ADR-151-expose-independent-named-consumer-cli.md) Expose the actual independent named-consumer runtime with required original run/consumer, independently pinned plan and authority, explicit configuration and issuer directory. Require any optional project UUID to match the independently selected complete single-project plan, and apply only known local schema validation and governed configuration overrides. Emit guarded ordered checkpoint references and fixed operational outcomes under ADR-038; no implicit phase, raw receipt, alternate consumer or recovery.
 
+### ADR-152: Establish Independent Discovery and Scan Operational Authority
+
+[ADR-152](adr/ADR-152-establish-independent-discovery-and-scan-operational-authority.md) Establish independently pinned protected phase selections and separately issued current observations for complete discovery scopes or exact original scan inventory, current configuration and installation, explicit new-state audits and external supervisor controls. Corroborate observable local state without execution or mutation, and issue one-use exact forge grants only for actual durable discovery/checkout intent. Runtime composition and actual daemon/occupancy supervision remain distinct; consumer/preflight authority is never reused.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff
