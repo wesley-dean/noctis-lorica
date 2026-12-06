@@ -59,3 +59,5 @@ synthetic executable forge behavior; the successful scan result is
 synthetic independently supplied aggregation, not actual scan evidence.
 Actual live forge, shared-storage and operational acceptance remain
 separate.
+
+[ADR-153](adr/ADR-153-compose-independently-authorized-managed-discovery-runtime.md) supplies the [independent operational discovery composition](discovery-runtime.md) using protected phase authority, exact occupancy observations and current retention.

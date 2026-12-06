@@ -1045,6 +1045,10 @@ and multipart import remain separate.
 
 [ADR-152](adr/ADR-152-establish-independent-discovery-and-scan-operational-authority.md) Establish independently pinned protected phase selections and separately issued current observations for complete discovery scopes or exact original scan inventory, current configuration and installation, explicit new-state audits and external supervisor controls. Corroborate observable local state without execution or mutation, and issue one-use exact forge grants only for actual durable discovery/checkout intent. Runtime composition and actual daemon/occupancy supervision remain distinct; consumer/preflight authority is never reused.
 
+### ADR-153: Compose Independently Authorized Managed Discovery Runtime
+
+[ADR-153](adr/ADR-153-compose-independently-authorized-managed-discovery-runtime.md) Compose actual independently selected discovery through scoped forge grants, complete protected destination occupancy and bootstrap claims, coordinated registration and immutable managed inventory publication. Distinguish new and exact pending runs, fresh and explicitly recovered initialization, and original admitted observations from current project eligibility. Recheck exact prepared evidence and current retention before publication, preserve partial or uncertain effects, and grant no checkout, scan, consumer or automatic recovery. External issuer and supervisor qualification remains separate.
+
 The historical handoff used provisional decision numbers 001–035. ADR-000 and
 ADR-001 were already present; its decision N maps to repository ADR N+1. Each
 new ADR links to the handoff and the formal related decisions. The handoff

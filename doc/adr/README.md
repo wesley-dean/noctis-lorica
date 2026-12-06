@@ -829,6 +829,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-152](ADR-152-establish-independent-discovery-and-scan-operational-authority.md) Establish independently pinned protected phase selections and separately issued current observations for complete discovery scopes or exact original scan inventory, current configuration and installation, explicit new-state audits and external supervisor controls. Corroborate observable local state without execution or mutation, and issue one-use exact forge grants only for actual durable discovery/checkout intent. Runtime composition and actual daemon/occupancy supervision remain distinct; consumer/preflight authority is never reused.
 
+### ADR-153: Compose Independently Authorized Managed Discovery Runtime
+
+[ADR-153](ADR-153-compose-independently-authorized-managed-discovery-runtime.md) Compose actual independently selected discovery through scoped forge grants, complete protected destination occupancy and bootstrap claims, coordinated registration and immutable managed inventory publication. Distinguish new and exact pending runs, fresh and explicitly recovered initialization, and original admitted observations from current project eligibility. Recheck exact prepared evidence and current retention before publication, preserve partial or uncertain effects, and grant no checkout, scan, consumer or automatic recovery. External issuer and supervisor qualification remains separate.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -984,3 +988,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-150: Compose Independently Authorized Named-Consumer Runtime](ADR-150-compose-independently-authorized-named-consumer-runtime.md)
 - [ADR-151: Expose Independent Named-Consumer CLI](ADR-151-expose-independent-named-consumer-cli.md)
 - [ADR-152: Establish Independent Discovery and Scan Operational Authority](ADR-152-establish-independent-discovery-and-scan-operational-authority.md)
+- [ADR-153: Compose Independently Authorized Managed Discovery Runtime](ADR-153-compose-independently-authorized-managed-discovery-runtime.md)

@@ -115,3 +115,5 @@ and intent checks, and one selected environment lookup. No scanner or
 other-phase credentials, ambient enumeration, fallback, or credential
 cache. No source or scanner execution, daemon inspection, remote
 mutation, initialization or durable write occurs in authority selection.
+
+[ADR-153](adr/ADR-153-compose-independently-authorized-managed-discovery-runtime.md) composes the actual [independent discovery runtime](discovery-runtime.md), with distinct started and prepared-intent guards. Scan runtime remains separate.
