@@ -837,6 +837,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-154](ADR-154-compose-independently-authorized-original-inventory-scan-runtime.md) Compose independently selected original-inventory scanning through read-only discovery planning, verified historical completion, explicitly authorized initialization and exact scoped checkout and scanner execution. Require current attempt-specific supervisor observations, verify terminal generations and checkpoint evidence, and preserve incomplete discovery and scan obligations in the aggregate. Restrict retries to independently audited known-no-effect work; no discovery execution, consumer delivery or automatic recovery.
 
+### ADR-155: Expose Independent Discovery and Scan CLI
+
+[ADR-155](ADR-155-expose-independent-discovery-and-scan-cli.md) Expose the existing independently authorized discovery and scan runtimes through explicit original run, configuration, authority and evidence selections. Require an independently preselected UUID for new discovery, original header for scan and a separately protected supervision directory. Resolve current deployment and actual UUID settings, emit guarded exact result references and preserve incomplete combined outcomes with nonzero status. No implicit authorization, phase execution, recovery, or live qualification.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -994,3 +998,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-152: Establish Independent Discovery and Scan Operational Authority](ADR-152-establish-independent-discovery-and-scan-operational-authority.md)
 - [ADR-153: Compose Independently Authorized Managed Discovery Runtime](ADR-153-compose-independently-authorized-managed-discovery-runtime.md)
 - [ADR-154: Compose Independently Authorized Original-Inventory Scan Runtime](ADR-154-compose-independently-authorized-original-inventory-scan-runtime.md)
+- [ADR-155: Expose Independent Discovery and Scan CLI](ADR-155-expose-independent-discovery-and-scan-cli.md)

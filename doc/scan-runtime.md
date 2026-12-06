@@ -69,3 +69,5 @@ checkout, pinned image inspection, credential-free scanner execution,
 governed publication and verification of terminal evidence. It does
 not infer provider or tool qualification from the synthetic test
 fixtures. The eventual CLI boundary is separate.
+
+[ADR-155](adr/ADR-155-expose-independent-discovery-and-scan-cli.md) exposes this runtime through the [independent phase CLI](phase-cli.md).

@@ -22,6 +22,7 @@ from noctis_lorica.generation_inspection import GenerationInspectionError
 from noctis_lorica.plugin_diagnostics import diagnose_failure
 from noctis_lorica.plugin_discovery import discover_plugins
 from noctis_lorica.plugin_registry import InMemoryPluginRegistry, PluginRegistry
+from noctis_lorica.phase_cli import add_phase_commands, execute_phase
 from noctis_lorica.preflight_cli import add_preflight_command, execute_preflight
 from noctis_lorica.registry_cli import (
     AmbiguousProjectError, ProjectNotFoundError, add_registry_command, inspect_projects,
@@ -93,6 +94,7 @@ def _build_parser() -> argparse.ArgumentParser:
     add_preflight_command(commands)
     add_generation_command(commands)
     add_consume_command(commands)
+    add_phase_commands(commands)
     return parser
 
 
@@ -182,6 +184,8 @@ def _dispatch(arguments: argparse.Namespace) -> int:
         return inspect_generations(arguments)
     if arguments.command == "consume":
         return execute_consume(arguments)
+    if arguments.command in ("discover", "scan"):
+        return execute_phase(arguments)
 
     print("noctis: an explicit command is required; run noctis --help", file=sys.stderr)
     return 1
