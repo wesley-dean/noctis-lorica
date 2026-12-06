@@ -841,6 +841,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-155](ADR-155-expose-independent-discovery-and-scan-cli.md) Expose the existing independently authorized discovery and scan runtimes through explicit original run, configuration, authority and evidence selections. Require an independently preselected UUID for new discovery, original header for scan and a separately protected supervision directory. Resolve current deployment and actual UUID settings, emit guarded exact result references and preserve incomplete combined outcomes with nonzero status. No implicit authorization, phase execution, recovery, or live qualification.
 
+### ADR-156: Establish Structured Historical Run Summaries
+
+[ADR-156](ADR-156-establish-structured-historical-run-summaries.md) Build a bounded versioned historical summary from independently verified original inventory, generations and checkpoint histories. Keep independently selected required work, exclusions, missing or unexpected records, current outcomes and retained attempts distinct; use the existing operational aggregation and disclosure boundaries. Report only recorded coverage and binding evidence, retaining null for unavailable run-attributed registration/provisioning facts. No execution, recovery grant or security posture assessment.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -999,3 +1003,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-153: Compose Independently Authorized Managed Discovery Runtime](ADR-153-compose-independently-authorized-managed-discovery-runtime.md)
 - [ADR-154: Compose Independently Authorized Original-Inventory Scan Runtime](ADR-154-compose-independently-authorized-original-inventory-scan-runtime.md)
 - [ADR-155: Expose Independent Discovery and Scan CLI](ADR-155-expose-independent-discovery-and-scan-cli.md)
+- [ADR-156: Establish Structured Historical Run Summaries](ADR-156-establish-structured-historical-run-summaries.md)

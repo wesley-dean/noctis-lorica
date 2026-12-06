@@ -40,3 +40,5 @@ checkpoint events; existing report inventory limits apply. There is
 no aggregate report byte quota or filesystem-call deadline. Current
 plugin identity, scoped credentials, exact operation authorization
 and explicit recovery remain separate.
+
+[ADR-156](adr/ADR-156-establish-structured-historical-run-summaries.md) reuses this boundary for [structured historical summaries](run-summary.md), without granting execution or recovery authority.

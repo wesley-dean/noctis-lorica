@@ -45,3 +45,5 @@ Jenkins status. No finding counts or severity enter the decision.
 
 [ADR-130](adr/ADR-130-establish-managed-discovery-and-independent-scan-planning.md) composes these boundaries in
 [managed discovery and independent scan planning](managed-discovery.md).
+
+[ADR-156](adr/ADR-156-establish-structured-historical-run-summaries.md) uses this aggregation in [structured historical run summaries](run-summary.md), retaining observed checkpoint states and separate original discovery coverage.
