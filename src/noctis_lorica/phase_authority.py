@@ -683,6 +683,46 @@ class PhaseAuthority:
             raise PhaseAuthorityError("discovery intent unavailable")
         return cp.sha256
 
+    def discovery_running(self):
+        """Check current exact started discovery intent for local reconciliation."""
+        try:
+            return (self.scope.phase == "discovery" and self.current()
+                    and bool(self._discovery_running()))
+        except Exception:
+            return False
+
+    def authorize_inventory_retention(self, inventory):
+        """Check the exact prepared inventory and independently selected prior intent.
+
+        This is a publication-scope guard, not permission to manufacture
+        observations. The runtime separately verifies actual admitted rows,
+        registry ownership, effective settings and complete coverage.
+        """
+        try:
+            from noctis_lorica.discovery_inventory import DiscoveryInventory
+            from noctis_lorica.discovery_evidence import unresolved_discovery_evidence
+
+            if (self.scope.phase != "discovery" or not self.current()
+                    or type(inventory) is not DiscoveryInventory or self._header is None
+                    or inventory.run_id != self.scope.run_id or inventory.attempt_id != self._attempt
+                    or inventory.document()["header_sha256"] != self._header.sha256):
+                return False
+            key = CheckpointKey(self.scope.deployment_id, self.scope.run_id, "discovery", "phase")
+            checkpoint = self._checkpoint(key)
+            history = checkpoint.document()["history"]
+            if (checkpoint.schema_version != 3 or checkpoint.state != "running"
+                    or len(history) < 3 or checkpoint.current["reason"] != "prepared"
+                    or checkpoint.current["attempt_id"] != self._attempt
+                    or checkpoint.current["discovery_evidence"] != unresolved_discovery_evidence(inventory.sha256)
+                    or history[-2]["state"] != "running" or history[-2]["reason"] != "started"
+                    or history[-2]["attempt_id"] != self._attempt):
+                return False
+            prior = self._discovery_prior
+            return (len(history) == 3 and history[0]["state"] == "pending" if prior is None
+                    else history[:-2] == prior.document()["history"])
+        except Exception:
+            return False
+
     def authorize_discovery(self, context, request, reference):
         """Issue one exact namespace discovery grant only after durable running intent.
 
