@@ -3,7 +3,6 @@
 import argparse
 import json
 import os
-import sys
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -21,6 +20,8 @@ from noctis_lorica.deployment_loader import JsonDeploymentLoader
 from noctis_lorica.disclosure_guard import guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError, ConfigurationError
 from noctis_lorica.observation_protocol import _digest
+from noctis_lorica.operational_cli import emit_operational_result
+from noctis_lorica.outcome_aggregation import OperationalStatus
 from noctis_lorica.project_registry import _identifier, _uuid
 from noctis_lorica.registry_cli import _observe_storage
 
@@ -109,6 +110,9 @@ def _render(result, scope, *, output_format):
     if (type(result) is not ConsumerPhaseResult or result.status not in ("success", "failure")
             or type(result.stopped) is not bool):
         raise ConsumerRuntimeError("invalid consumer result")
+    if result.status == "success" and (result.stopped or any(
+            item.status not in ("complete", "excluded") for item in result.streams)):
+        raise ConsumerRuntimeError("inconsistent consumer success")
     streams = []
     for item in result.streams:
         key, checkpoint = item.key, item.checkpoint
@@ -183,8 +187,5 @@ def execute_consume(arguments: argparse.Namespace, *, environment: Mapping[str, 
         authority_sha256=arguments.authority_sha256, evidence_directory=Path(arguments.evidence_directory),
         current_deployment=current, environment=source, validate_plugin_settings=validate, clock=_now)
     result = runtime.execute()
-    print(_render(result, scope, output_format=arguments.format))
-    if result.status != "success":
-        print("noctis: consumer work incomplete; inspect result and durable state", file=sys.stderr)
-        return 1
-    return 0
+    output = _render(result, scope, output_format=arguments.format)
+    return emit_operational_result(OperationalStatus(result.status), output, boundary="consume")
