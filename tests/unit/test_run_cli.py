@@ -96,6 +96,7 @@ class RunCliTests(unittest.TestCase):
         self.assertEqual((result["status"], result["scan_status"], result["consumer_status"]),
                          ("failure", "failure", "success"))
         self.assertEqual(result["summary"]["scan_checkpoint_counts"]["failed"], 1)
+        self.assertGreater(result["summary"]["delivery_checkpoint_counts"]["success"], 0)
 
     def test_missing_control_and_invalid_phase_range(self):
         """An empty protected control directory grants no work; invalid selectors fail."""

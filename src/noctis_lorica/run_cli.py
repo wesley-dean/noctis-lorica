@@ -3,7 +3,6 @@
 import argparse
 import json
 import os
-import sys
 from dataclasses import asdict
 from datetime import timedelta
 
@@ -15,6 +14,7 @@ from noctis_lorica.deployment_loader import JsonDeploymentLoader
 from noctis_lorica.disclosure_guard import guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError, ConfigurationError
 from noctis_lorica.observation_protocol import _digest
+from noctis_lorica.operational_cli import emit_operational_result
 from noctis_lorica.outcome_aggregation import OperationalStatus
 from noctis_lorica.phase_authority import PhaseScope
 from noctis_lorica.phase_cli import _validator, add_phase_commands
@@ -323,8 +323,5 @@ def execute_run(arguments: argparse.Namespace) -> int:
         quiescent=control.protected, authorize_handoff=control.handoff, verify_plan=control.verify_plan,
         clock=_now)
     result = runtime.execute()
-    print(_render(result, scope, arguments.format))
-    if result.status is not OperationalStatus.SUCCESS:
-        print("noctis: complete run incomplete; inspect result and durable state", file=sys.stderr)
-        return 1
-    return 0
+    output = _render(result, scope, arguments.format)
+    return emit_operational_result(result.status, output, boundary="run")
