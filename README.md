@@ -100,6 +100,13 @@ for independent issuer records, operator controls, safe results, and exit status
 This command never invokes discovery, checkout or scanning. Live provider and
 external storage qualification remain separate.
 
+### Read-only run summaries
+
+Use `noctis summary --help` for explicit original run and independently
+protected expected-work selection. See the [summary CLI guide](doc/summary-cli.md)
+for whole-run historical verification, display filters, and safe recovery
+guidance. Completed inspection and historical processing success are distinct.
+
 ### Exit status and diagnostics
 
 [ADR-038](doc/adr/ADR-038-establish-cli-exit-status-and-diagnostic-boundary.md) establishes the initial contract:
