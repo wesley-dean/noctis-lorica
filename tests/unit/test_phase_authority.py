@@ -141,11 +141,13 @@ class PhaseAuthorityTests(unittest.TestCase):
         path.chmod(0o600)
         return _hash(raw)
 
-    def build(self, *, edit=None, **overrides):
+    def build(self, *, edit=None, publish_only=False, **overrides):
         """Write synthetic independent evidence before pinning the selected authority.
 
         Projection copies known fixture facts; production issuers must
         independently obtain their observations, not echo candidate data.
+        With publish_only, return the protected constructor inputs without
+        instantiating ordinary authority for a derived run.
         """
         value = copy.deepcopy(self.value)
         for claim in _CLAIMS:
@@ -177,7 +179,7 @@ class PhaseAuthorityTests(unittest.TestCase):
                        current_project=self.f.effective, validate_plugin_settings=self.f.validate_settings,
                        environment=self.environment, clock=lambda: self.now)
         options.update(overrides)
-        return PhaseAuthority(**options)
+        return options if publish_only else PhaseAuthority(**options)
 
     def header(self):
         """Create exact new original run only in the fixture, not authority selection."""

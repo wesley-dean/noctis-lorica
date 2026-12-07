@@ -869,6 +869,11 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-162](ADR-162-compose-explicit-authorized-immutable-replay.md) composes the prepared version-two replay with the existing protected consumer plan and native runtime. A noncircular selection projection pins exact current mapping, artifact and initialization intent; independent issuer evidence remains mandatory. Require a new per-run checkpoint, exact original inventory and current project/installation, and unchanged stream freshness. No source access, retry, historical override or live qualification is introduced.
 
+### ADR-163: Compose Independently Authorized Cross-Run Rescan
+
+[ADR-163](ADR-163-compose-independently-authorized-cross-run-rescan.md) The explicit rescan application boundary admits one prepared scan-only version-two run and pins the complete substantive scan selection without a recursive header digest. Reverify exact original protected inventory and scan evidence, current project settings and installation, and independent supervisor protection. Reuse the existing exact-revision checkout, scan admission, reservation and publication; aggregate only the new required scan and its integrity obligation. No implicit retry, discovery, consumption, or new CLI command is introduced.
+
+
 
 ## Complete ADR inventory
 
@@ -1035,3 +1040,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-160: Partition Required Offline CI Suite with Measured Module Weights](ADR-160-partition-required-offline-ci-suite-with-measured-module-weights.md)
 - [ADR-161: Establish Immutable Derived Run Provenance and Publication](ADR-161-establish-immutable-derived-run-provenance-and-publication.md)
 - [ADR-162: Compose Explicit Authorized Immutable Replay](ADR-162-compose-explicit-authorized-immutable-replay.md)
+- [ADR-163: Compose Independently Authorized Cross-Run Rescan](ADR-163-compose-independently-authorized-cross-run-rescan.md)

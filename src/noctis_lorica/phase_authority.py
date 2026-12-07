@@ -417,7 +417,7 @@ class PhaseAuthority:
     def _observe_header(self):
         """Observe exact protected header under externally enforced stable read ownership."""
         header = self._runs._load_locked(self.scope.run_id, known_credentials=self._known)
-        if (header.document()["schema_version"] != 1
+        if (not self._accept_header(header)
                 or header.storage_id != self.scope.storage_id or header.deployment_id != self.scope.deployment_id
                 or (self.scope.header_sha256 is not None and header.sha256 != self.scope.header_sha256)
                 or self.scope.phase not in header.document()["phases"]
@@ -425,6 +425,10 @@ class PhaseAuthority:
                 or _hash(header.plugin_record()) != self._selection["plugin_identity_sha256"]):
             raise PhaseAuthorityError("original phase header differs")
         return header
+
+    def _accept_header(self, header):
+        """Keep ordinary phase admission restricted to original headers."""
+        return header.document()["schema_version"] == 1
 
     def _checkpoint(self, key, *, allow_absent=False):
         """Read exact checkpoint under stable external observation; runtime locks govern writes."""
@@ -454,18 +458,8 @@ class PhaseAuthority:
             self._discovery_prior = cp
             return
         scan = self._selection["scan"]
-        cp = self._checkpoint(key)
-        if (cp.sha256 != scan["discovery_checkpoint_sha256"] or cp.schema_version != 3
-                or cp.state not in ("success", "failed") or cp.current["attempt_id"] != scan["inventory_attempt_id"]
-                or cp.current["discovery_evidence"]["publication"] != "published"
-                or cp.current["discovery_evidence"]["inventory_sha256"] != scan["inventory_sha256"]):
-            raise PhaseAuthorityError("original discovery checkpoint differs")
-        self._inventory = InventoryStore(self.identity, validate_plugin_settings=self._validator)._observe(
-            self._header, scan["inventory_attempt_id"], self._known)
-        if (self._inventory.sha256 != scan["inventory_sha256"]
-                or self._inventory.document()["disposition"] != cp.current["discovery_evidence"]["disposition"]):
-            raise PhaseAuthorityError("original inventory differs")
-        self._candidates = {row["project_id"]: row for row in self._inventory.document()["eligible"]}
+        self._select_scan_inventory(key, scan)
+        self._candidates = self._candidate_rows()
         snapshot = self._reader.read()
         selected_scopes, projects, generations = set(), set(), set()
         for row in scan["projects"]:
@@ -529,6 +523,24 @@ class PhaseAuthority:
             self._jobs[project] = row
         if projects != set(self._candidates) or selected_scopes != set(self._scopes):
             raise PhaseAuthorityError("incomplete independently selected scan coverage")
+
+    def _select_scan_inventory(self, key, scan):
+        """Verify the ordinary same-run terminal discovery and exact published inventory."""
+        cp = self._checkpoint(key)
+        if (cp.sha256 != scan["discovery_checkpoint_sha256"] or cp.schema_version != 3
+                or cp.state not in ("success", "failed") or cp.current["attempt_id"] != scan["inventory_attempt_id"]
+                or cp.current["discovery_evidence"]["publication"] != "published"
+                or cp.current["discovery_evidence"]["inventory_sha256"] != scan["inventory_sha256"]):
+            raise PhaseAuthorityError("original discovery checkpoint differs")
+        self._inventory = InventoryStore(self.identity, validate_plugin_settings=self._validator)._observe(
+            self._header, scan["inventory_attempt_id"], self._known)
+        if (self._inventory.sha256 != scan["inventory_sha256"]
+                or self._inventory.document()["disposition"] != cp.current["discovery_evidence"]["disposition"]):
+            raise PhaseAuthorityError("original inventory differs")
+
+    def _candidate_rows(self):
+        """Return the complete original eligible inventory for ordinary scan work."""
+        return {row["project_id"]: row for row in self._inventory.document()["eligible"]}
 
     def _initialization(self, row, prior):
         """Corroborate explicit ordering/report-parent selections without creating them.
