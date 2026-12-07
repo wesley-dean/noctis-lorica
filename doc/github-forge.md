@@ -51,3 +51,10 @@ The [shared checkout boundary](checkout.md) now supplies the checkout
 capability under ADR-085. Install the updated executable and manifest
 together; the reference plugin requires Git. Exact recorded objects are
 retrieved without moving branch fallback. Live compatibility remains unverified.
+
+## Bounded live GitHub.com observations
+
+Task #225 records the [December 7 empirical evidence](../tests/fixtures/empirical/github/README.md)
+for the installed reference adapter, repeated discovery, exact repository
+policy selection and verified checkout of three designated public repositories.
+The result does not establish managed-runtime or multi-account qualification.
