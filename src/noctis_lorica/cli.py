@@ -248,3 +248,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     except Exception:
         print("noctis: unexpected execution failure; contact the maintainer", file=sys.stderr)
         return 1
+
+
+def defectdojo_main() -> int:
+    """Expose the installed native consumer through the existing authorized CLI.
+
+    The reference consumer uses the application-owned native transport
+    rather than the generic stdin/stdout plugin protocol. This command
+    supplies a real operator entry point and does not grant authority.
+
+    :returns: Existing named-consumer CLI exit status.
+    :raises SystemExit: Existing help or syntax-error status.
+    """
+    return main(["consume", *sys.argv[1:]])

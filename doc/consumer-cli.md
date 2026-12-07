@@ -20,6 +20,14 @@ noctis consume --config /etc/noctis/deployment.json \
   --format json
 ```
 
+The reference native consumer installation uses the
+[DefectDojo manifest](defectdojo-consumer-plugin.example.json) and the
+wheel's noctis-defectdojo-consumer executable. That executable is an
+operator entry point equivalent to noctis consume with the same options,
+not a generic stdin/stdout consumer plugin. The native runtime continues
+to execute the trusted application-owned transport. See
+[ADR-170](adr/ADR-170-install-reference-native-consumer-identity.md).
+
 All IDs and digests must be independently retained and verified. Never
 derive an authority pin from untrusted candidate bytes. Only the explicit
 credential environment binding selected by the verified plan is used for
