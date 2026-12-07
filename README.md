@@ -100,6 +100,11 @@ for independent issuer records, operator controls, safe results, and exit status
 This command never invokes discovery, checkout or scanning. Live provider and
 external storage qualification remain separate.
 
+### Derived-run preparation
+
+The [derived-run application boundary](doc/derived-run.md) prepares immutable
+explicit replay or rescan provenance. Execution and CLI remain separate.
+
 ### Complete application run
 
 The [complete application run use case](doc/run-orchestration.md)

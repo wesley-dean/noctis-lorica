@@ -18,7 +18,7 @@ from noctis_lorica.configuration_snapshot import ConfigurationSnapshot, capture_
 from noctis_lorica.deployment_loader import _decode
 from noctis_lorica.disclosure_guard import guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError
-from noctis_lorica.observation_protocol import _digest, _path, _token
+from noctis_lorica.observation_protocol import _digest, _path, _text, _token
 from noctis_lorica.plugin_identity import RunPluginIdentity
 from noctis_lorica.plugin_manifest import _ENTRYPOINT, _VERSION
 from noctis_lorica.scan_manifest import _timestamp, _uuid
@@ -27,6 +27,12 @@ MAX_HEADER_BYTES = 16 * 1024 * 1024
 _PHASES = ("discovery", "scan", "consume")
 _FIELDS = {"schema_version", "deployment_id", "storage_id", "run_id", "created_at",
            "phases", "inventory", "configuration", "plugins"}
+_DERIVED_FIELDS = {"mode", "registry_id", "source_run_id", "source_header_sha256",
+                   "inventory_header_sha256", "inventory_attempt_id", "project_id",
+                   "scanner_instance_id", "source_checkpoint_sha256", "generation_id",
+                   "manifest_sha256", "target_instance_id", "analyzer_id",
+                   "artifact_path", "artifact_sha256", "project_configuration_sha256",
+                   "selection_sha256"}
 _PLUGIN_FIELDS = {"instance_id", "plugin_id", "kind", "version", "contract_version",
                   "required_capabilities", "manifest_path", "entrypoint", "manifest_sha256",
                   "executable_sha256", "manifest_mode", "executable_mode"}
@@ -185,6 +191,44 @@ class RunHeader:
         return _canonical(self.document()["plugins"]["snapshot"])
 
 
+def _derived(value: dict, settings: dict) -> None:
+    """Validate explicit derived intent without establishing current authorization.
+
+    Version two is reserved for one project and one scan or delivery
+    operation. Selection hashes pin independently authorized inputs.
+    """
+    intent = _object(value["derived"], _DERIVED_FIELDS)
+    mode = intent["mode"]
+    if type(mode) is not str or mode not in ("replay", "rescan"):
+        raise RunHeaderError("invalid derived run mode")
+    for field in ("registry_id", "source_run_id", "inventory_attempt_id", "project_id", "generation_id"):
+        _uuid(intent[field])
+    roles = (value["run_id"], intent["source_run_id"], intent["inventory_attempt_id"],
+             intent["project_id"], intent["generation_id"])
+    if len(set(roles)) != len(roles) or value["inventory"]["run_id"] == value["run_id"]:
+        raise RunHeaderError("overlapping derived run identity")
+    for field in ("source_header_sha256", "inventory_header_sha256", "source_checkpoint_sha256",
+                  "manifest_sha256", "project_configuration_sha256", "selection_sha256"):
+        _digest(intent[field])
+    if (value["inventory"]["run_id"] == intent["source_run_id"]
+            and intent["inventory_header_sha256"] != intent["source_header_sha256"]):
+        raise RunHeaderError("derived inventory header mismatch")
+    _token(intent["scanner_instance_id"])
+    _token(intent["target_instance_id"])
+    phase, kind = ("consume", "consumer") if mode == "replay" else ("scan", "scanner")
+    if value["phases"] != [phase]:
+        raise RunHeaderError("derived phase selection differs")
+    target = next((row for row in settings["instances"] if row["id"] == intent["target_instance_id"]), None)
+    if target is None or target["kind"] != kind or not target["enabled"]:
+        raise RunHeaderError("derived target not enabled")
+    if mode == "replay":
+        _text(intent["analyzer_id"])
+        _path(intent["artifact_path"], absolute=False)
+        _digest(intent["artifact_sha256"])
+    elif any(intent[field] is not None for field in ("analyzer_id", "artifact_path", "artifact_sha256")):
+        raise RunHeaderError("rescan cannot select a delivery artifact")
+
+
 def parse_run_header(record: bytes, *,
                      validate_plugin_settings: Callable[[str, str, dict], None] | None = None,
                      known_credentials: tuple[str, ...] = ()) -> RunHeader:
@@ -203,11 +247,16 @@ def parse_run_header(record: bytes, *,
     if type(record) is not bytes or not 1 <= len(record) <= MAX_HEADER_BYTES:
         raise RunHeaderError("invalid run header length")
     try:
-        value = _object(_decode(record), _FIELDS)
+        value = _decode(record)
+        if type(value) is not dict or type(value.get("schema_version")) is not int:
+            raise RunHeaderError("invalid run header version")
+        schema = value["schema_version"]
+        if schema not in (1, 2):
+            raise RunHeaderError("unsupported run header version")
+        _object(value, _FIELDS if schema == 1 else _FIELDS | {"derived"})
         guard_nonsecret_json(value, known_credentials=known_credentials)
         if _canonical(value) != record:
             raise RunHeaderError("noncanonical run header")
-        _version(value["schema_version"])
         deployment_id = _token(value["deployment_id"])
         storage_id, run_id = _uuid(value["storage_id"]), _uuid(value["run_id"])
         _timestamp(value["created_at"])
@@ -224,6 +273,8 @@ def parse_run_header(record: bytes, *,
         settings = _configuration(value["configuration"], deployment_id,
                                   validate_plugin_settings, known_credentials)
         _plugins(value["plugins"], deployment_id, run_id, settings)
+        if schema == 2:
+            _derived(value, settings)
         return RunHeader(deployment_id, storage_id, run_id, record)
     except (ApplicationError, TypeError, ValueError, KeyError, RecursionError, OverflowError):
         raise RunHeaderError("invalid or inconsistent run header") from None
@@ -232,6 +283,7 @@ def parse_run_header(record: bytes, *,
 def build_run_header(*, storage_id: str, configuration: ConfigurationSnapshot,
                      plugins: RunPluginIdentity, created_at: str, phases: tuple[str, ...],
                      inventory_run_id: str, inventory_sha256: str | None,
+                     derived: dict | None = None,
                      validate_plugin_settings: Callable[[str, str, dict], None] | None = None,
                      known_credentials: tuple[str, ...] = ()) -> RunHeader:
     """Combine exact independently captured run inputs without I/O.
@@ -246,6 +298,7 @@ def build_run_header(*, storage_id: str, configuration: ConfigurationSnapshot,
     :param phases: Original ordered nonempty subset of processing phases.
     :param inventory_run_id: Explicit current or previously resolved inventory run.
     :param inventory_sha256: Null for pending discovery; otherwise exact inventory digest.
+    :param derived: Exact version-two derived intent, or None for version one.
     :param validate_plugin_settings: Independent trusted integration validator.
     :param known_credentials: Already-known values for disclosure checks.
     :returns: Validated canonical run header.
@@ -265,6 +318,8 @@ def build_run_header(*, storage_id: str, configuration: ConfigurationSnapshot,
                  "phases": list(phases), "inventory": {"run_id": inventory_run_id, "sha256": inventory_sha256},
                  "configuration": {"sha256": configuration.sha256, "snapshot": config},
                  "plugins": {"sha256": _hash(plugin_bytes), "snapshot": _decode(plugin_bytes)}}
+        if derived is not None:
+            value.update(schema_version=2, derived=derived)
         return parse_run_header(_canonical(value), validate_plugin_settings=validate_plugin_settings,
                                 known_credentials=known_credentials)
     except (ApplicationError, TypeError, ValueError, KeyError, RecursionError, OverflowError):

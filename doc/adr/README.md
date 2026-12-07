@@ -861,6 +861,10 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-160](ADR-160-partition-required-offline-ci-suite-with-measured-module-weights.md) Preserve the complete canonical standard-library offline suite and use measured module weights to partition all cases exactly once across three isolated CI jobs per Python version. Keep fixtures and assertions intact, emit monotonic timing and complete identity digests, and compare actual parallel critical path against the serial baseline. No production behavior, timeout, or gate-policy changes; additional runner overhead and total serial work remain explicit.
 
+### ADR-161: Establish Immutable Derived Run Provenance and Publication
+
+[ADR-161](ADR-161-establish-immutable-derived-run-provenance-and-publication.md) Extend ADR-091 with a closed version-two immutable run header containing exact independently selected replay or rescan intent, original evidence pins and current selection digests. Verify protected original inventory and generation, exact current configuration/installation and project eligibility before exclusive publication. Preserve version-one behavior and prevent ordinary phase execution from treating derived provenance as authority. Separate replay and rescan execution remain downstream.
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -1024,3 +1028,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-158: Compose Independently Authorized Complete Application Run](ADR-158-compose-independently-authorized-complete-application-run.md)
 - [ADR-159: Expose Complete Run CLI and Explicit Phase Resume](ADR-159-expose-complete-run-cli-and-explicit-phase-resume.md)
 - [ADR-160: Partition Required Offline CI Suite with Measured Module Weights](ADR-160-partition-required-offline-ci-suite-with-measured-module-weights.md)
+- [ADR-161: Establish Immutable Derived Run Provenance and Publication](ADR-161-establish-immutable-derived-run-provenance-and-publication.md)

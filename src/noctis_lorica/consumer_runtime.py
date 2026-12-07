@@ -98,6 +98,8 @@ class ConsumerRuntime:
                 known_credentials=known_credentials)
             self._header = self._runs.load(expected_scope.run_id,
                 expected_sha256=expected_scope.header_sha256, known_credentials=known_credentials)
+            if self._header.document()["schema_version"] != 1:
+                raise ConsumerRuntimeError("derived run requires explicit replay execution")
             plan.select(expected_scope=expected_scope, expected_sha256=expected_sha256,
                         header=self._header, current_deployment=current_deployment(),
                         verify_evidence=self._evidence.verify,
