@@ -46,8 +46,8 @@ expression actually represents the intended nightly cadence, and review
 daylight-saving behavior. The cron field contains the expression only; the
 adapter must explicitly apply the selected timezone and never silently use
 a controller default. Validate job identities, label selection and credential
-scope against independent operator authority. No runtime validator or
-trigger reconciliation is implemented by this task.
+scope against independent operator authority. The local validator described below is implemented under ADR-167;
+actual trigger reconciliation remains separate.
 
 ## Parent and child boundary
 
@@ -61,9 +61,10 @@ fallback is permitted. Jobs and labels are protected operator settings,
 not values supplied by repositories or unrestricted build parameters.
 
 The parent supplies the same explicit string parameter RUN_ID to each
-child. For a new nightly run allocate a canonical UUIDv4 candidate and
-reserve the original run header once using ADR-091; a candidate alone is
-not durable uniqueness. Child jobs use that exact durable run identity
+child. For a new nightly run the independent controller selects a canonical
+UUIDv4 candidate bound to discovery authority; the discovery runtime
+reserves the original header once under ADR-091/166. A candidate alone
+is not durable uniqueness. Child jobs use that exact durable run identity
 and original inputs. Independent recovery selects the original explicit
 run UUID and validated inventory/generation evidence under the existing
 recovery contracts; missing or invalid identities fail rather than
@@ -190,3 +191,55 @@ scope mismatch, absent/ambiguous metadata, failed binding, body failure,
 and absence of unrelated mock environment entries. The mock is not an
 actual Jenkins runtime and does not test real shell quoting, credential
 masking, CPS execution or runner isolation. POC E remains mandatory.
+
+## Protected input validation
+
+[ADR-167](adr/ADR-167-validate-protected-jenkins-configuration-and-original-phase-inputs.md) defines the external
+[Python helper](../jenkins/job_inputs.py). Import it only from trusted
+reviewed orchestration tooling with the matching installed Noctis
+package. Load configuration via load_configuration(location) with
+an operator-selected canonical absolute protected path. The helper
+rejects disabled configuration and checks strict JSON, shape, identities,
+binding uniqueness, job names, explicit schedule and local timezone.
+It uses the existing protected reader; stable trusted ancestry and
+independent selection remain operator obligations.
+
+The reserved placeholder check splits metadata on slash, backslash,
+whitespace, comma, parentheses, ampersand, vertical bar, exclamation,
+angle brackets and equals. It rejects the tokens example, placeholder,
+changeme, replace-me, todo and tbd and the prefixes example-,
+placeholder- and replace-me-, case-insensitively, and angle-bracket
+markers. Replace the illustrative configuration before enabling it.
+A locally available timezone and a lexical five-field numeric/H
+expression (or @daily/@midnight) do not qualify Jenkins scheduling.
+Provision local zoneinfo; actual nightly cadence and controller
+timezone/label semantics still require installed verification.
+
+For select_phase_job(location, phase, run_id, selection), phase is
+fixed by trusted child composition. The explicit RUN_ID must match
+an independently authenticated ADR-166 selection. The exact common
+projection has phase, mode, deployment_id, storage_id, registry_id,
+run_id, header_sha256, authority_path, authority_sha256,
+evidence_directory and implementations (an ordered list of explicit
+PLUGIN=SCHEMA strings). Discovery mode new requires a UUIDv4 and
+null header; pending requires a header digest. Scan and consume use
+mode original with the exact header digest. Scan adds
+supervision_directory. Consume adds consumer_id, plan_path,
+plan_sha256 and project_id (null or exact UUID). No other fields
+are allowed. A non-null project must still satisfy the actual
+independently selected complete single-project plan.
+
+The result is a PhaseJob with protected job_name and runner_label
+and an immutable arguments tuple for the existing CLI, including
+JSON output selection. It does not select an executable, run a
+command, read the authority bytes, establish current admission,
+bind credentials, or validate actual storage. Never turn the vector
+into an interpolated shell script; a future trusted executor must
+select its reviewed installation and preserve argument boundaries.
+No arbitrary overrides or handoff producer capability are accepted.
+The original application authorization, ADR-165 external delivery
+and ADR-166 independent handoff remain mandatory.
+
+The canonical offline Python suite discovers the new synthetic
+input tests. No live Jenkins job or real credential is required
+or qualified by these tests.
