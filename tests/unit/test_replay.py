@@ -53,7 +53,8 @@ class ReplayTests(unittest.TestCase):
         def install(fixture, **options):
             """Have the synthetic scanner return the selected empirical report tree."""
             original_install(fixture, **options)
-            source = fixture.f.root / "empirical-replay"
+            source = fixture.f.root / "empirical-replay" / "megalinter-reports"
+            source.parent.mkdir(mode=0o700)
             _copy_reports("findings", source)
             coverage = classify_reports(source, ["REPOSITORY_TRIVY"])
             scanner = next(item.registration for item in fixture.f.registry.instances()
