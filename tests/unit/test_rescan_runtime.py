@@ -12,7 +12,7 @@ from noctis_lorica.outcome_aggregation import OperationalStatus
 from noctis_lorica.phase_authority import PhaseScope
 from noctis_lorica.rescan_runtime import RescanRuntime, rescan_selection_sha256
 from noctis_lorica.run_header import _canonical, _hash, new_run_id, parse_run_header
-from noctis_lorica.scan_runtime import ScanRuntimeError
+from noctis_lorica.scan_runtime import ScanRuntime, ScanRuntimeError
 import test_derived_run
 
 
@@ -62,13 +62,9 @@ class RescanRuntimeTests(unittest.TestCase):
 
     def runtime(self):
         """Construct actual rescan authority and fictional independent supervision."""
-        self.f.build()
-        return RescanRuntime(base_directory=self.d.directory, scope=self.f.scope,
-            authority_path=self.f.authority, authority_sha256=_hash(self.f.authority.read_bytes()),
-            evidence_directory=self.f.evidence, identity=self.d.identity,
-            current_deployment=self.f.current, current_project=self.f.f.effective,
-            validate_plugin_settings=self.d.validator, environment=self.f.environment,
-            supervision=self.fixture.supervise, clock=lambda: self.f.now)
+        options = self.f.build(publish_only=True)
+        return RescanRuntime(base_directory=self.d.directory,
+            supervision=self.fixture.supervise, **options)
 
     def checkpoint(self):
         """Observe the exact selected new checkpoint without inferring absence."""
@@ -77,7 +73,7 @@ class RescanRuntimeTests(unittest.TestCase):
     def test_new_run_same_revision_changed_configuration(self):
         """Scan the original revision with new YAML, without rediscovery or consumption."""
         with self.assertRaises(ScanRuntimeError):
-            self.fixture.runtime()
+            ScanRuntime(supervision=self.fixture.supervise, **self.f.build(publish_only=True))
         runtime = self.runtime()
         self.assertEqual(self.f.environment.reads, self.reads)
         result = runtime.execute()
