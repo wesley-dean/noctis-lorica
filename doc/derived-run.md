@@ -49,4 +49,5 @@ repeat or delete automatically. Version-one headers remain unchanged.
 A prepared run contains no checkpoints and no executable grant.
 Ordinary phase execution refuses version-two records. The explicit
 [replay runtime](replay.md) admits an independently authorized prepared
-replay; cross-run rescan execution remains separate.
+replay. The explicit [rescan runtime](rescan-runtime.md) admits a prepared
+cross-run scan; operator-facing rescan CLI selection remains separate.
