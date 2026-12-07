@@ -1048,3 +1048,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-163: Compose Independently Authorized Cross-Run Rescan](ADR-163-compose-independently-authorized-cross-run-rescan.md)
 - [ADR-164: Expose Explicit Prepared Rescan CLI](ADR-164-expose-explicit-prepared-rescan-cli.md)
 - [ADR-165: Establish Scheduler-Neutral Per-Operation Credential Delivery](ADR-165-establish-scheduler-neutral-per-operation-credential-delivery.md)
+- [ADR-166: Establish Independent Jenkins Authority and Supervision Handoff](ADR-166-establish-independent-jenkins-authority-and-supervision-handoff.md)
