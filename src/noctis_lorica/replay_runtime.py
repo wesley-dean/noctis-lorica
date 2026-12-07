@@ -88,7 +88,7 @@ class ReplayRuntime(ConsumerRuntime):
         if document["schema_version"] != 2 or document["derived"]["mode"] != "replay":
             raise ConsumerRuntimeError("explicit prepared replay required")
         intent, inventory = document["derived"], document["inventory"]
-        self._intent = intent
+        self._replay_intent = intent
         project, = self._value["projects"]
         stream, = self._value["streams"]
         expected_artifact = {
@@ -152,9 +152,9 @@ class ReplayRuntime(ConsumerRuntime):
         effective = self._current_project(record)
         project = capture_configuration_snapshot(effective, base_directory=self._base_directory,
             validate_plugin_settings=self._validator, known_credentials=self._known)
-        if (record is None or record.project_id != self._intent["project_id"]
+        if (record is None or record.project_id != self._replay_intent["project_id"]
                 or effective.project_id != record.project_id
-                or project.sha256 != self._intent["project_configuration_sha256"]):
+                or project.sha256 != self._replay_intent["project_configuration_sha256"]):
             raise ConsumerRuntimeError("current replay project snapshot differs")
         return ForgeConfiguration(effective.settings, validate_plugin_settings=self._validator)
 
