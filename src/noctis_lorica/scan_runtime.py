@@ -134,7 +134,7 @@ class ScanRuntime:
         try:
             if type(scope) is not PhaseScope or scope.phase != "scan" or not callable(supervision):
                 raise ScanRuntimeError("independent scan selection required")
-            self._authority = PhaseAuthority(
+            self._authority = self._make_authority(
                 scope=scope, authority_path=authority_path, authority_sha256=authority_sha256,
                 evidence_directory=evidence_directory, identity=identity,
                 current_deployment=current_deployment, current_project=current_project,
@@ -148,7 +148,7 @@ class ScanRuntime:
             self._policy = self._selection["scan"]
             self._header, self._inventory = self._authority.header, self._authority.inventory
             self._rows = {row["project_id"]: row for row in self._policy["projects"]}
-            self._candidates = {row["project_id"]: row for row in self._inventory.document()["eligible"]}
+            self._candidates = self._authority._candidate_rows()
             self._reader = JsonRegistryReader(identity, registry_id=scope.registry_id)
             self._writer = JsonRegistryWriter(identity, registry_id=scope.registry_id, timeout_seconds=30)
             self._store = CheckpointStore(identity, validate_plugin_settings=self._validator)
@@ -176,6 +176,10 @@ class ScanRuntime:
             self._lock, self._started = Lock(), False
         except Exception:
             raise ScanRuntimeError("independent scan runtime selection rejected") from None
+
+    def _make_authority(self, **options):
+        """Compose ordinary phase authority without admitting derived runs."""
+        return PhaseAuthority(**options)
 
     def _timestamp(self):
         """Return the trusted canonical UTC checkpoint timestamp."""
