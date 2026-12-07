@@ -1050,3 +1050,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-165: Establish Scheduler-Neutral Per-Operation Credential Delivery](ADR-165-establish-scheduler-neutral-per-operation-credential-delivery.md)
 - [ADR-166: Establish Independent Jenkins Authority and Supervision Handoff](ADR-166-establish-independent-jenkins-authority-and-supervision-handoff.md)
 - [ADR-167: Validate Protected Jenkins Configuration and Original Phase Inputs](ADR-167-validate-protected-jenkins-configuration-and-original-phase-inputs.md)
+- [ADR-168: Establish One-Use External Credential Provider Boundary](ADR-168-establish-one-use-external-credential-provider-boundary.md)

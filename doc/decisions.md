@@ -1113,3 +1113,7 @@ See the [complete ADR inventory](adr/README.md).
 ### ADR-167: Validate Protected Jenkins Configuration and Original Phase Inputs
 
 [ADR-167](adr/ADR-167-validate-protected-jenkins-configuration-and-original-phase-inputs.md) implements external trusted configuration loading and closed original-phase input validation using existing bounded protected JSON, identity and path checks. It rejects disabled, ambiguous and placeholder settings, preserves exact independent selectors, and produces configured placement and a nonsecret immutable argument vector without executing or authorizing a phase. Actual Jenkins schedule and runner qualification, independent handoff, credential delivery, storage and supervision remain separate prerequisites.
+
+### ADR-168: Establish One-Use External Credential Provider Boundary
+
+[ADR-168](adr/ADR-168-establish-one-use-external-credential-provider-boundary.md) establishes the immutable typed attempt binding and scheduler-neutral one-use credential provider for ADR-165. Exact grant, invocation, actual request, route and session correlation plus current guards and local replay latches deny changed or repeated delivery; a bounded trusted client supplies the private value without environment fallback. Concrete authenticated transport, service-side admission, runtime composition and live qualification remain separate.
