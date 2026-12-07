@@ -1101,3 +1101,7 @@ See the [complete ADR inventory](adr/README.md).
 ### ADR-164: Expose Explicit Prepared Rescan CLI
 
 [ADR-164](adr/ADR-164-expose-explicit-prepared-rescan-cli.md) Expose a separate top-level rescan command using the existing independent phase CLI selectors and the prepared ADR-163 runtime. Keep resume and ordinary scan restricted to original work; select the actual current configuration loader directory and independent supervision. Validate new required scan and portfolio integrity outcomes separately from historical references, using the existing safe diagnostic and exit contract. No automatic preparation, retry, discovery or consumption.
+
+### ADR-165: Establish Scheduler-Neutral Per-Operation Credential Delivery
+
+[ADR-165](adr/ADR-165-establish-scheduler-neutral-per-operation-credential-delivery.md) preserves the standalone environment-backed provider and selects explicit scheduler-neutral, one-use external credential delivery for individually authorized logical operations. Bind the full actual request and grant to independent current authority, exact routing, authenticated invocation and bounded private exchange; keep Jenkins secret-text binding confined to one attempt and exclude credential-delivery capabilities from scanners. Refine ADR-103 for native provision scope without changing the existing application grant or plugin contract. Concrete transport, independent service admission, runtime/CLI composition, Jenkins bridge feasibility and POC E remain separately authorized work.
