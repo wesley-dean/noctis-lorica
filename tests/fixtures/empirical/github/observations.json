@@ -1,0 +1,143 @@
+{
+  "provenance": {
+    "date": "2026-12-07",
+    "runner": "yaoguai",
+    "python": "3.14.4",
+    "source_revision": "fea9e29de6cd81aa6b7e38fa4665b90c1b1e6a11",
+    "wheel_sha256": "5fd94850243ffbdf19ee62ca2039936b1d36c382c3c45a9d9f9170a39b7d5611",
+    "package_version": "0.0.0.dev0",
+    "server_url": "https://github.com",
+    "api_url": "https://api.github.com",
+    "account_login": "wesley-dean",
+    "account_native_id": "9680323"
+  },
+  "discovery": {
+    "exit_status": 0,
+    "outcome": "success",
+    "coverage": "complete",
+    "page_evidence": {
+      "authentication": "verified",
+      "enumeration": "complete",
+      "reason": "completed",
+      "pages": [
+        {
+          "number": 1,
+          "outcome": "received",
+          "rows": 100,
+          "reason": "completed"
+        },
+        {
+          "number": 2,
+          "outcome": "received",
+          "rows": 71,
+          "reason": "completed"
+        }
+      ]
+    },
+    "total_observed": 171,
+    "selected": [
+      {
+        "native_id": "1484123152",
+        "namespace": "wesley-dean",
+        "name": "noctis-lorica-test-repo-clean",
+        "canonical_path": "wesley-dean/noctis-lorica-test-repo-clean",
+        "clone_url": "https://github.com/wesley-dean/noctis-lorica-test-repo-clean.git",
+        "default_branch": "main",
+        "source_state": "resolved",
+        "revision": {
+          "algorithm": "sha1",
+          "oid": "e97676dd658dcfde527e545f09f69ae4eddffadc"
+        },
+        "archived": false,
+        "fork": false,
+        "private": false
+      },
+      {
+        "native_id": "1484122577",
+        "namespace": "wesley-dean",
+        "name": "noctis-lorica-test-repo-empty",
+        "canonical_path": "wesley-dean/noctis-lorica-test-repo-empty",
+        "clone_url": "https://github.com/wesley-dean/noctis-lorica-test-repo-empty.git",
+        "default_branch": "main",
+        "source_state": "resolved",
+        "revision": {
+          "algorithm": "sha1",
+          "oid": "9a550b155d1164ac882e341823b7ffc185d98bb7"
+        },
+        "archived": false,
+        "fork": false,
+        "private": false
+      },
+      {
+        "native_id": "1484124140",
+        "namespace": "wesley-dean",
+        "name": "noctis-lorica-test-repo-findings",
+        "canonical_path": "wesley-dean/noctis-lorica-test-repo-findings",
+        "clone_url": "https://github.com/wesley-dean/noctis-lorica-test-repo-findings.git",
+        "default_branch": "main",
+        "source_state": "resolved",
+        "revision": {
+          "algorithm": "sha1",
+          "oid": "e2487b26f0f93d71e0483ebe8a8f34e72fd117b1"
+        },
+        "archived": false,
+        "fork": false,
+        "private": false
+      }
+    ],
+    "missing_targets": [],
+    "native_ids_match": true
+  },
+  "checkout": [
+    {
+      "name": "clean",
+      "native_id": "1484123152",
+      "oid": "e97676dd658dcfde527e545f09f69ae4eddffadc",
+      "reported_result": "PASS"
+    },
+    {
+      "name": "empty",
+      "native_id": "1484122577",
+      "oid": "9a550b155d1164ac882e341823b7ffc185d98bb7",
+      "reported_result": "PASS"
+    },
+    {
+      "name": "findings",
+      "native_id": "1484124140",
+      "oid": "e2487b26f0f93d71e0483ebe8a8f34e72fd117b1",
+      "reported_result": "PASS"
+    }
+  ],
+  "repeat": {
+    "coverage": "complete",
+    "page_evidence": {
+      "authentication": "verified",
+      "enumeration": "complete",
+      "reason": "completed",
+      "pages": [
+        {
+          "number": 1,
+          "outcome": "received",
+          "rows": 100,
+          "reason": "completed"
+        },
+        {
+          "number": 2,
+          "outcome": "received",
+          "rows": 71,
+          "reason": "completed"
+        }
+      ]
+    },
+    "policy_decisions": {
+      "not_included": 168,
+      "allowed": 3
+    },
+    "allowed_revisions": {
+      "1484122577": "9a550b155d1164ac882e341823b7ffc185d98bb7",
+      "1484123152": "e97676dd658dcfde527e545f09f69ae4eddffadc",
+      "1484124140": "e2487b26f0f93d71e0483ebe8a8f34e72fd117b1"
+    },
+    "exact_expected_selection": true
+  }
+}
