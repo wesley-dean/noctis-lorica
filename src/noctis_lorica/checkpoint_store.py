@@ -60,6 +60,13 @@ def _scope(key: CheckpointKey, header: RunHeader, document: dict) -> None:
         raise CheckpointStoreError("checkpoint storage scope mismatch")
     if key.phase not in document["phases"]:
         raise CheckpointStoreError("checkpoint phase outside original intent")
+    if document["schema_version"] == 2:
+        intent = document["derived"]
+        if (key.operation != ("consume_sarif" if intent["mode"] == "replay" else "scan")
+                or key.project_id != intent["project_id"] or key.instance_id != intent["target_instance_id"]
+                or (intent["mode"] == "replay" and
+                    (key.scanner_instance_id != intent["scanner_instance_id"] or key.analyzer_id != intent["analyzer_id"]))):
+            raise CheckpointStoreError("checkpoint outside derived intent")
     if key.operation != "phase":
         instances = document["configuration"]["snapshot"]["deployment"]["instances"]
         instance = next((item for item in instances if item["id"] == key.instance_id), None)

@@ -417,7 +417,8 @@ class PhaseAuthority:
     def _observe_header(self):
         """Observe exact protected header under externally enforced stable read ownership."""
         header = self._runs._load_locked(self.scope.run_id, known_credentials=self._known)
-        if (header.storage_id != self.scope.storage_id or header.deployment_id != self.scope.deployment_id
+        if (header.document()["schema_version"] != 1
+                or header.storage_id != self.scope.storage_id or header.deployment_id != self.scope.deployment_id
                 or (self.scope.header_sha256 is not None and header.sha256 != self.scope.header_sha256)
                 or self.scope.phase not in header.document()["phases"]
                 or header.document()["configuration"]["snapshot"]["deployment"] != self._deployment()
