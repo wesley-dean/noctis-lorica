@@ -131,7 +131,8 @@ class DerivedRunTests(unittest.TestCase):
             parse_run_header(_canonical(document), validate_plugin_settings=self.validator)
         artifact = self.scan.current["scan_evidence"]["analyzers"][0]["artifact"]["path"]
         path = (self.identity.root / "reports" / self.project / self.original.run_id /
-                self.scan.current["generation"]["generation_id"] / artifact)
+                self.scan.current["generation"]["generation_id"] / "megalinter-reports" / artifact)
+        self.assertTrue(path.is_file())
         path.write_bytes(b"tampered")
         with self.assertRaises(DerivedRunError):
             self.prepare(candidate)
