@@ -64,6 +64,46 @@ def _digest(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def _provision_reference_plugins(root: Path, work: Path, installed: str) -> list:
+    """Stage the four reference installations with explicit private modes.
+
+    The caller owns a fresh private temporary working directory. Create
+    each directory separately so intermediate modes never depend on the
+    inherited umask. Explicit chmod also restores owner access if the
+    caller's umask removes owner bits. Do not modify the process umask
+    or relax production installation validation.
+
+    :param root: Reviewed repository containing reference manifests.
+    :param work: Fresh private working directory.
+    :param installed: Absolute installed Python interpreter.
+    :returns: Instance binding rows for subsequent identity verification.
+    """
+    plugins = work / "plugins"
+    plugins.mkdir(mode=0o700)
+    plugins.chmod(0o700)
+    bin_directory = Path(installed).parent
+    specifications = (
+        ("github", "github-forge", "forge", "discover_repositories"),
+        ("gitea", "gitea-forge", "forge", "discover_repositories"),
+        ("megalinter", "megalinter-scanner", "scanner", "scan"),
+        ("defectdojo", "defectdojo-consumer", "consumer", "consume_sarif"),
+    )
+    bindings = []
+    for plugin, name, kind, capability in specifications:
+        directory = plugins / plugin
+        executable = directory / "bin" / ("noctis-" + name)
+        for parent in (directory, executable.parent):
+            parent.mkdir(mode=0o700)
+            parent.chmod(0o700)
+        shutil.copyfile(root / "doc" / (name + "-plugin.example.json"),
+                        directory / "plugin.json")
+        (directory / "plugin.json").chmod(0o600)
+        shutil.copyfile(bin_directory / executable.name, executable)
+        executable.chmod(0o700)
+        bindings.append([plugin, plugin, kind, [capability]])
+    return bindings
+
+
 def _reference_installation(root: Path, work: Path, installed: str,
                             env: dict[str, str], expected_version: str) -> None:
     """Inspect all four installed reference identities outside the source tree.
@@ -80,30 +120,14 @@ def _reference_installation(root: Path, work: Path, installed: str,
     """
     plugins = work / "plugins"
     bin_directory = Path(installed).parent
-    specifications = (
-        ("github", "github-forge", "forge", "discover_repositories"),
-        ("gitea", "gitea-forge", "forge", "discover_repositories"),
-        ("megalinter", "megalinter-scanner", "scanner", "scan"),
-        ("defectdojo", "defectdojo-consumer", "consumer", "consume_sarif"),
-    )
-    bindings = []
-    for plugin, name, kind, capability in specifications:
-        directory = plugins / plugin
-        executable = directory / "bin" / ("noctis-" + name)
-        executable.parent.mkdir(parents=True)
-        shutil.copyfile(root / "doc" / (name + "-plugin.example.json"),
-                        directory / "plugin.json")
-        (directory / "plugin.json").chmod(0o600)
-        shutil.copyfile(bin_directory / executable.name, executable)
-        executable.chmod(0o700)
-        bindings.append([plugin, plugin, kind, [capability]])
+    bindings = _provision_reference_plugins(root, work, installed)
     command = str(bin_directory / "noctis")
     inventory = _run([command, "plugins", "list", "--plugin-root", str(plugins),
                       "--exclude-root", str(work / "source"), "--format", "json"], work, env)
     rows = json.loads(inventory.stdout)["plugins"]
     _require({(row["id"], row["kind"], row["version"]) for row in rows}
-             == {(plugin, kind, expected_version) for plugin, _, kind, _ in specifications}
-             and len(rows) == len(specifications), "reference plugin inventory differs")
+             == {(plugin, kind, expected_version) for plugin, _, kind, _ in bindings}
+             and len(rows) == len(bindings), "reference plugin inventory differs")
     native = str(plugins / "defectdojo" / "bin" / "noctis-defectdojo-consumer")
     help_result = _run([native, "--help"], work, env)
     normal_help = _run([command, "consume", "--help"], work, env)
