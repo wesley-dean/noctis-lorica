@@ -235,8 +235,45 @@ class ReplayTests(unittest.TestCase):
         status, _, _ = self.invoke(["consume", *args[1:]])
         self.assertNotEqual(status, 0)
         self.connection.request.assert_not_called()
-        status, output, diagnostic = self.invoke(args)
-        self.assertEqual((status, diagnostic), (0, ""))
+        # Capture only fictional fixture diagnostics at swallowed failure boundaries.
+        # Production diagnostics and authorization behavior remain unchanged.
+        import sys
+        from collections import deque
+
+        observations = deque(maxlen=40)
+        modules = {"consumer_phase", "consumer_runtime", "replay_runtime",
+                   "consumer_transport", "defectdojo_readiness", "defectdojo_provision",
+                   "defectdojo_engagement", "defectdojo_test", "defectdojo_initial",
+                   "defectdojo_reconciliation", "defectdojo_sarif", "remote_operation",
+                   "stream_order", "test_replay"}
+
+        def observe(frame, event, arg):
+            """Record bounded synthetic exception and disposition diagnostics."""
+            module = frame.f_globals.get("__name__", "").rsplit(".", 1)[-1]
+            if event == "call":
+                if module not in modules:
+                    return None
+                frame.f_trace_lines = False
+                return observe
+            if event == "exception":
+                kind, error, _ = arg
+                if kind.__name__ not in ("StopIteration", "GeneratorExit", "KeyError", "FileNotFoundError"):
+                    observations.append((module, frame.f_code.co_name, frame.f_lineno,
+                                         kind.__name__, str(error)[:180]))
+            elif event == "return" and hasattr(arg, "status") and hasattr(arg, "reason"):
+                observations.append((module, frame.f_code.co_name, arg.status, arg.reason))
+            return observe
+
+        previous = sys.gettrace()
+        try:
+            sys.settrace(observe)
+            status, output, diagnostic = self.invoke(args)
+        finally:
+            sys.settrace(previous)
+        requests = [(call.args[0], call.args[1].split("?", 1)[0])
+                    for call in self.connection.request.call_args_list]
+        self.assertEqual((status, diagnostic), (0, ""),
+                         f"result={output}; fictional requests={requests}; observations={list(observations)}")
         self.assertEqual(json.loads(output)["mode"], "replay")
         checkpoint = self.store.load(self.key)
         self.assertEqual(checkpoint.state, "success")
