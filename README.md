@@ -167,10 +167,14 @@ Python CLI with three separately executable processing phases:
 
 These phases exchange durable run-specific inputs and results.  Independent
 valid work should continue when localized failures occur; incomplete required
-work must still produce a failed operational result.  Jenkins is the initial
-external scheduler and orchestrator, responsible for runner selection, scoped
-credential binding, and notifications.  Noctis must also operate independently
-of Jenkins.
+work must still produce a failed operational result.  Jenkins remains the initial external orchestration integration.
+[ADR-169](doc/adr/ADR-169-bound-operator-assisted-mvp-and-defer-advanced-orchestration.md) narrows the first deployment to one protected,
+operator-assisted runner, independently authorized phases, and a minimal
+Jenkins pipeline.  Unattended scheduling, autonomous credential delivery,
+distributed runners, automatic retention, multi-tenant qualification and
+automated release infrastructure are deferred.  Retain evidence and actual
+security controls; demonstrate application viability and Jenkins integration
+separately.  Noctis must operate independently of Jenkins.
 
 The application will use operator-managed persistent filesystem storage,
 layered JSON configuration, externally managed credential references, and
@@ -184,7 +188,8 @@ additional reference integrations, compression, alternate storage transports,
 custom Noctis containers, dashboards, and a web UI are deferred.  Configurable
 endpoints do not establish compatibility with untested forge implementations.
 See [ADR-034](doc/adr/ADR-034-define-initial-integration-scope-and-extension-policy.md)
-for the authoritative MVP boundary.
+for the reference integration boundary and [ADR-169](doc/adr/ADR-169-bound-operator-assisted-mvp-and-defer-advanced-orchestration.md)
+for the bounded initial delivery and acceptance gates.
 
 ## Intended source organization
 

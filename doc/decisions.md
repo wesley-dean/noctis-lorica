@@ -1117,3 +1117,7 @@ See the [complete ADR inventory](adr/README.md).
 ### ADR-168: Establish One-Use External Credential Provider Boundary
 
 [ADR-168](adr/ADR-168-establish-one-use-external-credential-provider-boundary.md) establishes the immutable typed attempt binding and scheduler-neutral one-use credential provider for ADR-165. Exact grant, invocation, actual request, route and session correlation plus current guards and local replay latches deny changed or repeated delivery; a bounded trusted client supplies the private value without environment fallback. Concrete authenticated transport, service-side admission, runtime composition and live qualification remain separate.
+
+### ADR-169: Bound Operator-Assisted MVP and Defer Advanced Orchestration
+
+[ADR-169](adr/ADR-169-bound-operator-assisted-mvp-and-defer-advanced-orchestration.md) narrows initial delivery to a single protected operator-assisted deployment and minimal Jenkins integration, with existing independent authority, credential isolation, exact evidence and recovery invariants intact. Actual application viability and Jenkins integration have separate empirical acceptance gates; autonomous control-plane and credential delivery infrastructure, distributed execution, automated retention, multi-tenant qualification and release automation are deferred. Keep deferred work open, reapprove materially revised tasks, and prioritize the smallest real protection/observation gap before adding infrastructure. Subsequent handoffs must preserve the MVP boundary and explicit next action.
