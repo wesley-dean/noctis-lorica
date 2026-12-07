@@ -40,5 +40,5 @@ evidence mutation, discovery execution or consumption occurs. Missing
 authority, unavailable original revision, or unresolved publication
 fails closed; inspect durable state, never automatically repeat.
 
-The CLI is separate work. Offline synthetic verification is not live
+See the [explicit rescan CLI](rescan-cli.md). Offline synthetic verification is not live
 forge, daemon or scanner qualification.

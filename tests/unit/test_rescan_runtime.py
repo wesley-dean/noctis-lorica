@@ -25,6 +25,7 @@ class RescanRuntimeTests(unittest.TestCase):
         self.addCleanup(self.d.doCleanups)
         self.d.setUp()
         self.fixture, self.f = self.d.fixture, self.d.f
+        self.d.directory = self.f.root
         self.before = self.d.original_bytes()
         scanner = next(row for row in self.f.f.settings["instances"] if row["id"] == "scanner-one")
         old = Path(scanner["configuration"]["config_path"])

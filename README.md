@@ -104,7 +104,8 @@ external storage qualification remain separate.
 
 The [derived-run application boundary](doc/derived-run.md) prepares immutable
 explicit replay or rescan provenance. Use `noctis replay --help` for
-[explicit prepared replay](doc/replay.md); rescan execution remains separate.
+[explicit prepared replay](doc/replay.md) and `noctis rescan --help` for
+[explicit prepared rescan](doc/rescan-cli.md).
 
 ### Complete application run
 
