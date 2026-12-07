@@ -98,14 +98,13 @@ class ConsumerRuntime:
                 known_credentials=known_credentials)
             self._header = self._runs.load(expected_scope.run_id,
                 expected_sha256=expected_scope.header_sha256, known_credentials=known_credentials)
-            if self._header.document()["schema_version"] != 1:
-                raise ConsumerRuntimeError("derived run requires explicit replay execution")
             plan.select(expected_scope=expected_scope, expected_sha256=expected_sha256,
                         header=self._header, current_deployment=current_deployment(),
                         verify_evidence=self._evidence.verify,
                         validate_plugin_settings=validate_plugin_settings, known_credentials=known_credentials)
             self._value = plan.document()
             self._refs = {ref.path: ref for ref in plan.references}
+            self._select_header()
             self._settings = self._value["consumer"]["settings"]
             self._projects, self._works, self._native, self._parents = {}, {}, {}, {}
             self._source_map, self._prior = {}, {}
@@ -131,6 +130,15 @@ class ConsumerRuntime:
             self._phase = ConsumerPhase(bindings, remote, validate_plugin_settings=validate_plugin_settings)
         except Exception:
             raise ConsumerRuntimeError("named consumer runtime selection rejected") from None
+
+    def _select_header(self):
+        """Require an ordinary original run; replay has a separate explicit entry."""
+        if self._header.document()["schema_version"] != 1:
+            raise ConsumerRuntimeError("derived run requires explicit replay execution")
+
+    def _delivery_operation(self):
+        """Return the original named-consumer work operation."""
+        return "import"
 
     def _timestamp(self):
         """Return current canonical UTC seconds with microseconds for checkpoint history."""
@@ -436,7 +444,7 @@ class ConsumerRuntime:
                         raise ConsumerRuntimeError("original source selection differs")
                     self._source_map[generation] = SourceEvidence(scan, manifest)
             if reference is not None and row["test_type_id"] is not None:
-                work = ProjectWork(scope.deployment_id, key.project_id, observed.source, "import",
+                work = ProjectWork(scope.deployment_id, key.project_id, observed.source, self._delivery_operation(),
                                    scope.consumer_instance_id, str(uuid4()), row["required"])
                 stream = StreamKey(scope.consumer_instance_id, key.project_id,
                                    key.scanner_instance_id, key.analyzer_id)

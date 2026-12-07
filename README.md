@@ -80,7 +80,7 @@ storage, Jenkins, or integration initialization.
 
 Invoking `noctis` without arguments requires an explicit command
 to standard error and exits with status 1.  Unknown options, abbreviated
-options, and unimplemented commands such as `noctis replay` are rejected by
+options, and unimplemented commands are rejected by
 the parser with a diagnostic on standard error and exit status 2.  There are
 no operational command stubs that report success.
 
@@ -103,7 +103,8 @@ external storage qualification remain separate.
 ### Derived-run preparation
 
 The [derived-run application boundary](doc/derived-run.md) prepares immutable
-explicit replay or rescan provenance. Execution and CLI remain separate.
+explicit replay or rescan provenance. Use `noctis replay --help` for
+[explicit prepared replay](doc/replay.md); rescan execution remains separate.
 
 ### Complete application run
 

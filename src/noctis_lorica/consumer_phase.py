@@ -246,6 +246,11 @@ class ConsumerPhase:
                                      known_credentials=known_credentials)
             if "consume" not in header.document()["phases"] or authorize_run(header) is not True:
                 raise ConsumerPhaseError("consumer phase not authorized")
+            document = header.document()
+            mode = document.get("derived", {}).get("mode")
+            if document["schema_version"] != 1 and mode != "replay":
+                raise ConsumerPhaseError("unsupported derived consumer mode")
+            operation = "replay" if mode == "replay" else "import"
             settings = self._configuration(header, consumer_instance_id, current_deployment, verify_adapter)
             units = {}
             for work in expected:
@@ -326,7 +331,7 @@ class ConsumerPhase:
                     source = source_map[unit.artifact.generation]
                     origin = source.manifest.document()["source"]
                     binding = SourceBinding(origin["forge_instance_id"], origin["native_id"])
-                    if (type(native) is not TestPlan or native.work.operation != "import"
+                    if (type(native) is not TestPlan or native.work.operation != operation
                             or type(work.test_type_id) is not int or work.test_type_id < 1
                             or (native.work.deployment_id, native.work.project_id, native.work.instance_id,
                                 native.stream.scanner_instance_id, native.stream.analyzer_id)
