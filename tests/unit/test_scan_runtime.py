@@ -9,6 +9,7 @@ import sys
 import unittest
 from dataclasses import asdict
 from pathlib import Path
+from unittest.mock import patch
 
 from noctis_lorica.checkpoint import CheckpointKey
 from noctis_lorica.discovery_inventory_store import InventoryStore
@@ -111,7 +112,7 @@ from pathlib import Path
 request = json.load(sys.stdin)
 params = request["parameters"]
 assert request["operation"] == "scan"
-assert "NOCTIS_CREDENTIAL" not in os.environ and "UNRELATED_SENTINEL" not in os.environ
+assert set(os.environ) == {"PATH", "LC_ALL"}
 source = Path(params["source_workspace"])
 assert not (source.parent / "git").exists() and not (source.parent / "home").exists()
 name = (source / "content.txt").read_text().strip()
@@ -289,7 +290,12 @@ sys.exit(1 if partial else 0)
         runtime = self.runtime()
         self.assertEqual(self.f.environment.reads, [])
         self.assertFalse((self.f.identity.root / "reports" / project).exists())
-        result = runtime.execute()
+        sentinels = {"NOCTIS_SECRET_PERSONAL": self.f.environment.value,
+                     "NOCTIS_SECRET_DD": "synthetic-dojo-runtime-value",
+                     "NOCTIS_CREDENTIAL": "synthetic-ambient-credential",
+                     "UNRELATED_SENTINEL": "synthetic-unrelated-value"}
+        with patch.dict(os.environ, sentinels):
+            result = runtime.execute()
         self.assertEqual(result.aggregation.status, OperationalStatus.SUCCESS)
         self.assertEqual(result.portfolio.aggregation.status, OperationalStatus.SUCCESS)
         observed, = result.portfolio.projects
@@ -299,6 +305,10 @@ sys.exit(1 if partial else 0)
             self.f.identity, project, self.header.run_id, row["generation_id"],
             expected_sha256=checkpoint.current["generation"]["manifest_sha256"], quiescent=lambda: True)
         self.assertTrue(canonical)
+        for document in (self.header.record, checkpoint.record,
+                         json.dumps(manifest.document()).encode("utf-8")):
+            for sentinel in sentinels.values():
+                self.assertNotIn(sentinel.encode("utf-8"), document)
         self.assertEqual(digest, checkpoint.current["generation"]["manifest_sha256"])
         self.assertEqual(manifest.document()["source"]["revision"]["oid"], self.origins["42"][1])
         self.assertEqual(manifest.document()["tool"]["version"], "observed-fixture")

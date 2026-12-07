@@ -1,5 +1,6 @@
 """Verify the raw reference scanner boundary without a real Docker daemon."""
 
+import copy
 import hashlib
 import json
 import os
@@ -132,7 +133,23 @@ class ScannerAdapterTests(unittest.TestCase):
             ("container", "start"), ("container", "wait"), ("container", "rm")])
         self.assertEqual(commands[0][-1], IMAGE + "@" + DIGEST)
         create = commands[1]
-        self.assertEqual(create[-1], LOCAL)
+        mount_prefix = ",bind-recursive=disabled,bind-propagation=rprivate"
+        self.assertEqual(create, (
+            "container", "create", "--name", "noctis-scan-" + GENERATION,
+            "--pull=never", "--restart=no", "--network=none", "--ipc=private",
+            "--cap-drop=ALL", "--security-opt=no-new-privileges", "--log-driver=none",
+            "--cpus", "2", "--memory", "4096m", "--memory-swap", "4096m",
+            "--pids-limit", "256",
+            "--mount", "type=bind,src=" + str(self.source) + ",dst=/tmp/lint" + mount_prefix + ",readonly",
+            "--mount", "type=bind,src=" + str(self.yaml) + ",dst=/etc/noctis/central.yml" + mount_prefix + ",readonly",
+            "--mount", "type=bind,src=" + str(self.output / REPORT_NAME) + ",dst=/tmp/noctis-reports" + mount_prefix,
+            "--workdir", "/tmp/lint",
+            "--env", "DEFAULT_WORKSPACE=/tmp/lint",
+            "--env", "MEGALINTER_CONFIG=/etc/noctis/central.yml",
+            "--env", "REPORT_OUTPUT_FOLDER=/tmp/noctis-reports",
+            "--env", "APPLY_FIXES=none", "--env", "CLEAR_REPORT_FOLDER=false",
+            "--", LOCAL,
+        ))
         self.assertIn("--pull=never", create)
         self.assertIn("--network=none", create)
         self.assertIn("--cap-drop=ALL", create)
@@ -218,19 +235,57 @@ class ScannerAdapterTests(unittest.TestCase):
         self.assertEqual(self.invoke()["errors"][0]["code"], "invalid_configuration")
         self.factory.assert_not_called()
 
+    def test_untrusted_launch_overrides_denied(self):
+        """Reject executable, config, mount and argument overrides before runtime use."""
+        original = copy.deepcopy(self.request)
+        for field, value in (
+            ("runtime.executable", str(self.source / "docker")),
+            ("runtime.config_directory", str(self.storage)),
+            ("policy.config_path", str(self.source / ".mega-linter.yml")),
+            ("policy.network", "host"),
+            ("policy.mounts", {"source": "read-write", "configuration": "read-only",
+                               "reports": "read-write"}),
+            ("extra_arguments", ["--privileged"]),
+        ):
+            with self.subTest(field=field):
+                self.request = copy.deepcopy(original)
+                target = self.request["configuration"]
+                parts = field.split(".")
+                if len(parts) == 2:
+                    target = target[parts[0]]
+                target[parts[-1]] = value
+                self.assertEqual(self.invoke()["errors"][0]["code"], "invalid_configuration")
+                self.factory.assert_not_called()
+                self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_failure_diagnostics_do_not_reflect_synthetic_secrets(self):
+        """Keep a fake runtime's sensitive diagnostic out of response and raw evidence."""
+        sentinel = "synthetic-dojo-diagnostic-value"
+        self.runtime.command.side_effect = InvocationTimeout(sentinel)
+        response = self.invoke()
+        self.assertNotIn(sentinel, json.dumps(response))
+        self.assertNotIn(sentinel, (self.output / RAW_EVIDENCE_NAME).read_text(encoding="utf-8"))
+        self.assertEqual(self.evidence()["process"]["cleanup"], "not_attempted")
+
     def test_local_cli_uses_explicit_environment(self):
         """Validate actual local endpoint selection and capture direct subprocess arguments."""
         runtime = DockerScanRuntime(self.executable, self.socket, self.runtime_config)
         with patch("noctis_lorica.adapters.megalinter_scanner.subprocess.Popen") as popen, \
                 patch("noctis_lorica.adapters.megalinter_scanner._exchange", return_value=b"fixture"), \
                 patch("noctis_lorica.adapters.megalinter_scanner._cleanup", return_value=0), \
-                patch.dict(os.environ, {"DOCKER_HOST": "tcp://untrusted.invalid", "NOCTIS_CREDENTIAL": "fixture"}):
+                patch.dict(os.environ, {"DOCKER_HOST": "tcp://untrusted.invalid", "NOCTIS_CREDENTIAL": "fixture",
+                                        "NOCTIS_SECRET_PERSONAL": "synthetic-forge-value",
+                                        "NOCTIS_SECRET_DD": "synthetic-dojo-value",
+                                        "DOCKER_CONFIG": str(self.source)}):
             import time
             self.assertEqual(runtime.command(("image", "inspect", LOCAL), time.monotonic() + 30), b"fixture")
         args, kwargs = popen.call_args
         self.assertEqual(args[0][:5], [str(self.executable), "--host", "unix://" + str(self.socket),
                                       "--config", str(self.runtime_config)])
-        self.assertEqual(set(kwargs["env"]), {"PATH", "HOME", "LANG", "LC_ALL"})
+        self.assertEqual(kwargs["env"], {"PATH": "/usr/bin:/bin", "HOME": str(self.runtime_config),
+                                        "LANG": "C", "LC_ALL": "C"})
+        self.assertTrue(kwargs["close_fds"])
+        self.assertTrue(kwargs["start_new_session"])
         self.assertFalse(kwargs["shell"])
         self.executable.unlink()
         with self.assertRaises(Exception):
