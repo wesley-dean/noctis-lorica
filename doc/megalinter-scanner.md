@@ -90,3 +90,12 @@ identity and uncertain container removal tests remain applicable.
 These are synthetic boundary regressions, not evidence of actual daemon,
 container, analyzer, filesystem, egress or image isolation. Task #219
 requires a separately authorized actual runtime experiment.
+
+## Actual local POC E observations
+
+See the [POC E evidence](../tests/fixtures/empirical/megalinter/POC-E.md).
+The original adapter failed with the selected image and private
+mount ownership. Separate UID-matched diagnostic runs demonstrated
+bounded isolation and an offline Semgrep positive control. Actual
+Trivy operation, the corrected adapter and managed supervision remain
+unqualified; proposed tasks #457–#459 address the discovered gaps.

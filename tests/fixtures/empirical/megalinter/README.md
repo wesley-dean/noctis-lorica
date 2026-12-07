@@ -201,3 +201,9 @@ available at the earlier provenance commit.
   compatibility claim.
 
 The individual original SARIF files are candidates for authorized POC C.
+
+## Separate local isolation experiment
+
+[POC E](POC-E.md) records subsequent operator-run isolation and
+preservation observations, including incompatibilities in the
+original adapter and the separate candidate launch policy.
