@@ -1089,3 +1089,7 @@ accepted ADRs. Implementation and integration validation remain separate from
 architectural acceptance.
 
 See the [complete ADR inventory](adr/README.md).
+
+### ADR-162: Compose Explicit Authorized Immutable Replay
+
+[ADR-162](adr/ADR-162-compose-explicit-authorized-immutable-replay.md) composes the prepared version-two replay with the existing protected consumer plan and native runtime. A noncircular selection projection pins exact current mapping, artifact and initialization intent; independent issuer evidence remains mandatory. Require a new per-run checkpoint, exact original inventory and current project/installation, and unchanged stream freshness. No source access, retry, historical override or live qualification is introduced.

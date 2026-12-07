@@ -47,5 +47,6 @@ An existing UUID is a collision. Post-reservation errors and
 post-publication lost authority require explicit inspection; never
 repeat or delete automatically. Version-one headers remain unchanged.
 A prepared run contains no checkpoints and no executable grant.
-Ordinary phase execution refuses version-two records; replay and
-cross-run rescan are separately governed implementation tasks.
+Ordinary phase execution refuses version-two records. The explicit
+[replay runtime](replay.md) admits an independently authorized prepared
+replay; cross-run rescan execution remains separate.

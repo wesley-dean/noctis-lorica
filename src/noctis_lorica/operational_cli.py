@@ -8,6 +8,7 @@ from noctis_lorica.outcome_aggregation import OperationalStatus
 _DIAGNOSTICS = {
     "phase": "noctis: independent phase work incomplete; inspect result and durable state",
     "consume": "noctis: consumer work incomplete; inspect result and durable state",
+    "replay": "noctis: replay incomplete; inspect result and durable state",
     "run": "noctis: complete run incomplete; inspect result and durable state",
 }
 

@@ -181,7 +181,7 @@ class ConsumerTransport:
             self._parent_witness = None
             for work, stream in stream_work:
                 if (type(work) is not ProjectWork or type(stream) is not StreamKey
-                        or work.operation != "import" or work in self._streams
+                        or work.operation not in ("import", "replay") or work in self._streams
                         or stream in self._streams.values()):
                     raise ConsumerTransportError("ambiguous native stream work")
                 self._streams[work] = stream
@@ -192,7 +192,7 @@ class ConsumerTransport:
     def _selection(self, work):
         """Require exact project/source and one independently selected stream for import."""
         scope = self._plan.scope
-        if (type(work) is not ProjectWork or work.operation not in ("provision", "import")
+        if (type(work) is not ProjectWork or work.operation not in ("provision", "import", "replay")
                 or (work.deployment_id, work.instance_id) != (scope.deployment_id, scope.consumer_instance_id)):
             raise ConsumerTransportError("unexpected native work")
         index, project = next((i, p) for i, p in enumerate(self._value["projects"])
@@ -264,7 +264,7 @@ class ConsumerTransport:
         lists = {"products/": {"name_exact"}, "engagements/": {"product", "name"}}
         details = {"product_types": project["product_type_id"], "products": project["product_id"],
                    "engagements": project["engagement_id"]}
-        if work.operation == "import":
+        if work.operation in ("import", "replay"):
             lists = {"tests/": {"engagement", "title"}, "test_imports/": {"test"}, "findings/": {"test"}}
             details["tests"] = row["native_test_id"]
         if path in lists:
@@ -320,7 +320,7 @@ class ConsumerTransport:
                 raise ConsumerTransportError("native list selection differs")
         elif work.operation == "provision" and method == "POST" and submission is None and path in ("products/", "engagements/"):
             request_id, intent_digest = self._parent_intent(work, path, fields, project)
-        elif work.operation == "import" and method == "POST" and submission is not None:
+        elif work.operation in ("import", "replay") and method == "POST" and submission is not None:
             selected, stream, generation, running, version, recurring = submission
             if (stream != self._streams[work] or version != self._consumer["observed_version"]
                     or type(prior) is not frozenset or any(type(i) is not int or not 1 <= i < 2**63 for i in prior)

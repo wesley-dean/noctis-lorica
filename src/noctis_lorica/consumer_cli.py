@@ -24,6 +24,8 @@ from noctis_lorica.operational_cli import emit_operational_result
 from noctis_lorica.outcome_aggregation import OperationalStatus
 from noctis_lorica.project_registry import _identifier, _uuid
 from noctis_lorica.registry_cli import _observe_storage
+from noctis_lorica.project_inspection import load_project_settings
+from noctis_lorica.replay_runtime import ReplayRuntime
 
 _SCHEMAS = {
     "github": ("forge", validate_github_settings),
@@ -41,13 +43,15 @@ _REASONS = (
 )
 
 
-def add_consume_command(commands: argparse._SubParsersAction) -> None:
+def add_consume_command(commands: argparse._SubParsersAction, *, replay: bool = False) -> None:
     """Register only explicit supported selections; do not access resources.
 
     :param commands: Root CLI subcommand collection.
+    :param replay: Register the explicit prepared-run replay command instead.
     """
-    parser = commands.add_parser("consume", help="deliver original reports to one named consumer",
-                                 allow_abbrev=False)
+    command = "replay" if replay else "consume"
+    help_text = "replay one preserved artifact through a prepared derived run" if replay else "deliver original reports to one named consumer"
+    parser = commands.add_parser(command, help=help_text, allow_abbrev=False)
     parser.add_argument("--config", required=True, metavar="PATH")
     parser.add_argument("--deployment-id", required=True, metavar="ID")
     parser.add_argument("--storage-id", required=True, metavar="UUID")
@@ -101,7 +105,7 @@ def _validator(plan, mappings):
     return validate
 
 
-def _render(result, scope, *, output_format):
+def _render(result, scope, *, output_format, replay=False):
     """Render bounded exact checkpoint references and fixed operational dispositions.
 
     No raw checkpoint history, native IDs, configuration, path, receipt or
@@ -130,10 +134,12 @@ def _render(result, scope, *, output_format):
                 "consumer_instance_id": scope.consumer_instance_id,
                 "header_sha256": scope.header_sha256, "status": result.status,
                 "stopped": result.stopped, "streams": streams}
+    if replay:
+        document["mode"] = "replay"
     guard_nonsecret_json(document)
     if output_format == "json":
         return json.dumps(document, indent=2, ensure_ascii=True)
-    lines = ["Consumer result: " + result.status, "Run: " + scope.run_id,
+    lines = [("Replay result: " if replay else "Consumer result: ") + result.status, "Run: " + scope.run_id,
              "Consumer: " + scope.consumer_instance_id, "Header SHA-256: " + scope.header_sha256,
              "Stopped: " + json.dumps(result.stopped)]
     lines.extend(json.dumps(row, ensure_ascii=True, sort_keys=True) for row in streams)
@@ -141,7 +147,7 @@ def _render(result, scope, *, output_format):
 
 
 def execute_consume(arguments: argparse.Namespace, *, environment: Mapping[str, str] | None = None) -> int:
-    """Run exactly the independently authorized original named consumer.
+    """Run the explicit original consumer or prepared immutable replay.
 
     :param arguments: Explicit CLI selectors and nonsecret configuration overrides.
     :param environment: Explicit mapping or current process environment at the CLI boundary.
@@ -182,10 +188,27 @@ def execute_consume(arguments: argparse.Namespace, *, environment: Mapping[str, 
     deployment = current()
     identity = _observe_storage(argparse.Namespace(storage_root=deployment["storage"]["root"],
         deployment_id=scope.deployment_id, storage_id=scope.storage_id))
-    runtime = ConsumerRuntime(plan, expected_scope=scope, expected_sha256=arguments.plan_sha256,
+    options = dict(expected_scope=scope, expected_sha256=arguments.plan_sha256,
         identity=identity, authority_path=Path(arguments.authority),
         authority_sha256=arguments.authority_sha256, evidence_directory=Path(arguments.evidence_directory),
         current_deployment=current, environment=source, validate_plugin_settings=validate, clock=_now)
+    replay = getattr(arguments, "command", None) == "replay"
+    if replay:
+        selected = loader.load(arguments.config)
+
+        def current_project(record):
+            """Resolve actual current project settings from the pinned configuration location."""
+            loaded = loader.load(arguments.config)
+            if loaded.source != selected.source:
+                raise ConfigurationError("replay configuration selection differs")
+            return resolve_configuration(loaded.settings, project=load_project_settings(identity, record),
+                expected_project_id=record.project_id, environment=source, runtime=overrides)
+
+        runtime = ReplayRuntime(plan, current_project=current_project,
+                                base_directory=selected.base_directory, **options)
+    else:
+        runtime = ConsumerRuntime(plan, **options)
     result = runtime.execute()
-    output = _render(result, scope, output_format=arguments.format)
-    return emit_operational_result(OperationalStatus(result.status), output, boundary="consume")
+    output = _render(result, scope, output_format=arguments.format, replay=replay)
+    return emit_operational_result(OperationalStatus(result.status), output,
+                                   boundary="replay" if replay else "consume")

@@ -96,6 +96,7 @@ def _build_parser() -> argparse.ArgumentParser:
     add_preflight_command(commands)
     add_generation_command(commands)
     add_consume_command(commands)
+    add_consume_command(commands, replay=True)
     add_phase_commands(commands)
     add_summary_command(commands)
     add_run_commands(commands)
@@ -192,7 +193,7 @@ def _dispatch(arguments: argparse.Namespace) -> int:
         arguments.command = arguments.resume_phase
     if arguments.command == "summary":
         return inspect_summary(arguments)
-    if arguments.command == "consume":
+    if arguments.command in ("consume", "replay"):
         return execute_consume(arguments)
     if arguments.command in ("discover", "scan"):
         return execute_phase(arguments)
