@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "defectdojo",
+  "name": "DefectDojo reference native consumer",
+  "version": "0.0.0.dev0",
+  "type": "consumer",
+  "contract_version": 1,
+  "entrypoint": "bin/noctis-defectdojo-consumer",
+  "capabilities": [
+    "consume_sarif"
+  ],
+  "requirements": {
+    "executables": []
+  }
+}

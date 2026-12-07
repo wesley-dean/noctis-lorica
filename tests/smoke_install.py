@@ -9,6 +9,7 @@ local wheel for the exact build backend declared in pyproject.toml.
 
 import argparse
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -61,6 +62,103 @@ def _digest(path: Path) -> str:
     """
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def _reference_installation(root: Path, work: Path, installed: str,
+                            env: dict[str, str], expected_version: str) -> None:
+    """Inspect all four installed reference identities outside the source tree.
+
+    Copy actual console scripts and reviewed manifests into a temporary
+    discovery root. Exercise the native entry point without authority or
+    credentials; no provider operations are attempted.
+
+    :param root: Reviewed repository containing reference manifests.
+    :param work: Private temporary working directory.
+    :param installed: Absolute installed Python interpreter.
+    :param env: Explicit bounded child environment.
+    :param expected_version: Installed distribution version.
+    """
+    plugins = work / "plugins"
+    bin_directory = Path(installed).parent
+    specifications = (
+        ("github", "github-forge", "forge", "discover_repositories"),
+        ("gitea", "gitea-forge", "forge", "discover_repositories"),
+        ("megalinter", "megalinter-scanner", "scanner", "scan"),
+        ("defectdojo", "defectdojo-consumer", "consumer", "consume_sarif"),
+    )
+    bindings = []
+    for plugin, name, kind, capability in specifications:
+        directory = plugins / plugin
+        executable = directory / "bin" / ("noctis-" + name)
+        executable.parent.mkdir(parents=True)
+        shutil.copyfile(root / "doc" / (name + "-plugin.example.json"),
+                        directory / "plugin.json")
+        (directory / "plugin.json").chmod(0o600)
+        shutil.copyfile(bin_directory / executable.name, executable)
+        executable.chmod(0o700)
+        bindings.append([plugin, plugin, kind, [capability]])
+    command = str(bin_directory / "noctis")
+    inventory = _run([command, "plugins", "list", "--plugin-root", str(plugins),
+                      "--exclude-root", str(work / "source"), "--format", "json"], work, env)
+    rows = json.loads(inventory.stdout)["plugins"]
+    _require({(row["id"], row["kind"], row["version"]) for row in rows}
+             == {(plugin, kind, expected_version) for plugin, _, kind, _ in specifications}
+             and len(rows) == len(specifications), "reference plugin inventory differs")
+    native = str(plugins / "defectdojo" / "bin" / "noctis-defectdojo-consumer")
+    help_result = _run([native, "--help"], work, env)
+    normal_help = _run([command, "consume", "--help"], work, env)
+    _require(help_result.stdout == normal_help.stdout and not help_result.stderr,
+             "native consumer help differs from the authorized CLI")
+    denied = _run([native], work, env, expected=2)
+    _require(not denied.stdout and "invalid arguments" in denied.stderr,
+             "native consumer accepted missing authority arguments")
+    identity_probe = """
+import json
+import sys
+from pathlib import Path
+from noctis_lorica.plugin_discovery import discover_plugins
+from noctis_lorica.plugin_identity import (
+    PluginIdentityError, capture_run_identity, resume_run_identity,
+)
+from noctis_lorica.plugin_registry import (
+    InMemoryPluginRegistry, InstanceBinding, MissingPluginError,
+)
+root = Path(sys.argv[1])
+bindings = [InstanceBinding(a, b, c, tuple(d)) for a, b, c, d in json.loads(sys.argv[2])]
+
+def registry(rows):
+    return InMemoryPluginRegistry(discover_plugins([root], excluded_roots=[]), rows)
+
+full = registry(bindings)
+identity = capture_run_identity(full, deployment_id="smoke", run_id="smoke")
+selected = full.select("defectdojo", kind="consumer",
+                       required_capabilities=("consume_sarif",))
+identity.verify(selected, deployment_id="smoke")
+native = capture_run_identity(registry([bindings[-1]]),
+                              deployment_id="smoke", run_id="smoke").instances[0]
+if native != next(item for item in identity.instances if item.instance_id == "defectdojo"):
+    raise RuntimeError("native consumer identity differs")
+executable = selected.registration.executable_path
+with executable.open("ab") as stream:
+    stream.write(b"\\n# changed identity\\n")
+try:
+    resume_run_identity(full, deployment_id="smoke", run_id="smoke", recorded=identity.record())
+except PluginIdentityError:
+    pass
+else:
+    raise RuntimeError("changed executable accepted")
+manifest = selected.registration.manifest_path
+manifest.unlink()
+try:
+    registry(bindings)
+except MissingPluginError:
+    pass
+else:
+    raise RuntimeError("missing consumer accepted")
+"""
+    _run([installed, "-I", "-B", "-c", identity_probe, str(plugins),
+          json.dumps(bindings)], work, env)
+    print("Reference installation: four identities, native selection and denial checks passed")
 
 
 def _smoke(root: Path, backend: Path) -> None:
@@ -153,6 +251,7 @@ def _smoke(root: Path, backend: Path) -> None:
                  and "synthetic-secret" not in invalid.stderr,
                  "installed argument diagnostic mismatch")
         _run(install_pip + ["check"], work, env)
+        _reference_installation(root, work, installed, env, expected_version)
         print(f"Installed noctis {expected_version}: help, version, invalid arguments, pip check passed")
 
 

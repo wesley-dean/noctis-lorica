@@ -48,6 +48,28 @@ UUIDs. Retain the expected identities outside the candidate filesystem.
 Provide separate protected persistent, workspace and plugin roots; never
 use a checkout, scanner output or untrusted repository as a plugin root.
 
+The reference wheel exposes the GitHub, Gitea and MegaLinter process
+entry points and the native DefectDojo consumer entry point. Copy the
+actual console scripts from the dedicated installation and the reviewed
+matching manifests from the same source revision into a separate protected
+plugin root; do not use symlinks.
+
+| Installation manifest in doc/ | Console executable |
+| --- | --- |
+| github-forge-plugin.example.json | noctis-github-forge |
+| gitea-forge-plugin.example.json | noctis-gitea-forge |
+| megalinter-scanner-plugin.example.json | noctis-megalinter-scanner |
+| defectdojo-consumer-plugin.example.json | noctis-defectdojo-consumer |
+
+For each installation, copy the manifest as plugin.json and the
+corresponding executable into its bin/ directory. The native reference
+consumer delegates to the existing independently authorized consume CLI,
+not the generic JSON subprocess protocol. Its installed identity is
+required even for original-run provenance before consumption. See
+[ADR-170](adr/ADR-170-install-reference-native-consumer-identity.md).
+Protect the entire installed wheel environment, not only console scripts;
+their hashes do not authenticate all imported code.
+
 Install only reviewed compatible executable plugins under explicitly
 authorized search roots. Each immediate installation directory contains
 plugin.json and the manifest-selected executable. The

@@ -67,6 +67,31 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(stderr, "")
                 metadata.assert_not_called()
 
+    def test_native_consumer_entrypoint(self) -> None:
+        """Delegate exactly to named consumption, retaining its authority inputs."""
+        with (
+            patch.object(cli.sys, "argv", ["noctis-defectdojo-consumer", "--help"]),
+            patch.object(cli, "main", return_value=1) as command,
+        ):
+            self.assertEqual(cli.defectdojo_main(), 1)
+        command.assert_called_once_with(["consume", "--help"])
+
+    def test_native_consumer_requires_explicit_selection(self) -> None:
+        """The identity entry point cannot succeed as an argument-free plugin."""
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with (
+            patch.object(cli.sys, "argv", ["noctis-defectdojo-consumer"]),
+            patch.object(cli, "execute_consume") as execute,
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+            self.assertRaises(SystemExit) as error,
+        ):
+            cli.defectdojo_main()
+        self.assertEqual(error.exception.code, 2)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("invalid arguments", stderr.getvalue())
+        execute.assert_not_called()
+
     def test_version(self) -> None:
         """Version output comes from the installed distribution contract."""
         with patch.object(cli, "version", return_value="9.8.7") as metadata:
