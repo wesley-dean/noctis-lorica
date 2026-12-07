@@ -151,8 +151,9 @@ independent expected UUID membership (including tombstones), or explicitly
 limited --observed-only for live structural inspection. Backup validation
 requires independent membership and a separately selected backup root.
 See [registry validation](project-registry.md#registry-and-backup-validation).
-Actual cross-runner coordination, crash durability and restore qualification
-remain outstanding.
+See the [operator-controlled registry restoration drill](registry-restoration.md).
+Actual cross-runner coordination, crash durability and operational backup
+and cutover qualification remain outstanding.
 
 ## Configure deployment and project settings
 

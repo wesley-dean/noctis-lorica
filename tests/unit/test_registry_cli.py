@@ -1,8 +1,10 @@
 """Exercise registry inspection using protected synthetic local records."""
 
 import argparse
+import hashlib
 import io
 import json
+import shutil
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -274,6 +276,116 @@ class RegistryValidationTests(RegistryFixture):
         self.assertEqual((status, out), (1, ""))
         self.assertIn("missing", err)
 
+
+    def test_isolated_backup_restoration(self):
+        """Restore a copied snapshot without adopting it or losing historical reservations."""
+        from noctis_lorica.checkpoint import CheckpointKey, parse_checkpoint
+        from noctis_lorica.checkpoint_store import CheckpointStore, CheckpointStoreError
+        from noctis_lorica.configuration_resolution import resolve_configuration
+        from noctis_lorica.configuration_snapshot import capture_configuration_snapshot
+        from noctis_lorica.plugin_identity import InstanceIdentity, RunPluginIdentity
+        from noctis_lorica.project_registry import SourceBinding
+        from noctis_lorica.registry_reader import JsonRegistryReader
+        from noctis_lorica.run_header import build_run_header, new_run_id, parse_run_header
+        from noctis_lorica.run_store import RunStore, RunStoreError
+        from noctis_lorica.storage_preflight import preflight_storage
+
+        binding = {"consumer_instance_id": "dd", "kind": "project", "native_id": "42",
+                   "scanner_instance_id": None, "analyzer_id": None}
+        former = {"forge_instance_id": "old", "native_id": "former-id"}
+        self.write_record(_FIRST, "current", consumer_bindings=[binding],
+                          historical_sources=[former], historical_names=["former-name"],
+                          historical_consumers=[dict(binding, native_id="41")])
+        self.write_record(_SECOND, "gone", "deleted")
+        for name in ("locks", "runs", "config/projects", "reports"):
+            (self.root / name).mkdir(mode=0o700, parents=True)
+        project = self.root / "config/projects" / (_FIRST + ".json")
+        project.write_text(json.dumps({"schema_version": 1, "deployment_id": "deployment",
+                                      "project_id": _FIRST, "overrides": {"enabled": False}}),
+                           encoding="utf-8")
+        project.chmod(0o600)
+        settings = json.loads((Path(__file__).resolve().parents[2] /
+                               "doc/deployment-v1.multi.json").read_bytes())
+        settings["deployment_id"] = "deployment"
+        settings["storage"]["root"] = str(self.root)
+        for item in settings["instances"]:
+            item["configuration"] = {}
+        effective = resolve_configuration(settings)
+        identity = preflight_storage(self.root, deployment_id="deployment", storage_id=_STORAGE)
+        configuration = capture_configuration_snapshot(effective, base_directory=Path("/etc/noctis"))
+        run_id = new_run_id()
+        digest = "a" * 64
+        instances = tuple(sorted((InstanceIdentity(
+            item["id"], item["plugin"], item["kind"], "1", 1, tuple(item["required_capabilities"]),
+            f"/opt/noctis/{item['plugin']}/plugin.json", "plugin", digest, digest, 0o600, 0o700)
+            for item in effective.settings["instances"]), key=lambda item: item.instance_id))
+        timestamp = "2026-12-04T02:00:00.000000Z"
+        header = RunStore(identity).create(build_run_header(
+            storage_id=_STORAGE, configuration=configuration,
+            plugins=RunPluginIdentity("deployment", run_id, instances), created_at=timestamp,
+            phases=("discovery", "scan", "consume"), inventory_run_id=run_id, inventory_sha256=None))
+        key = CheckpointKey("deployment", run_id, "discovery", "phase")
+        checkpoint = CheckpointStore(identity).create(key, header_sha256=header.sha256, timestamp=timestamp)
+        # A deliberately synthetic retained evidence file, not a valid scan generation.
+        evidence = self.root / "reports" / "synthetic-evidence"
+        evidence.write_bytes(b"retained fixture evidence")
+        evidence.chmod(0o600)
+        original = self.contents()
+
+        def manifest(root):
+            """Compare independent fixture file membership and digests; no production backup format."""
+            return {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
+                    for path in root.rglob("*") if path.is_file()}
+
+        expected = manifest(self.root)
+        original_registry = JsonRegistryReader(identity, registry_id=_REGISTRY).read()
+        with tempfile.TemporaryDirectory() as temporary:
+            backup = Path(temporary) / "backup"
+            restored = Path(temporary) / "restored"
+            shutil.copytree(self.root, backup)
+            expected_members = ("--expected-project-id", _FIRST, "--expected-project-id", _SECOND)
+            options = list(self.options)
+            options[1] = str(backup)
+            self.assertEqual(self.invoke(*expected_members, backup=True, options=options)[0], 0)
+            self.assertEqual(manifest(backup), expected)
+            shutil.copytree(backup, restored)
+            options[1] = str(restored)
+            self.assertEqual(self.invoke(*expected_members, options=options)[0], 0)
+            restored_identity = preflight_storage(restored, deployment_id="deployment", storage_id=_STORAGE)
+            snapshot = JsonRegistryReader(restored_identity, registry_id=_REGISTRY).read()
+            self.assertEqual(snapshot.records, original_registry.records)
+            self.assertEqual(snapshot.by_source(SourceBinding("forge", _SECOND)).lifecycle, "deleted")
+            self.assertEqual(snapshot.by_id(_FIRST).allocated_name, "current")
+            for match in (snapshot.source_reservations(SourceBinding("old", "former-id"))[0],
+                          snapshot.consumer_reservations("dd", "project", "41")[0],
+                          snapshot.name_reservations("FORMER-NAME")[0]):
+                self.assertTrue(match.historical)
+                self.assertEqual(match.record.project_id, _FIRST)
+            self.assertEqual(snapshot.consumer_reservations("dd", "project", "42")[0].record.project_id, _FIRST)
+            run = restored / "runs" / run_id
+            self.assertEqual(parse_run_header((run / "header.json").read_bytes()), header)
+            self.assertEqual(parse_checkpoint((run / key.filename).read_bytes()), checkpoint)
+            self.assertEqual(manifest(restored), expected)
+            # Original headers bind to the original absolute storage path. Never rewrite them.
+            with self.assertRaises(RunStoreError):
+                RunStore(restored_identity).load(run_id, expected_sha256=header.sha256)
+            with self.assertRaises(CheckpointStoreError):
+                CheckpointStore(restored_identity).load(key)
+            # The registry validator alone does not detect loss of unrelated evidence.
+            (run / key.filename).unlink()
+            (restored / "reports" / "synthetic-evidence").unlink()
+            self.assertEqual(self.invoke(*expected_members, options=options)[0], 0)
+            self.assertEqual(set(expected) - set(manifest(restored)),
+                             {f"runs/{run_id}/{key.filename}", "reports/synthetic-evidence"})
+            (restored / "registry/projects" / (_SECOND + ".json")).unlink()
+            self.assertEqual(self.invoke(*expected_members, options=options)[0], 1)
+            (backup / "registry/projects" / (_FIRST + ".json")).write_bytes(b"{")
+            options[1] = str(backup)
+            self.assertEqual(self.invoke(*expected_members, backup=True, options=options)[0], 1)
+            self.assertNotEqual(manifest(backup), expected)
+            options[5] = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+            self.assertEqual(self.invoke(*expected_members, backup=True, options=options)[0], 3)
+        self.assertEqual(self.contents(), original)
 
 if __name__ == "__main__":
     unittest.main()
