@@ -77,3 +77,16 @@ daemon, isolation or parser compatibility is qualified.
 [ADR-099](adr/ADR-099-establish-bounded-local-scan-worker-admission.md) defines
 [local worker admission and supervisor budget](scan-workers.md), including
 private attempt allocation and conservative stop on uncertain cleanup.
+
+## Offline isolation regression
+
+Task #218 strengthens the deterministic scanner adapter and managed scan
+fixtures. They check the exact Docker creation vector, explicit CLI
+environment, absence of ambient forge and consumer credentials in the
+synthetic scanner process, protected provenance and fixed diagnostics,
+and denial of repository-controlled executable, configuration, mount
+and argument overrides. Existing checkout cleanup, changed plugin
+identity and uncertain container removal tests remain applicable.
+These are synthetic boundary regressions, not evidence of actual daemon,
+container, analyzer, filesystem, egress or image isolation. Task #219
+requires a separately authorized actual runtime experiment.
