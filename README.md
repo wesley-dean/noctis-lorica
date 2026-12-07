@@ -132,7 +132,15 @@ raw argument values, exception messages, or tracebacks from ordinary handled
 failures. Missing installed metadata prompts reinstallation; unexpected
 failures prompt contacting the maintainer. Configuration and application
 failure categories apply to the implemented independent phase operations. Status zero does not establish security posture; incomplete
-required work is a failure regardless of finding severity.
+required work is a failure regardless of finding severity. Discovery, scan,
+consume, complete run, and explicit phase resume use this operational
+exit convention. Jenkins must retain useful structured stdout and safe
+stderr, then report FAILURE for any nonzero required execution result;
+do not substitute UNSTABLE. Missing required storage configuration or
+identity returns nonzero before work; no structured result is invented
+when the evidence cannot be observed. Successful read-only historical
+summary inspection has a separate exit contract and can describe a failed
+run. See [operational exit status verification](doc/operational-exit-status.md).
 
 ## Initial scope
 

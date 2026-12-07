@@ -64,7 +64,7 @@ class ScanRuntimeTests(unittest.TestCase):
         self.git(repo, "checkout", "--detach", oid)
         return str(repo), oid
 
-    def install(self, *, multiple=False, partial=False):
+    def install(self, *, multiple=False, partial=False, severe=False):
         """Install pinned synthetic forge and scanner executables before discovery."""
         self.origins = {"42": self.repository("first")}
         if multiple:
@@ -127,11 +127,18 @@ for index, analyzer in enumerate(params["expected_analyzers"]):
     if partial and index == 1:
         analyzers.append({"analyzer_id": analyzer, "status": "failed", "reason": "execution_failed",
                           "findings_count": None, "sarif_supported": True})
+    elif SEVERE and index == 1:
+        analyzers.append({"analyzer_id": analyzer, "status": "excluded", "reason": "policy_exclusion",
+                          "findings_count": None, "sarif_supported": True})
     else:
         analyzers.append({"analyzer_id": analyzer, "status": "complete", "reason": None,
-                          "findings_count": 0, "sarif_supported": True})
+                          "findings_count": 1 if SEVERE else 0, "sarif_supported": True})
         filename = analyzer + ".sarif"
-        (reports / filename).write_text(json.dumps({"version": "2.1.0", "runs": []}))
+        runs = [{"tool": {"driver": {"name": analyzer}}, "results": [
+            {"ruleId": "synthetic-severe", "level": "error",
+             "message": {"text": "synthetic severe finding"},
+             "properties": {"security-severity": "9.8"}}]}] if SEVERE else []
+        (reports / filename).write_text(json.dumps({"version": "2.1.0", "runs": runs}))
         artifacts.append({"path": "megalinter-reports/sarif/" + filename,
                           "role": "individual_sarif", "analyzer_id": analyzer})
 result = {key: params[key] for key in ("project_id", "generation_id", "revision", "output_root", "configuration_digest")}
@@ -146,20 +153,21 @@ sys.exit(1 if partial else 0)
         if multiple:
             oids["second"] = self.origins["43"][1]
         scanner.executable_path.write_text("#!" + sys.executable + "\n"
-            + scanner_code.replace("OIDS", repr(oids)).replace("PARTIAL", repr(partial)), encoding="utf-8")
+            + scanner_code.replace("OIDS", repr(oids)).replace("PARTIAL", repr(partial)).replace("SEVERE", repr(severe)), encoding="utf-8")
         settings = self.f.current()["plugins"]
         self.f.registry = self.f.m.registry = InMemoryPluginRegistry(
             discover_plugins([Path(p) for p in settings["search_paths"]],
                              excluded_roots=[Path(p) for p in settings["excluded_roots"]]), bindings)
 
-    def prepare(self, *, multiple=False, partial_discovery=False, partial_scan=False):
+    def prepare(self, *, multiple=False, partial_discovery=False, partial_scan=False, severe=False):
         """Publish actual original inventory and select every exact scan candidate."""
         if not partial_discovery:
             self.f.f.settings["instances"][0]["accounts"] = self.f.f.settings["instances"][0]["accounts"][:1]
-        self.install(multiple=multiple, partial=partial_scan)
+        self.install(multiple=multiple, partial=partial_scan, severe=severe)
         self.header = self.f.m.header()
         original = self.f.m.execute(self.f.m.manager(self.header), self.header)
-        self.select_original(original, multiple=multiple, partial_scan=partial_scan)
+        self.select_original(original, multiple=multiple, partial_scan=partial_scan,
+                             expected_analyzers=["REPOSITORY_TRIVY", "SEMGREP"] if severe else None)
 
     def select_original(self, original, *, multiple=False, partial_scan=False, expected_analyzers=None):
         """Select scan authority after an actual original discovery handoff."""

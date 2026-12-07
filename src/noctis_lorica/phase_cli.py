@@ -3,7 +3,6 @@
 import argparse
 import json
 import os
-import sys
 from collections.abc import Mapping
 
 from noctis_lorica.checkpoint import CheckpointKey
@@ -19,6 +18,7 @@ from noctis_lorica.disclosure_guard import guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError, ConfigurationError
 from noctis_lorica.managed_discovery import DiscoveryResult, DiscoveryScanPlan
 from noctis_lorica.observation_protocol import _digest
+from noctis_lorica.operational_cli import emit_operational_result
 from noctis_lorica.outcome_aggregation import (
     AggregationResult, OperationalStatus, UnresolvedOutcome, aggregate_outcomes,
 )
@@ -335,8 +335,5 @@ def execute_phase(arguments: argparse.Namespace, *, environment: Mapping[str, st
     else:
         result = ScanRuntime(supervision=ProtectedScanSupervisor(supervision), **options).execute()
         document = _scan_view(result, scope, store)
-    print(_render(document, arguments.format))
-    if document["status"] != "success":
-        print("noctis: independent phase work incomplete; inspect result and durable state", file=sys.stderr)
-        return 1
-    return 0
+    return emit_operational_result(OperationalStatus(document["status"]),
+                                   _render(document, arguments.format), boundary="phase")

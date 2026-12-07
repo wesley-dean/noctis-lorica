@@ -24,13 +24,14 @@ import test_scan_runtime
 class PhaseCliTests(unittest.TestCase):
     """Verify parser, real runtime wiring and disclosure-safe phase results."""
 
-    def fixture(self, *, scan=False, partial=False):
+    def fixture(self, *, scan=False, partial=False, severe=False, partial_scan=False):
         """Prepare actual protected original state and independent synthetic authority."""
         if scan:
             fixture = test_scan_runtime.ScanRuntimeTests()
             fixture.setUp()
             self.addCleanup(fixture.doCleanups)
-            fixture.prepare(partial_discovery=partial)
+            fixture.prepare(partial_discovery=partial, severe=severe, partial_scan=partial_scan,
+                            multiple=partial_scan)
         else:
             fixture = test_discovery_runtime.DiscoveryRuntimeTests()
             fixture.setUp()
@@ -156,11 +157,54 @@ class PhaseCliTests(unittest.TestCase):
         checkpoint = fixture.checkpoint(project["project_id"])
         self.assertEqual(project["checkpoint_sha256"], checkpoint.sha256)
         self.assertEqual(project["outcome"], "complete")
+        self.assertEqual(checkpoint.current["scan_evidence"]["analyzers"][0]["findings_count"], 0)
         self.assertEqual(project["generation_id"], checkpoint.current["generation"]["generation_id"])
         self.assertNotIn(workspace, stdout)
         self.assertNotIn("source", project)
         self.assertNotIn("diagnostic_code", project)
         self.assertTrue(any(item["claim"] == "quiescent" for item in fixture.claims))
+
+    def test_complete_severe_finding_and_expected_analyzer_exclusion(self):
+        """Complete authorized observation succeeds despite severe findings and expected exclusion."""
+        fixture = self.fixture(scan=True, severe=True)
+        status, stdout, stderr = self.invoke(self.arguments(), scan=True)
+        self.assertEqual((status, stderr), (0, ""))
+        result = json.loads(stdout)
+        self.assertEqual((result["status"], result["portfolio_status"]), ("success", "success"))
+        project, = result["projects"]
+        checkpoint = fixture.checkpoint(project["project_id"])
+        analyzers = checkpoint.current["scan_evidence"]["analyzers"]
+        self.assertEqual([(row["status"], row["findings_count"]) for row in analyzers],
+                         [("complete", 1), ("excluded", None)])
+        generation = self.f.identity.root / "reports" / project["project_id"] / self.f.scope.run_id / project["generation_id"]
+        report = json.loads((generation / "megalinter-reports" / "sarif" / "REPOSITORY_TRIVY.sarif").read_text())
+        self.assertEqual(report["runs"][0]["results"][0]["properties"]["security-severity"], "9.8")
+        self.assertNotIn("synthetic severe finding", stdout)
+        self.assertNotIn("security-severity", stdout)
+
+    def test_partial_scan_retains_successful_independent_project(self):
+        """A failed analyzer and successful independent project yield nonzero JSON status."""
+        fixture = self.fixture(scan=True, partial_scan=True)
+        status, stdout, stderr = self.invoke(self.arguments(), scan=True)
+        self.assertEqual(status, 1)
+        self.assertIn("independent phase work incomplete", stderr)
+        result = json.loads(stdout)
+        self.assertEqual((result["status"], result["portfolio_status"]), ("failure", "failure"))
+        self.assertFalse(result["stopped"])
+        self.assertEqual({row["outcome"] for row in result["projects"]}, {"local_partial", "complete"})
+        self.assertEqual([fixture.checkpoint(row["project_id"]).state for row in fixture.rows],
+                         ["failed", "success"])
+
+    def test_unavailable_storage_fails_before_discovery(self):
+        """Missing required storage identity is a nonzero configuration failure."""
+        self.fixture()
+        argv = self.arguments()
+        (self.f.identity.root / ".noctis-storage-identity").unlink()
+        with patch("noctis_lorica.phase_cli.DiscoveryRuntime") as discovery:
+            status, stdout, stderr = self.invoke(argv)
+        self.assertEqual((status, stdout), (3, ""))
+        self.assertIn("invalid configuration", stderr)
+        discovery.assert_not_called()
 
     def test_scan_preserves_partial_discovery_failure(self):
         """Report complete independent scan but incomplete combined original obligations."""

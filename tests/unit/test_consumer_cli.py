@@ -162,6 +162,20 @@ class ConsumeCliTests(unittest.TestCase):
         self.assertEqual(final.current["generation"], work.unit.artifact.event())
         self.assertEqual(self.f.initial.posts, 1)
 
+    def test_partial_delivery_retains_independent_success_and_nonzero_status(self):
+        """A blocked required stream does not erase confirmed independent delivery."""
+        key, pending, _ = self.fixture.prepare_contained_distinct_project()
+        status, stdout, stderr = self.invoke(self.arguments())
+        self.assertEqual(status, 1)
+        self.assertIn("consumer work incomplete", stderr)
+        result = json.loads(stdout)
+        self.assertEqual(result["status"], "failure")
+        self.assertFalse(result["stopped"])
+        self.assertEqual([row["status"] for row in result["streams"]], ["blocked", "complete"])
+        self.assertEqual(self.f.store.load(key), pending)
+        self.assertEqual(self.f.initial.posts, 1)
+        self.assertNotIn(_TOKEN, stdout + stderr)
+
     def test_help_and_no_implicit_command(self):
         """Help succeeds without configuration and no unavailable phase is dispatched."""
         status, output, diagnostic = self.invoke(["consume", "--help"])
