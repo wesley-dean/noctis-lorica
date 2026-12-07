@@ -865,6 +865,11 @@ identity is not individual human authentication or shared-storage proof.
 
 [ADR-161](ADR-161-establish-immutable-derived-run-provenance-and-publication.md) Extend ADR-091 with a closed version-two immutable run header containing exact independently selected replay or rescan intent, original evidence pins and current selection digests. Verify protected original inventory and generation, exact current configuration/installation and project eligibility before exclusive publication. Preserve version-one behavior and prevent ordinary phase execution from treating derived provenance as authority. Separate replay and rescan execution remain downstream.
 
+### ADR-162: Compose Explicit Authorized Immutable Replay
+
+[ADR-162](ADR-162-compose-explicit-authorized-immutable-replay.md) composes the prepared version-two replay with the existing protected consumer plan and native runtime. A noncircular selection projection pins exact current mapping, artifact and initialization intent; independent issuer evidence remains mandatory. Require a new per-run checkpoint, exact original inventory and current project/installation, and unchanged stream freshness. No source access, retry, historical override or live qualification is introduced.
+
+
 ## Complete ADR inventory
 
 - [ADR-000: Capability Scope, Epistemic Honesty, and Separation of Concerns](ADR-000-capability-scope-and-epistemic-honesty.md)
@@ -1029,7 +1034,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-159: Expose Complete Run CLI and Explicit Phase Resume](ADR-159-expose-complete-run-cli-and-explicit-phase-resume.md)
 - [ADR-160: Partition Required Offline CI Suite with Measured Module Weights](ADR-160-partition-required-offline-ci-suite-with-measured-module-weights.md)
 - [ADR-161: Establish Immutable Derived Run Provenance and Publication](ADR-161-establish-immutable-derived-run-provenance-and-publication.md)
-
-### ADR-162: Compose Explicit Authorized Immutable Replay
-
-[ADR-162](ADR-162-compose-explicit-authorized-immutable-replay.md) composes the prepared version-two replay with the existing protected consumer plan and native runtime. A noncircular selection projection pins exact current mapping, artifact and initialization intent; independent issuer evidence remains mandatory. Require a new per-run checkpoint, exact original inventory and current project/installation, and unchanged stream freshness. No source access, retry, historical override or live qualification is introduced.
+- [ADR-162: Compose Explicit Authorized Immutable Replay](ADR-162-compose-explicit-authorized-immutable-replay.md)
