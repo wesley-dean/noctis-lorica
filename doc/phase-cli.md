@@ -87,3 +87,6 @@ no effect or automatically repeat work from the exit status.
 
 Live qualification, independent issuer authentication, former-writer
 quiescence and enforcement of external controls remain separate.
+
+For deliberately new scan work against a retained original revision, use the
+separate [rescan CLI](rescan-cli.md), not ordinary scan or resume.

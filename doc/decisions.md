@@ -1097,3 +1097,7 @@ See the [complete ADR inventory](adr/README.md).
 ### ADR-163: Compose Independently Authorized Cross-Run Rescan
 
 [ADR-163](adr/ADR-163-compose-independently-authorized-cross-run-rescan.md) The explicit rescan application boundary admits one prepared scan-only version-two run and pins the complete substantive scan selection without a recursive header digest. Reverify exact original protected inventory and scan evidence, current project settings and installation, and independent supervisor protection. Reuse the existing exact-revision checkout, scan admission, reservation and publication; aggregate only the new required scan and its integrity obligation. No implicit retry, discovery, consumption, or new CLI command is introduced.
+
+### ADR-164: Expose Explicit Prepared Rescan CLI
+
+[ADR-164](adr/ADR-164-expose-explicit-prepared-rescan-cli.md) Expose a separate top-level rescan command using the existing independent phase CLI selectors and the prepared ADR-163 runtime. Keep resume and ordinary scan restricted to original work; select the actual current configuration loader directory and independent supervision. Validate new required scan and portfolio integrity outcomes separately from historical references, using the existing safe diagnostic and exit contract. No automatic preparation, retry, discovery or consumption.

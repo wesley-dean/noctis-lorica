@@ -11,7 +11,7 @@ from noctis_lorica.configuration_cli import _runtime, add_runtime_options
 from noctis_lorica.configuration_resolution import resolve_configuration
 from noctis_lorica.consumer_cli import _SCHEMAS
 from noctis_lorica.consumer_evidence import _now
-from noctis_lorica.continuation import ProcessingOutcome
+from noctis_lorica.continuation import ProcessingOutcome, WorkScope
 from noctis_lorica.deployment_loader import JsonDeploymentLoader
 from noctis_lorica.discovery_runtime import DiscoveryRuntime
 from noctis_lorica.disclosure_guard import guard_nonsecret_json
@@ -20,13 +20,15 @@ from noctis_lorica.managed_discovery import DiscoveryResult, DiscoveryScanPlan
 from noctis_lorica.observation_protocol import _digest
 from noctis_lorica.operational_cli import emit_operational_result
 from noctis_lorica.outcome_aggregation import (
-    AggregationResult, OperationalStatus, UnresolvedOutcome, aggregate_outcomes,
+    AggregationResult, ExpectedWork, OperationalStatus, UnresolvedOutcome, WorkKey, aggregate_outcomes,
 )
 from noctis_lorica.phase_authority import PhaseScope
 from noctis_lorica.project_eligibility import EligibilityStatus
 from noctis_lorica.project_inspection import load_project_settings
 from noctis_lorica.project_registry import _identifier, _uuid
 from noctis_lorica.registry_cli import _observe_storage
+from noctis_lorica.rescan_runtime import RescanRuntime, RescanRuntimeResult
+from noctis_lorica.run_store import RunStore
 from noctis_lorica.scan_portfolio import ProjectScanResult, ScanPortfolioResult
 from noctis_lorica.scan_runtime import ProtectedScanSupervisor, ScanRuntime, ScanRuntimeResult
 from noctis_lorica.storage_preflight import _root_path
@@ -42,10 +44,13 @@ def add_phase_commands(commands: argparse._SubParsersAction, *, resume: bool = F
     :param commands: CLI subcommand collection.
     :param resume: Require an existing original header for discovery as well.
     """
-    for command, description in (
+    phases = (
         ("discover", "discover repositories for one independently selected run"),
         ("scan", "scan the exact independently selected original inventory"),
-    ):
+    )
+    if not resume:
+        phases += (("rescan", "scan an exact historical revision in a prepared new run"),)
+    for command, description in phases:
         parser = commands.add_parser(command, help=description, allow_abbrev=False)
         parser.add_argument("--config", required=True, metavar="PATH")
         parser.add_argument("--deployment-id", required=True, metavar="ID")
@@ -252,6 +257,88 @@ def _scan_view(result, scope, store):
             "discovery": discovery, "projects": projects}
 
 
+def _rescan_view(result, scope, header):
+    """Validate one new scan obligation and separate original provenance.
+
+    Only fixed identities, digests and outcome fields are rendered. The
+    runtime verifies actual original and destination evidence. No historical
+    discovery outcome substitutes for successful new work.
+
+    :param result: Independently authorized cross-run rescan result.
+    :param scope: Exact selected new scan run scope.
+    :param header: Independently pinned, validated prepared header.
+    :returns: Closed nonsecret rescan result projection.
+    """
+    document = header.document()
+    if (type(result) is not RescanRuntimeResult or type(result.portfolio) is not ScanPortfolioResult
+            or type(result.aggregation) is not AggregationResult
+            or type(result.portfolio.stopped) is not bool or document["schema_version"] != 2
+            or (header.deployment_id, header.storage_id, header.run_id, header.sha256)
+            != (scope.deployment_id, scope.storage_id, scope.run_id, scope.header_sha256)):
+        raise PhaseCliError("invalid rescan result")
+    intent, pin = document["derived"], document["inventory"]
+    if intent["mode"] != "rescan" or intent["registry_id"] != scope.registry_id:
+        raise PhaseCliError("rescan scope differs")
+    original = result.original
+    inventory = original.inventory
+    project, scanner = intent["project_id"], intent["target_instance_id"]
+    source_key = CheckpointKey(scope.deployment_id, intent["source_run_id"], "scan", "scan",
+                               project_id=project, instance_id=intent["scanner_instance_id"])
+    source, = (cp for cp in original.checkpoints if cp.key == source_key)
+    if (original.header.run_id != intent["source_run_id"]
+            or original.header.sha256 != intent["source_header_sha256"]
+            or inventory is None or inventory.run_id != pin["run_id"]
+            or inventory.sha256 != pin["sha256"] or inventory.attempt_id != intent["inventory_attempt_id"]
+            or inventory.document()["header_sha256"] != intent["inventory_header_sha256"]
+            or source.sha256 != intent["source_checkpoint_sha256"]
+            or source.current["generation"]["generation_id"] != intent["generation_id"]
+            or source.current["generation"]["manifest_sha256"] != intent["manifest_sha256"]):
+        raise PhaseCliError("rescan historical references differ")
+    aggregate = result.aggregation
+    expected = (ExpectedWork(WorkKey(scope.deployment_id, scope.run_id, "scan", project),
+                             WorkScope.PROJECT, True),
+                ExpectedWork(WorkKey(scope.deployment_id, scope.run_id, "scan", "portfolio-integrity"),
+                             WorkScope.DEPLOYMENT, True))
+    if (tuple(unit.expected for unit in aggregate.units) != expected
+            or aggregate_outcomes(deployment_id=scope.deployment_id, run_id=scope.run_id,
+                expected=expected, histories=tuple(unit.history for unit in aggregate.units
+                                                   if unit.history is not None),
+                plan_verified=aggregate.plan_verified) != aggregate
+            or result.portfolio.stopped and aggregate.status is OperationalStatus.SUCCESS):
+        raise PhaseCliError("invalid rescan aggregation")
+    unit = aggregate.units[0]
+    current = None if unit.history is None else unit.history.outcomes[-1]
+    items = result.portfolio.projects
+    item = None
+    if items:
+        item, = items
+        if (type(item) is not ProjectScanResult or item.project_id != project
+                or type(item.outcome) is not ProcessingOutcome or item.outcome is not current
+                or item.generation_id == intent["generation_id"]
+                or (item.checkpoint_key is None) != (item.checkpoint_sha256 is None)):
+            raise PhaseCliError("invalid rescan project result")
+        _uuid(item.generation_id)
+        if item.checkpoint_key is not None:
+            if item.checkpoint_key != CheckpointKey(scope.deployment_id, scope.run_id, "scan", "scan",
+                                                    project_id=project, instance_id=scanner):
+                raise PhaseCliError("rescan checkpoint scope differs")
+            _digest(item.checkpoint_sha256)
+    if current is ProcessingOutcome.COMPLETE and (item is None or item.checkpoint_sha256 is None):
+        raise PhaseCliError("rescan success lacks new checkpoint")
+    return {"schema_version": 1, "phase": "scan", "mode": "rescan", "run_id": scope.run_id,
+            "header_sha256": header.sha256, "scanner_instance_id": scanner,
+            "status": str(aggregate.status), "portfolio_status": str(aggregate.status),
+            "plan_verified": aggregate.plan_verified, "stopped": result.portfolio.stopped,
+            "original": {key: intent[key] for key in ("source_run_id", "source_header_sha256",
+                         "source_checkpoint_sha256", "scanner_instance_id", "generation_id",
+                         "manifest_sha256", "inventory_header_sha256", "inventory_attempt_id")}
+                        | {"inventory_run_id": pin["run_id"], "inventory_sha256": pin["sha256"]},
+            "projects": [{"project_id": project, "required": True, "failed": unit.failed,
+                          "outcome": None if current is None else str(current),
+                          "generation_id": None if item is None else item.generation_id,
+                          "checkpoint_sha256": None if item is None else item.checkpoint_sha256}]}
+
+
 def _render(document, output_format):
     """Render guarded safe fields before writing anything to standard output.
 
@@ -283,7 +370,7 @@ def execute_phase(arguments: argparse.Namespace, *, environment: Mapping[str, st
     source = os.environ if environment is None else environment
     try:
         command = arguments.command
-        if command not in ("discover", "scan"):
+        if command not in ("discover", "scan", "rescan"):
             raise ConfigurationError("unsupported independent phase")
         scope = PhaseScope(arguments.deployment_id, arguments.storage_id, arguments.registry_id,
                            arguments.run_id, "discovery" if command == "discover" else "scan",
@@ -293,7 +380,7 @@ def execute_phase(arguments: argparse.Namespace, *, environment: Mapping[str, st
         _digest(arguments.authority_sha256)
         authority = _root_path(arguments.authority)
         evidence = _root_path(arguments.evidence_directory)
-        supervision = _root_path(arguments.supervision_directory) if command == "scan" else None
+        supervision = _root_path(arguments.supervision_directory) if command in ("scan", "rescan") else None
         validate = _validator(arguments.implementation)
         overrides = _runtime(arguments)
     except (ApplicationError, TypeError, ValueError, AttributeError):
@@ -332,8 +419,16 @@ def execute_phase(arguments: argparse.Namespace, *, environment: Mapping[str, st
         result = DiscoveryRuntime(base_directory=selected.base_directory, **options).execute()
         header, view = _discovery_view(result, scope, store)
         document = dict(schema_version=1, phase="discovery", run_id=scope.run_id, header_sha256=header, **view)
+    elif command == "rescan":
+        runtime = RescanRuntime(base_directory=selected.base_directory,
+                                supervision=ProtectedScanSupervisor(supervision), **options)
+        result = runtime.execute()
+        header = RunStore(identity, validate_plugin_settings=validate).load(
+            scope.run_id, expected_sha256=scope.header_sha256)
+        document = _rescan_view(result, scope, header)
     else:
         result = ScanRuntime(supervision=ProtectedScanSupervisor(supervision), **options).execute()
         document = _scan_view(result, scope, store)
     return emit_operational_result(OperationalStatus(document["status"]),
-                                   _render(document, arguments.format), boundary="phase")
+                                   _render(document, arguments.format),
+                                   boundary="rescan" if command == "rescan" else "phase")

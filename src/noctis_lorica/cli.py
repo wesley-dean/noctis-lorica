@@ -195,7 +195,7 @@ def _dispatch(arguments: argparse.Namespace) -> int:
         return inspect_summary(arguments)
     if arguments.command in ("consume", "replay"):
         return execute_consume(arguments)
-    if arguments.command in ("discover", "scan"):
+    if arguments.command in ("discover", "scan", "rescan"):
         return execute_phase(arguments)
 
     print("noctis: an explicit command is required; run noctis --help", file=sys.stderr)
