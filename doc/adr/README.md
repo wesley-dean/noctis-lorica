@@ -1053,3 +1053,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-168: Establish One-Use External Credential Provider Boundary](ADR-168-establish-one-use-external-credential-provider-boundary.md)
 - [ADR-169: Bound Operator-Assisted MVP and Defer Advanced Orchestration](ADR-169-bound-operator-assisted-mvp-and-defer-advanced-orchestration.md)
 - [ADR-170: Install Reference Native Consumer Identity](ADR-170-install-reference-native-consumer-identity.md)
+- [ADR-171: Establish Offline Scanner Execution and Prepared Intelligence](ADR-171-establish-offline-scanner-execution-and-prepared-intelligence.md)
