@@ -11,7 +11,10 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from noctis_lorica.adapters.megalinter_scanner import (
-    DockerScanRuntime, RAW_EVIDENCE_NAME, REPORT_NAME, execute_request,
+    DockerScanRuntime, RAW_EVIDENCE_NAME, REPORT_NAME, ScannerExecutionError,
+    ScannerExecutionIdentity, create_arguments, create_offline_arguments,
+    execute_request, parse_execution_identity, prepare_scan, verify_configured_user,
+    verify_local_execution_identity,
 )
 from noctis_lorica.observation_protocol import parse_observation_response
 from noctis_lorica.plugin_manifest import parse_manifest
@@ -122,6 +125,84 @@ class ScannerAdapterTests(unittest.TestCase):
         path = self.output / RAW_EVIDENCE_NAME
         self.assertEqual(path.stat().st_mode & 0o777, 0o600)
         return json.loads(path.read_bytes())
+
+    def test_execution_identity_closed_numeric_selection(self):
+        """Reject missing, coerced, reserved and root identities without defaults."""
+        identity = parse_execution_identity({"uid": 1000, "gid": 1001})
+        self.assertEqual(identity, ScannerExecutionIdentity(1000, 1001))
+        self.assertEqual(identity.docker_user, "1000:1001")
+        for value in (None, {}, {"uid": 1000}, {"uid": 1000, "gid": 1000, "home": "/host"},
+                      {"uid": 0, "gid": 1000}, {"uid": 1000, "gid": 0},
+                      {"uid": True, "gid": 1000}, {"uid": 1000, "gid": "1000"},
+                      {"uid": -1, "gid": 1000}, {"uid": 1000, "gid": 4294967295},
+                      {"uid": 4294967296, "gid": 1000}):
+            with self.subTest(value=value), self.assertRaises(ScannerExecutionError):
+                parse_execution_identity(value)
+        with self.assertRaises(ScannerExecutionError):
+            ScannerExecutionIdentity(0, 1000)
+        self.assertEqual(ScannerExecutionIdentity(4294967294, 1).docker_user, "4294967294:1")
+
+    def test_configured_user_requires_exact_numeric_pair(self):
+        """Docker Config.User comparison does not accept aliases or missing groups."""
+        identity = ScannerExecutionIdentity(1000, 1001)
+        verify_configured_user(identity, "1000:1001")
+        for observed in ("", "root", "1000", "1000:1000", "01000:1001", "1000:1001\n", None, 1000):
+            with self.subTest(observed=observed), self.assertRaises(ScannerExecutionError):
+                verify_configured_user(identity, observed)
+
+    def candidate_plan(self):
+        """Allocate the actual report child for a non-root local fixture."""
+        if os.geteuid() == 0 or os.getegid() == 0:
+            self.skipTest("candidate requires non-root local UID and GID")
+        plan = prepare_scan(self.request)
+        plan.reports.mkdir(mode=0o700)
+        return plan, ScannerExecutionIdentity(os.geteuid(), os.getegid())
+
+    def test_candidate_vector_preserves_original_isolation(self):
+        """Only numeric identity and fixed container HOME/cache extend the baseline."""
+        plan, identity = self.candidate_plan()
+        name = "noctis-scan-" + GENERATION
+        legacy = create_arguments(plan, name)
+        expected = list(legacy)
+        expected[4:4] = ["--user", identity.docker_user]
+        workdir = expected.index("--workdir")
+        expected[workdir + 2:workdir + 2] = ["--env", "HOME=/tmp", "--env", "XDG_CACHE_HOME=/tmp/noctis-cache"]
+        verify_local_execution_identity(plan, identity)
+        self.assertEqual(create_offline_arguments(plan, name, identity), tuple(expected))
+        self.assertEqual([p.stat().st_mode & 0o777 for p in (plan.source, plan.output, plan.reports)],
+                         [0o700, 0o700, 0o700])
+        self.assertNotIn("--group-add", expected)
+
+    def test_candidate_identity_mismatch_and_unsafe_permissions(self):
+        """Reject changed identity, missing/private report child and unreadable policy."""
+        plan, identity = self.candidate_plan()
+        name = "noctis-scan-" + GENERATION
+        for selected in (None, ScannerExecutionIdentity(1 if identity.uid != 1 else 2, identity.gid),
+                         ScannerExecutionIdentity(identity.uid, 1 if identity.gid != 1 else 2)):
+            with self.subTest(selected=selected), self.assertRaises(ScannerExecutionError):
+                create_offline_arguments(plan, name, selected)
+        for path, mode in ((plan.source, 0o755), (plan.reports, 0o750), (plan.output, 0o500),
+                           (self.yaml, 0o200)):
+            original = path.stat().st_mode & 0o777
+            try:
+                path.chmod(mode)
+                with self.subTest(path=path), self.assertRaises(ScannerExecutionError):
+                    create_offline_arguments(plan, name, identity)
+            finally:
+                path.chmod(original)
+        plan.reports.rmdir()
+        with self.assertRaises(ScannerExecutionError):
+            create_offline_arguments(plan, name, identity)
+        plan.reports.symlink_to(plan.source, target_is_directory=True)
+        with self.assertRaises(ScannerExecutionError):
+            create_offline_arguments(plan, name, identity)
+
+    def test_candidate_cannot_be_activated_by_legacy_request(self):
+        """The existing closed wire envelope cannot select the staged corrected profile."""
+        self.request["configuration"]["execution_identity"] = {"uid": 1000, "gid": 1000}
+        self.assertEqual(self.invoke()["errors"][0]["code"], "invalid_configuration")
+        self.factory.assert_not_called()
+        self.assertEqual(list(self.output.iterdir()), [])
 
     def test_raw_exit_and_fixed_vector(self):
         """Use pinned image, isolated mounts and fixed policy; do not classify findings."""

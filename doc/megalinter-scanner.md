@@ -99,3 +99,24 @@ mount ownership. Separate UID-matched diagnostic runs demonstrated
 bounded isolation and an offline Semgrep positive control. Actual
 Trivy operation, the corrected adapter and managed supervision remain
 unqualified; proposed tasks #457–#459 address the discovered gaps.
+
+## ADR-171 local execution-identity foundation
+
+Task #458 adds the closed numeric UID/GID candidate validator and
+a separate corrected-profile argument builder. It checks the selected
+identity against the local effective executor and the private attempt,
+source, output and already-created report child (0700); it also checks
+central YAML readability using the selected numeric owner/group rather
+than supplementary groups. The candidate vector adds only explicit
+--user UID:GID, HOME=/tmp and XDG_CACHE_HOME=/tmp/noctis-cache.
+The exact configured Docker user can be compared separately. None of
+these checks proves daemon UID mapping or effective container credentials.
+
+The existing closed launch request and legacy invocation remain unchanged
+and unqualified; the corrected-profile builder is not dispatched by them.
+Do not use the candidate in operational scanning before #462 binds
+independent authority, actual mapping and durable intent. No implicit
+fallback is provided by the corrected-profile builder. The original
+adapter's POC E compatibility failure remains unresolved operationally.
+Actual image path/cgroup qualification and offline intelligence integration
+remain #462 and #459 work. No historical evidence schema is changed.

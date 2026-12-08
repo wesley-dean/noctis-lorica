@@ -23,7 +23,7 @@ from noctis_lorica.adapters.megalinter_coverage import classify_reports
 from noctis_lorica.adapters.megalinter_identity import (
     DockerImageInspector, _FORMAT, _digest, parse_image_observation,
 )
-from noctis_lorica.central_yaml import checksum_central_yaml
+from noctis_lorica.central_yaml import checksum_central_yaml, observe_central_yaml
 from noctis_lorica.disclosure_guard import guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.git_checkout import private_directory
@@ -44,6 +44,60 @@ _SETTINGS = {"policy", "repository_digest", "local_image_id", "declared_version"
 
 class ScannerExecutionError(ApplicationError):
     """Indicate invalid scanner preparation or unavailable runtime evidence."""
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class ScannerExecutionIdentity:
+    """Represent an explicit non-root numeric scanner identity under ADR-171.
+
+    This candidate is not independent authority or evidence of Docker user
+    namespace mapping. Trusted composition must pin both numbers and
+    independently qualify the actual daemon mapping before execution.
+    """
+
+    uid: int
+    gid: int
+
+    def __post_init__(self) -> None:
+        """Reject root, coercion, negative values and the reserved all-ones ID.
+
+        :raises ScannerExecutionError: Unsupported numeric identity.
+        """
+        for value in (self.uid, self.gid):
+            if type(value) is not int or not 1 <= value <= 4294967294:
+                raise ScannerExecutionError("invalid numeric scanner identity")
+
+    @property
+    def docker_user(self) -> str:
+        """Return the canonical numeric Docker user selector, including group."""
+        return f"{self.uid}:{self.gid}"
+
+
+def parse_execution_identity(value: object) -> ScannerExecutionIdentity:
+    """Validate only the closed explicit UID/GID selection; never infer defaults.
+
+    :param value: Independently selected decoded candidate object.
+    :returns: Immutable candidate identity, not an authorization grant.
+    :raises ScannerExecutionError: Missing, extra or invalid fields.
+    """
+    if type(value) is not dict or set(value) != {"uid", "gid"}:
+        raise ScannerExecutionError("invalid scanner identity fields")
+    return ScannerExecutionIdentity(value["uid"], value["gid"])
+
+
+def verify_configured_user(identity: ScannerExecutionIdentity, observed: object) -> None:
+    """Compare the created container's configured user to the exact selection.
+
+    This checks Docker configuration metadata only. It does not establish
+    effective kernel credentials, supplementary groups or host ID mapping.
+
+    :param identity: Independently selected numeric identity.
+    :param observed: Decoded Config.User string from the exact created container.
+    :raises ScannerExecutionError: Missing or mismatched configured identity.
+    """
+    if (type(identity) is not ScannerExecutionIdentity or type(observed) is not str
+            or observed != identity.docker_user):
+        raise ScannerExecutionError("created scanner user mismatch")
 
 
 class DockerScanRuntime:
@@ -223,6 +277,65 @@ def _verify_yaml(plan: ScanPlan, expected: str) -> None:
         raise ScannerExecutionError("central scanner configuration changed")
 
 
+def verify_local_execution_identity(plan: ScanPlan, identity: ScannerExecutionIdentity) -> None:
+    """Corroborate the selected identity against private local mount metadata.
+
+    The report child must already exist. Require the same numeric identity
+    as the trusted local executor and all private attempt directories.
+    Check central YAML readability using only the selected UID and primary
+    GID, not ambient supplementary groups. Do not change any ownership or
+    mode. Trusted ancestry and stable mounts remain caller responsibilities.
+    These local checks cannot establish daemon mapping, ACL behavior inside
+    the container, effective credentials or independent authorization.
+
+    :param plan: Checked launch plan with its freshly allocated report child.
+    :param identity: Explicit independently selected numeric identity.
+    :raises ScannerExecutionError: Incompatible or unavailable local metadata.
+    """
+    try:
+        if (type(plan) is not ScanPlan or type(identity) is not ScannerExecutionIdentity
+                or (identity.uid, identity.gid) != (os.geteuid(), os.getegid())):
+            raise ScannerExecutionError("scanner execution identity differs from executor")
+        for path in (plan.source.parent, plan.source, plan.output, plan.reports):
+            private_directory(path)
+            info = path.lstat()
+            if ((info.st_uid, info.st_gid) != (identity.uid, identity.gid)
+                    or stat.S_IMODE(info.st_mode) != 0o700):
+                raise ScannerExecutionError("scanner execution directory identity differs")
+        path = observe_central_yaml(plan.policy.config_path, plan.yaml_roots())
+        info = path.lstat()
+        if info.st_uid == identity.uid:
+            readable = info.st_mode & stat.S_IRUSR
+        elif info.st_gid == identity.gid:
+            readable = info.st_mode & stat.S_IRGRP
+        else:
+            readable = info.st_mode & stat.S_IROTH
+        if not readable:
+            raise ScannerExecutionError("central scanner YAML not readable by selected identity")
+    except (ApplicationError, OSError, RuntimeError, TypeError, ValueError):
+        raise ScannerExecutionError("local scanner execution identity unavailable or incompatible") from None
+
+
+def create_offline_arguments(plan: ScanPlan, name: str,
+                             identity: ScannerExecutionIdentity) -> tuple[str, ...]:
+    """Build the ADR-171 candidate vector with no implicit identity fallback.
+
+    This local foundation does not dispatch a container. Task #462 must
+    bind the identity to the original authority and durable intent and
+    independently qualify actual daemon mapping, image paths and effective
+    credentials before this vector is admitted in the managed runtime.
+    Never substitute the legacy vector if candidate validation fails.
+
+    :param plan: Checked launch plan with its freshly allocated report child.
+    :param name: Deterministic generation-specific container name.
+    :param identity: Explicit independently selected numeric identity.
+    :returns: Fixed candidate Docker create arguments.
+    :raises ScannerExecutionError: Invalid or incompatible candidate identity.
+    """
+    verify_local_execution_identity(plan, identity)
+    return _create_arguments(plan, name, identity)
+
+
 def create_arguments(plan: ScanPlan, name: str) -> tuple[str, ...]:
     """Build the fixed direct Docker create vector for one pinned scanner.
 
@@ -235,9 +348,26 @@ def create_arguments(plan: ScanPlan, name: str) -> tuple[str, ...]:
     :param name: Deterministic generation-specific container name.
     :returns: Fixed Docker container-create argument vector.
     """
+    return _create_arguments(plan, name, None)
+
+
+def _create_arguments(plan: ScanPlan, name: str,
+                      identity: ScannerExecutionIdentity | None) -> tuple[str, ...]:
+    """Assemble shared fixed selectors for the legacy or checked candidate vector.
+
+    Only the legacy wrapper selects None. The corrected-profile wrapper
+    requires an explicit checked identity; it cannot fall back to legacy.
+
+    :param plan: Checked launch plan.
+    :param name: Deterministic container name.
+    :param identity: Checked candidate identity or legacy-only None.
+    :returns: Fixed Docker create vector without arbitrary argument injection.
+    """
     resources = plan.policy.resources
+    user = () if identity is None else ("--user", identity.docker_user)
+    home = () if identity is None else ("--env", "HOME=/tmp", "--env", "XDG_CACHE_HOME=/tmp/noctis-cache")
     return (
-        "container", "create", "--name", name, "--pull=never", "--restart=no",
+        "container", "create", "--name", name, *user, "--pull=never", "--restart=no",
         "--network=none", "--ipc=private", "--cap-drop=ALL", "--security-opt=no-new-privileges",
         "--log-driver=none", "--cpus", str(resources.cpu_count),
         "--memory", str(resources.memory_mib) + "m", "--memory-swap", str(resources.memory_mib) + "m",
@@ -245,7 +375,7 @@ def create_arguments(plan: ScanPlan, name: str) -> tuple[str, ...]:
         "--mount", _mount(plan.source, "/tmp/lint", readonly=True),
         "--mount", _mount(Path(plan.policy.config_path), "/etc/noctis/central.yml", readonly=True),
         "--mount", _mount(plan.reports, "/tmp/noctis-reports", readonly=False),
-        "--workdir", "/tmp/lint",
+        "--workdir", "/tmp/lint", *home,
         "--env", "DEFAULT_WORKSPACE=/tmp/lint",
         "--env", "MEGALINTER_CONFIG=/etc/noctis/central.yml",
         "--env", "REPORT_OUTPUT_FOLDER=/tmp/noctis-reports",
