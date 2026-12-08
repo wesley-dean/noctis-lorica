@@ -203,10 +203,12 @@ def prepare_scan(request: dict) -> ScanPlan:
     """
     try:
         config, params = request["configuration"], request["parameters"]
-        if set(config) != _SETTINGS or type(config["runtime"]) is not dict or set(config["runtime"]) != {
+        if set(config) not in (_SETTINGS, _SETTINGS | {"offline_handoff"}) or type(config["runtime"]) is not dict or set(config["runtime"]) != {
                 "executable", "socket", "config_directory"}:
             raise ScannerExecutionError("invalid scanner launch fields")
         policy = parse_megalinter_settings(config["policy"])
+        if "offline_handoff" in config and policy.prepared_intelligence is None:
+            raise ScannerExecutionError("offline handoff requires prepared intelligence")
         digest, local_id = _digest(config["repository_digest"]), _digest(config["local_image_id"])
         if policy.digest is not None and policy.digest != digest:
             raise ScannerExecutionError("configured scanner digest changed")
@@ -477,13 +479,17 @@ def execute_raw(plan: ScanPlan, request: dict, runtime: DockerScanRuntime) -> Ra
     return RawScanEvidence(stage, exit_code, timed_out, cleanup, name, container_id, reports, unchanged)
 
 
-def _write_evidence(plan: ScanPlan, request: dict, evidence: RawScanEvidence) -> None:
+def _write_evidence(plan: ScanPlan, request: dict, evidence: RawScanEvidence, *,
+                    intelligence: dict | None = None) -> None:
     """Write one protected raw record outside the scanner-mounted report tree.
 
     The caller owns exclusive stable output-root ancestry. Exclusive
     no-follow creation prevents replacing a prior record. Interruption may
     leave an incomplete record; the reader must validate before trusting it.
     This is transient workspace evidence, not a durable generation manifest.
+    The separately supervised profile adds version-two selected/observed
+    intelligence and exact independent observation records; legacy raw
+    evidence retains its original closed version-one representation.
     """
     private_directory(plan.output)
     record = {"schema_version": 1,
@@ -495,6 +501,8 @@ def _write_evidence(plan: ScanPlan, request: dict, evidence: RawScanEvidence) ->
               "execution_identity": asdict(plan.policy.execution_identity),
               "report_path": REPORT_NAME,
               "process": asdict(evidence)}
+    if intelligence is not None:
+        record.update(schema_version=2, offline_intelligence=intelligence)
     guard_nonsecret_json(record)
     data = json.dumps(record, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("ascii")
     descriptor = os.open(plan.output / RAW_EVIDENCE_NAME,
@@ -506,7 +514,7 @@ def _write_evidence(plan: ScanPlan, request: dict, evidence: RawScanEvidence) ->
 
 
 def execute_request(document: bytes, environment: Mapping[str, str], *,
-                    runtime_factory: Callable = DockerScanRuntime) -> tuple[bytes, int]:
+                    runtime_factory: Callable = DockerScanRuntime, clock=None) -> tuple[bytes, int]:
     """Execute one validated scan and return a conservative correlated response.
 
     Retain raw evidence separately before attempting ADR-106 classification.
@@ -517,6 +525,7 @@ def execute_request(document: bytes, environment: Mapping[str, str], *,
     :param document: Complete bounded request bytes.
     :param environment: Explicit plugin environment; scanner credential is prohibited.
     :param runtime_factory: Trusted local-runtime construction collaborator.
+    :param clock: Optional trusted UTC clock for offline fixture verification.
     :returns: Validated correlated response and outcome-consistent exit status.
     """
     request = parse_observation_request(document)
@@ -533,8 +542,15 @@ def execute_request(document: bytes, environment: Mapping[str, str], *,
                 plan = prepare_scan(request)
                 runtime = runtime_factory(plan.executable, plan.socket, plan.config_directory)
                 code = "operation_failed"
-                evidence = execute_raw(plan, request, runtime)
-                _write_evidence(plan, request, evidence)
+                intelligence = None
+                if "offline_handoff" in request["configuration"]:
+                    from noctis_lorica.adapters.megalinter_supervised import execute_supervised_raw
+                    from noctis_lorica.consumer_evidence import _now
+                    evidence, intelligence = execute_supervised_raw(
+                        plan, request, document, runtime, clock=_now if clock is None else clock)
+                else:
+                    evidence = execute_raw(plan, request, runtime)
+                _write_evidence(plan, request, evidence, intelligence=intelligence)
                 if (evidence.stage == "exited" and evidence.cleanup == "confirmed"
                         and not evidence.timed_out and evidence.configuration_unchanged is True):
                     code = "incomplete"

@@ -15,7 +15,7 @@ from noctis_lorica.run_header import _canonical, _hash
 from noctis_lorica.storage_preflight import _root_path
 
 
-class ScanSupervisionError(ApplicationError):
+class ScanRuntimeError(ApplicationError):
     """Indicate unavailable or unsafe protected supervisor observations."""
 
 
@@ -38,7 +38,7 @@ class ProtectedScanSupervisor:
         if (self.directory.resolve(strict=True) != self.directory
                 or not stat.S_ISDIR(info.st_mode) or info.st_mode & 0o022
                 or info.st_uid not in (0, os.geteuid())):
-            raise ScanSupervisionError("invalid supervisor observation directory")
+            raise ScanRuntimeError("invalid supervisor observation directory")
         return info.st_dev, info.st_ino
 
     def __call__(self, query):
@@ -48,11 +48,11 @@ class ProtectedScanSupervisor:
         :returns: Current candidate observation for independent runtime validation.
         """
         if self._check() != self._identity:
-            raise ScanSupervisionError("supervisor observation directory changed")
+            raise ScanRuntimeError("supervisor observation directory changed")
         path = self.directory / (_hash(_canonical(query)) + ".json")
         resolved, raw = _read_file(path, protected=True)
         if resolved != path:
-            raise ScanSupervisionError("linked supervisor observation")
+            raise ScanRuntimeError("linked supervisor observation")
         if self._check() != self._identity:
-            raise ScanSupervisionError("supervisor observation directory changed")
+            raise ScanRuntimeError("supervisor observation directory changed")
         return _decode(raw)

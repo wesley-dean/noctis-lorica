@@ -150,7 +150,7 @@ def read_phase_authority(*, scope, path, pin, directory, clock, known=()):
     :param directory: Protected digest-named issuer evidence directory.
     :param clock: Trusted current UTC clock collaborator.
     :param known: Explicit known values for disclosure checking.
-    :returns: Fresh decoded, corroborated administrative authority.
+    :returns: Fresh corroborated authority and earliest issuer/authority expiry.
     :raises ApplicationError: Unavailable or inconsistent evidence.
     """
     value = _protected(path, pin, known)
@@ -161,6 +161,7 @@ def read_phase_authority(*, scope, path, pin, directory, clock, known=()):
             or _canonical(value["scope"]) != _canonical(asdict(scope))):
         raise PhaseAuthorityError("independent phase scope mismatch")
     _, end = _interval(value["issued_at"], value["expires_at"], clock())
+    valid_until = end
     _identifier(value["supervisor_id"])
     selection = _object(value["selection"], ("configuration_sha256", "plugin_identity_sha256",
                         "control_directory", "nonsecret", "forge_scopes", "discovery", "scan"))
@@ -181,6 +182,7 @@ def read_phase_authority(*, scope, path, pin, directory, clock, known=()):
         _, expires = _interval(proof["observed_at"], proof["expires_at"], clock())
         if expires > end:
             raise PhaseAuthorityError("phase evidence outlives authority")
+        valid_until = min(valid_until, expires)
         fields = {"system_id", "record_id"}
         if claim == "protection":
             fields |= {"supervisor_id", "ownership_control_id", "retention_control_id",
@@ -199,7 +201,7 @@ def read_phase_authority(*, scope, path, pin, directory, clock, known=()):
             _identifier(item)
         if "supervisor_id" in basis and basis["supervisor_id"] != value["supervisor_id"]:
             raise PhaseAuthorityError("phase supervisor mismatch")
-    return value
+    return value, valid_until
 
 
 class PhaseAuthority:
@@ -265,7 +267,7 @@ class PhaseAuthority:
         """Read current independently pinned authority and issuer observations."""
         return read_phase_authority(scope=self.scope, path=self._path, pin=self._pin,
                                     directory=self._directory, clock=self._clock,
-                                    known=self._known)
+                                    known=self._known)[0]
 
     def _current(self):
         """Reobserve local storage, exact configuration and installed plugin content."""

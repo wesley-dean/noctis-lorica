@@ -13,7 +13,6 @@ import json
 import re
 from dataclasses import asdict
 from datetime import timedelta
-from pathlib import Path
 
 from noctis_lorica.consumer_evidence import _interval, _now, _time
 from noctis_lorica.disclosure_guard import guard_nonsecret_json
@@ -122,14 +121,16 @@ class OfflineScanHandoff:
             self._workspace = source.parent
             self._identity = identity
             self._pins = pins
-            self._value = _canonical(self._authority())
+            value, self._valid_until = self._authority()
+            self._value = _canonical(value)
         except (ApplicationError, OSError, RuntimeError, TypeError, ValueError, KeyError):
             raise OfflineHandoffError("independent offline scanner selection rejected") from None
 
     def _authority(self):
         """Reread current authority and corroborate exact request-relevant selection."""
-        value = read_phase_authority(scope=self._scope, path=self._path, pin=self._pin,
-                                     directory=self._directory, clock=self._clock)
+        value, valid_until = read_phase_authority(
+            scope=self._scope, path=self._path, pin=self._pin,
+            directory=self._directory, clock=self._clock)
         request = json.loads(self._request)
         config, params = request["configuration"], request["parameters"]
         scan = value["selection"]["scan"]
@@ -152,7 +153,12 @@ class OfflineScanHandoff:
                 or _canonical(row["image"]) != _canonical(image)
                 or _canonical(row["expected_analyzers"]) != _canonical(params["expected_analyzers"])):
             _reject()
-        return value
+        return value, valid_until
+
+    @property
+    def valid_until(self):
+        """Return the earliest selected administrative record expiry in UTC."""
+        return self._valid_until
 
     def current(self):
         """Return current exact administrative authority, not an operational grant.
@@ -160,7 +166,8 @@ class OfflineScanHandoff:
         :returns: False on any missing, changed, expired or mismatched evidence.
         """
         try:
-            return _canonical(self._authority()) == self._value
+            value, until = self._authority()
+            return _canonical(value) == self._value and until == self._valid_until
         except Exception:
             return False
 
@@ -208,7 +215,8 @@ class OfflineScanHandoff:
                 _reject()
             _identifier(proof["record_id"])
             start, end = _interval(proof["observed_at"], proof["expires_at"], self._clock())
-            if (end > _time(value["expires_at"]) or end - start > timedelta(minutes=5)
+            if (end > self._valid_until or end > _time(value["expires_at"])
+                    or end - start > timedelta(minutes=5)
                     or not self.current()):
                 _reject()
             return proof

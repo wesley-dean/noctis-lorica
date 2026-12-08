@@ -46,11 +46,7 @@ from noctis_lorica.scan_portfolio import (
 )
 from noctis_lorica.scan_workers import ScanJob
 from noctis_lorica.source_reconciliation import SourceObservation
-from noctis_lorica.scan_supervision import ProtectedScanSupervisor
-
-
-class ScanRuntimeError(ApplicationError):
-    """Indicate unavailable or unresolved independently selected scan work."""
+from noctis_lorica.scan_supervision import ProtectedScanSupervisor, ScanRuntimeError
 
 
 @dataclass(frozen=True, slots=True, repr=False)
