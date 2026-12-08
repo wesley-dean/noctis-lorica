@@ -111,6 +111,17 @@ class RescanRuntimeTests(unittest.TestCase):
         changed["scan"]["execution_identity"] = {"uid": 1001, "gid": 1000}
         self.assertNotEqual(original, rescan_selection_sha256(self.f.value["scope"], changed))
 
+    def test_intelligence_selection_is_part_of_derived_intent(self):
+        """The full compact intelligence selection remains in the derived projection."""
+        original = rescan_selection_sha256(self.f.value["scope"], self.f.value["selection"])
+        changed = copy.deepcopy(self.f.value["selection"])
+        changed["scan"]["prepared_intelligence"] = {"schema_version": 1, "minimum_free_bytes": 1,
+                                                     "analyzers": {"fixture": {"sha256": "a" * 64}}}
+        pinned = rescan_selection_sha256(self.f.value["scope"], changed)
+        self.assertNotEqual(original, pinned)
+        changed["scan"]["prepared_intelligence"]["analyzers"]["fixture"]["sha256"] = "b" * 64
+        self.assertNotEqual(pinned, rescan_selection_sha256(self.f.value["scope"], changed))
+
     def test_selection_withdrawal_and_unavailable_revision(self):
         """Reject wrong selection and lost protection, then fail an actual unavailable checkout."""
         old = self.row["expected_analyzers"]

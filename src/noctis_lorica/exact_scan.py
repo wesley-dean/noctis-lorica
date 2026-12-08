@@ -225,6 +225,10 @@ def scan_exact_revision(
                 "expected_analyzers": list(expected_analyzers),
             },
         }
+        # The complete operator-owned policy includes the compact intelligence
+        # references, when configured; original selection and the independent
+        # last-mile request guard both compare that exact request. The active
+        # raw adapter refuses the prepared profile until supervised integration.
         raw = _encode(request)
         parse_observation_request(raw)
         guard_nonsecret_json(request)

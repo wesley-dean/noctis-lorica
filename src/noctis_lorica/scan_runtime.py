@@ -147,6 +147,8 @@ class ScanRuntime:
             self._document = self._authority.document()
             self._selection = self._document["selection"]
             self._policy = self._selection["scan"]
+            if "prepared_intelligence" in self._policy:
+                raise ScanRuntimeError("managed prepared intelligence execution is not enabled")
             self._execution_identity = parse_execution_identity(self._policy["execution_identity"])
             self._header, self._inventory = self._authority.header, self._authority.inventory
             self._rows = {row["project_id"]: row for row in self._policy["projects"]}

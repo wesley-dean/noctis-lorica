@@ -29,6 +29,7 @@ from noctis_lorica.run_store import RunStore
 from noctis_lorica.scan_evidence import unresolved_evidence
 from noctis_lorica.source_reconciliation import SourceObservation
 from test_checkpoint import start
+from test_intelligence_selection import trivy_selection
 from test_managed_discovery import TIME
 
 import test_managed_discovery
@@ -165,7 +166,9 @@ class PhaseAuthorityTests(unittest.TestCase):
                 else:
                     basis.update(inventory_authority_record_id="inventory", resource_budget_record_id="budget",
                                  daemon_control_id="daemon")
-            proof = {"schema_version": 1, "scope": asdict(self.scope), "claim": claim, "issuer": "fixture-issuer",
+            if claim == "phase_policy" and value["schema_version"] == 2:
+                basis["intelligence_control_id"] = "fixture-intelligence-control"
+            proof = {"schema_version": value["schema_version"], "scope": asdict(self.scope), "claim": claim, "issuer": "fixture-issuer",
                      "observed_at": _START, "expires_at": _END, "basis": basis,
                      "observation": _projection(value, claim)}
             if edit:
@@ -383,6 +386,44 @@ class PhaseAuthorityTests(unittest.TestCase):
         self.value = {"schema_version": 1, "scope": asdict(self.scope), "issued_at": _START, "expires_at": _END,
                       "supervisor_id": "supervisor", "selection": selection, "evidence": {}}
         return header, inventory, candidate, record, row
+
+    def test_prepared_intelligence_bound_to_original_scan_intent(self):
+        """Select new exact metadata under v2 without enabling managed execution."""
+        temporary = tempfile.TemporaryDirectory(dir=Path.home())
+        self.addCleanup(temporary.cleanup)
+        pins = trivy_selection(Path(temporary.name))
+        configured = next(i["configuration"] for i in self.f.settings["instances"]
+                          if i["id"] == "scanner-one")
+        configured.update(image="ghcr.io/oxsecurity/megalinter-security",
+                          prepared_intelligence=pins)
+        header, _, _, record, _ = self.scan_selection()
+        self.value["schema_version"] = 2
+        self.value["selection"]["scan"]["prepared_intelligence"] = copy.deepcopy(pins)
+        selected = self.build()
+        self.assertEqual(selected.header, header)
+        self.assertEqual(selected.document()["selection"]["scan"]["prepared_intelligence"], pins)
+        self.assertEqual(selected.scanner_identity(record.project_id).selected.settings.prepared_intelligence,
+                         _canonical(pins))
+        saved = copy.deepcopy(self.value)
+        self.value["schema_version"] = 1
+        del self.value["selection"]["scan"]["prepared_intelligence"]
+        with self.assertRaises(PhaseAuthorityError):
+            self.build()
+        self.value = copy.deepcopy(saved)
+        self.value["selection"]["scan"]["prepared_intelligence"]["minimum_free_bytes"] = 2
+        with self.assertRaises(PhaseAuthorityError):
+            self.build()
+        self.value = copy.deepcopy(saved)
+        self.value["selection"]["scan"]["projects"][0]["expected_analyzers"] = ["REPOSITORY_SEMGREP"]
+        with self.assertRaises(PhaseAuthorityError):
+            self.build()
+        self.value = copy.deepcopy(saved)
+        self.now = datetime(2026, 12, 5, 21, 30, tzinfo=timezone.utc)
+        with self.assertRaises(PhaseAuthorityError):
+            self.build()
+        # Historical bytes remain readable after the selected intelligence expires.
+        self.assertEqual(RunStore(self.identity, validate_plugin_settings=self.f.validate_settings).load(
+            header.run_id, expected_sha256=header.sha256), header)
 
     def test_scan_scope_and_actual_checkout_grant(self):
         """Select complete exact original inventory, YAML and running scan; deny cross-phase access."""

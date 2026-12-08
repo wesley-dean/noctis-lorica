@@ -20,6 +20,7 @@ from noctis_lorica.observation_protocol import parse_observation_response
 from noctis_lorica.plugin_manifest import parse_manifest
 from noctis_lorica.plugin_runner import InvocationTimeout
 from noctis_lorica.scanner_execution_identity import ScannerExecutionIdentityError
+from test_intelligence_selection import trivy_selection
 
 IMAGE = "example/scanner"
 DIGEST = "sha256:" + "a" * 64
@@ -205,6 +206,20 @@ class ScannerAdapterTests(unittest.TestCase):
         plan.reports.symlink_to(plan.source, target_is_directory=True)
         with self.assertRaises(ScannerExecutionError):
             create_offline_arguments(plan, name, identity)
+
+    def test_prepared_intelligence_wire_is_dormant(self):
+        """Exact compact selection is validated, but no legacy invocation is allowed."""
+        pins = trivy_selection(self.root)
+        self.request["configuration"]["policy"].update(
+            image="ghcr.io/oxsecurity/megalinter-security", prepared_intelligence=pins)
+        self.request["parameters"]["expected_analyzers"] = ["REPOSITORY_TRIVY"]
+        self.assertIsNotNone(prepare_scan(self.request).policy.prepared_intelligence)
+        self.invoke()
+        self.runtime.command.assert_not_called()
+        self.assertFalse((self.output / REPORT_NAME).exists())
+        self.request["parameters"]["expected_analyzers"] = ["REPOSITORY_SEMGREP"]
+        with self.assertRaises(ScannerExecutionError):
+            prepare_scan(self.request)
 
     def test_candidate_cannot_be_activated_by_legacy_request(self):
         """The existing closed wire envelope cannot select the staged corrected profile."""

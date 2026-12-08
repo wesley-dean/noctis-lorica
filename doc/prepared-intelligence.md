@@ -137,3 +137,11 @@ Semgrep and Trivy versions, native intelligence, offline behavior,
 independent supervision and individual SARIF. No automatic acquisition,
 distribution, cleanup, Grype expansion or production qualification
 is introduced here.
+
+[ADR-172](adr/ADR-172-bind-prepared-intelligence-references-to-independent-scan-intent.md) and the
+[reference selection contract](intelligence-selection.md) define the
+separate compact pins and protected digest-named retention for #471.
+The original header and current scan authority retain the reference
+intent rather than embedding full canonical snapshot records into the
+1 MiB common executable request. Task #472 supplies the supervised
+execution handoff and #468 activates managed publication integration.

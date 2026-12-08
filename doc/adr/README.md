@@ -1054,3 +1054,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-169: Bound Operator-Assisted MVP and Defer Advanced Orchestration](ADR-169-bound-operator-assisted-mvp-and-defer-advanced-orchestration.md)
 - [ADR-170: Install Reference Native Consumer Identity](ADR-170-install-reference-native-consumer-identity.md)
 - [ADR-171: Establish Offline Scanner Execution and Prepared Intelligence](ADR-171-establish-offline-scanner-execution-and-prepared-intelligence.md)
+- [ADR-172: Bind Prepared Intelligence References to Independent Scan Intent](ADR-172-bind-prepared-intelligence-references-to-independent-scan-intent.md)
