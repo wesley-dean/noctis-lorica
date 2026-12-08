@@ -1,4 +1,4 @@
-"""Define immutable generation identity and the version-one manifest contract.
+"""Define immutable generation identity and versioned scan manifest contracts.
 
 ADR-090 specifies the trusted provenance record outside the original report
 tree. This pure boundary validates declarations and their consistency; it
@@ -17,17 +17,19 @@ from noctis_lorica.deployment_loader import _decode
 from noctis_lorica.disclosure_guard import guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.observation_protocol import _COMPLETE, _REASONS, _digest, _identity, _path, _text, _token
+from noctis_lorica.scanner_execution_identity import parse_execution_identity
 
 MAX_MANIFEST_BYTES = 16 * 1024 * 1024
 MAX_INVENTORY_ENTRIES = 100_000
 MAX_ANALYZERS = 10_000
 MAX_SAFE_INTEGER = 9_007_199_254_740_991
 
-_FIELDS = frozenset({
+_FIELDS_V1 = frozenset({
     "schema_version", "deployment_id", "run_id", "project_id", "scanner_instance_id",
     "generation_id", "source", "plugin", "tool", "configuration", "scope", "started_at",
     "finished_at", "execution", "outcome", "analyzers", "artifacts", "inventory",
 })
+_FIELDS_V2 = _FIELDS_V1 | {"execution_identity"}
 
 
 class ManifestValidationError(ApplicationError):
@@ -206,7 +208,7 @@ def _provenance(value: dict) -> GenerationIdentity:
     return identity
 
 
-def _coverage(value: dict) -> dict[str, dict]:
+def _coverage(value: dict, *, version: int = 1) -> dict[str, dict]:
     """Validate expected analyzer coverage and conservative attempt outcomes.
 
     Failure without a trustworthy scanner result retains unknown observations
@@ -227,9 +229,12 @@ def _coverage(value: dict) -> dict[str, dict]:
     if outcome != "failure" and execution == "unknown":
         raise ManifestValidationError("unknown execution cannot establish structured observation")
     records = {}
+    analyzer_fields = {"analyzer_id", "status", "reason", "findings_count", "sarif_supported",
+                       "analyzer_version", "rule_version", "database_version"}
+    if version == 2:
+        analyzer_fields.add("intelligence_sha256")
     for item in _array(value["analyzers"], MAX_ANALYZERS):
-        row = _object(item, {"analyzer_id", "status", "reason", "findings_count", "sarif_supported",
-                             "analyzer_version", "rule_version", "database_version"})
+        row = _object(item, analyzer_fields)
         analyzer = _text(row["analyzer_id"])
         status, count, support = row["status"], row["findings_count"], row["sarif_supported"]
         if (type(status) is not str or status not in _REASONS or row["reason"] != _REASONS[status]
@@ -247,6 +252,8 @@ def _coverage(value: dict) -> dict[str, dict]:
         for key in ("analyzer_version", "rule_version", "database_version"):
             if row[key] is not None:
                 _text(row[key])
+        if version == 2 and row["intelligence_sha256"] is not None:
+            _digest(row["intelligence_sha256"])
         records[analyzer] = row
     if list(records) != expected:
         raise ManifestValidationError("missing, unexpected or reordered analyzer coverage")
@@ -356,18 +363,24 @@ def build_manifest(value: object, *, known_credentials: tuple[str, ...] = ()) ->
     are inspected. Known credentials already available to the authorized
     caller may be supplied for the existing bounded disclosure guard.
 
-    :param value: Decoded version-one manifest declaration.
+    :param value: Decoded version-one or version-two manifest declaration.
     :param known_credentials: Explicit known credential values, never persisted.
     :returns: Validated canonical manifest record and identity.
     :raises ManifestValidationError: Invalid declaration, limit or disclosure.
     """
     try:
         guard_nonsecret_json(value, known_credentials=known_credentials)
-        manifest = _object(value, _FIELDS)
-        if type(manifest["schema_version"]) is not int or manifest["schema_version"] != 1:
+        if type(value) is not dict or type(value.get("schema_version")) is not int:
             raise ManifestValidationError("unsupported manifest schema version")
+        version = value["schema_version"]
+        fields = {1: _FIELDS_V1, 2: _FIELDS_V2}.get(version)
+        if fields is None:
+            raise ManifestValidationError("unsupported manifest schema version")
+        manifest = _object(value, fields)
+        if version == 2:
+            parse_execution_identity(manifest["execution_identity"])
         identity = _provenance(manifest)
-        records = _coverage(manifest)
+        records = _coverage(manifest, version=version)
         inventory = _inventory(manifest["inventory"])
         _artifacts(manifest["artifacts"], records, inventory)
         document = json.dumps(manifest, sort_keys=True, ensure_ascii=True, separators=(",", ":"),
@@ -380,7 +393,7 @@ def build_manifest(value: object, *, known_credentials: tuple[str, ...] = ()) ->
 
 
 def parse_manifest(document: bytes, *, known_credentials: tuple[str, ...] = ()) -> ScanManifest:
-    """Strictly decode bounded UTF-8 JSON and validate the version-one declaration.
+    """Strictly decode bounded UTF-8 JSON and validate a supported declaration.
 
     Duplicate members, invalid Unicode and nonfinite numbers fail closed.
     Accepted noncanonical formatting is represented by canonical bytes;

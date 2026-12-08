@@ -37,6 +37,9 @@ class RunOrchestrationTests(unittest.TestCase):
         self.f = fixture.f
         self.f.f.settings["instances"][0]["accounts"] = self.f.f.settings["instances"][0]["accounts"][:1]
         fixture.install(multiple=partial, partial=partial)
+        scanner = next(item for item in self.f.f.settings["instances"]
+                       if item["id"] == "scanner-one")
+        scanner["configuration"]["execution_identity"] = {"uid": 1000, "gid": 1000}
         self.f.value = self.f.discovery_selection()
         self.f.build()
         self.partial = partial

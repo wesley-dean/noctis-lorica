@@ -91,6 +91,20 @@ class ReportInventoryTests(unittest.TestCase):
         self.assertEqual(test_report_staging.contents(staged.reports), before)
         self.assertFalse((staged.directory / "manifest.json").exists())
 
+    def test_version_two_execution_and_intelligence_provenance(self):
+        """Construct v2 only when trusted execution identity is explicitly supplied."""
+        staged = self.f.stage()
+        provenance = copy.deepcopy(self.provenance)
+        provenance["execution_identity"] = {"uid": 1000, "gid": 1000}
+        manifest = self.build(staged, provenance=provenance, intelligence={
+            "SEMGREP": {"analyzer_version": "1", "intelligence_sha256": "d" * 64},
+        })
+        document = manifest.document()
+        self.assertEqual(document["schema_version"], 2)
+        self.assertEqual(document["execution_identity"], {"uid": 1000, "gid": 1000})
+        self.assertEqual(document["analyzers"][0]["intelligence_sha256"], "d" * 64)
+        self.assertEqual(self.verify(staged, manifest), manifest)
+
     def test_modified_extra_missing(self):
         """Detect changed bytes of equal size and unreferenced missing/extra entries."""
         staged = self.f.stage()

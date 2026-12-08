@@ -67,11 +67,14 @@ class MegaLinterConfigurationTests(unittest.TestCase):
                                                "reports": "read-write"})
         self.assertEqual((parsed.resources.cpu_count, parsed.resources.memory_mib, parsed.resources.pids_limit),
                          (2, 4096, 256))
+        self.assertIsNone(parsed.execution_identity)
         self.assertEqual(self.config, original)
         digest = "sha256:" + "a" * 64
         selected = parse_megalinter_settings({"image": "registry.example:5000/team/scanner",
-                                             "digest": digest, "config_path": str(self.central)})
+                                             "digest": digest, "config_path": str(self.central),
+                                             "execution_identity": {"uid": 1000, "gid": 1001}})
         self.assertEqual(selected.image_reference, "registry.example:5000/team/scanner@" + digest)
+        self.assertEqual((selected.execution_identity.uid, selected.execution_identity.gid), (1000, 1001))
         validate_megalinter_settings(self.config)
 
     def test_resource_and_image_rejections(self) -> None:
@@ -86,6 +89,9 @@ class MegaLinterConfigurationTests(unittest.TestCase):
                 {"resources": {"cpu_count": True, "memory_mib": 4096, "pids_limit": 256}},
                 {"resources": {"cpu_count": 1, "memory_mib": 0, "pids_limit": 256}},
                 {"resources": {"cpu_count": 1, "memory_mib": 4096}},
+                {"execution_identity": {"uid": 0, "gid": 1000}},
+                {"execution_identity": {"uid": 1000, "gid": "1000"}},
+                {"execution_identity": {"uid": 1000, "gid": 1000, "name": "scanner"}},
                 {"timeout_seconds": 600}, {"config_path": "relative.yml"},
                 {"config_path": "/etc/../central.yml"}, {"config_path": "/etc//central.yml"}):
             with self.subTest(change=change), self.assertRaises(MegaLinterSettingsError):

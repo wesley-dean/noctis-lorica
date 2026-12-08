@@ -39,6 +39,7 @@ from noctis_lorica.registry_mutation import JsonRegistryWriter
 from noctis_lorica.registry_reader import JsonRegistryReader, _root, _child
 from noctis_lorica.repository_policy import RepositoryPolicyDecision, evaluate_repository_scope
 from noctis_lorica.run_header import _canonical, _hash
+from noctis_lorica.scanner_execution_identity import parse_execution_identity
 from noctis_lorica.scan_evidence import published_evidence
 from noctis_lorica.scan_manifest import GenerationIdentity, parse_manifest
 from noctis_lorica.scan_portfolio import (
@@ -146,6 +147,7 @@ class ScanRuntime:
             self._document = self._authority.document()
             self._selection = self._document["selection"]
             self._policy = self._selection["scan"]
+            self._execution_identity = parse_execution_identity(self._policy["execution_identity"])
             self._header, self._inventory = self._authority.header, self._authority.inventory
             self._rows = {row["project_id"]: row for row in self._policy["projects"]}
             self._candidates = self._authority._candidate_rows()
@@ -201,7 +203,9 @@ class ScanRuntime:
                      "supervisor_id": self._document["supervisor_id"], "claim": claim,
                      "project_id": project, "generation": None if generation is None else asdict(generation),
                      "attempt_id": attempt, "workspace": None if workspace is None else str(workspace.directory),
-                     "related_generation": None if related is None else asdict(related)}
+                     "related_generation": None if related is None else asdict(related),
+                     "execution_identity": (asdict(self._execution_identity)
+                                            if claim == "execution_identity" else None)}
             proof = self._supervision(_decode(_canonical(query)))
             guard_nonsecret_json(proof, known_credentials=self._known)
             if (type(proof) is not dict or set(proof) != {"schema_version", "query", "record_id",
@@ -386,10 +390,14 @@ class ScanRuntime:
                 if workspace is not None and generation == self._jobs[project].generation:
                     selected = self._identities[project]
                     document = manifest.document()
-                    if (document["tool"]["image_digest"] != selected.manifest_image_digest
+                    if (document["schema_version"] != 2
+                            or document["execution_identity"] != asdict(self._execution_identity)
+                            or document["tool"]["image_digest"] != selected.manifest_image_digest
                             or document["configuration"]["sha256"] != selected.configuration_sha256
                             or evidence["expected_analyzers"] != self._rows[project]["expected_analyzers"]):
-                        raise ScanRuntimeError("selected scan image, YAML or analyzer provenance differs")
+                        raise ScanRuntimeError(
+                            "selected scan identity, image, YAML or analyzer provenance differs"
+                        )
             published.append(generation.generation_id)
         if self._checkpoint(project) != checkpoint or not self._shared():
             raise ScanRuntimeError("scan history changed")
@@ -608,6 +616,7 @@ class ScanRuntime:
         try:
             project = job.generation.project_id
             if (not self._attempt_protection("active", job, workspace, running=True)
+                    or not self._attempt_protection("execution_identity", job, workspace, running=True)
                     or self._reader.read().by_id(project) != owner or work.project_id != project
                     or work.source != owner.source or work.operation != "scan"
                     or work.deployment_id != self._scope.deployment_id or work.required is not True
@@ -646,6 +655,8 @@ class ScanRuntime:
         project = job.generation.project_id
         if not self._attempt_protection("active", job, workspace, running=True):
             raise ScanRuntimeError("actual scan attempt authority unavailable")
+        if not self._attempt_protection("execution_identity", job, workspace, running=True):
+            raise ScanRuntimeError("scanner execution identity mapping unavailable")
         self._inspect_image(job)
         source, row = self._source(project), self._rows[project]
         reference = row["access"]
@@ -698,6 +709,7 @@ class ScanRuntime:
                 raise ScanRuntimeError("actual scan tool identity differs")
         started, finished = self._times[project]
         return {"source": self._source_document(project), "plugin": self._plugin_document(), "tool": tool,
+                "execution_identity": asdict(self._execution_identity),
                 "configuration": {"identity": job.generation.scanner_instance_id + "-central-yaml",
                                   "sha256": selected.configuration_sha256},
                 "scope": {"include": [], "exclude": [], "expected_analyzers": self._rows[project]["expected_analyzers"]},

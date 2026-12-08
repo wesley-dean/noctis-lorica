@@ -179,8 +179,16 @@ def build_staged_manifest(identity: StorageIdentity, staged: StagedReport, *,
     :raises InventoryError: Missing, conflicting, unsafe or changed evidence.
     """
     try:
-        if type(staged) is not StagedReport or type(provenance) is not dict or set(provenance) != {
-                "source", "plugin", "tool", "configuration", "scope", "started_at", "finished_at"}:
+        provenance_fields = {
+            "source", "plugin", "tool", "configuration", "scope", "started_at", "finished_at",
+        }
+        if type(staged) is not StagedReport or type(provenance) is not dict:
+            raise InventoryError("invalid manifest inputs")
+        if set(provenance) == provenance_fields:
+            version = 1
+        elif set(provenance) == provenance_fields | {"execution_identity"}:
+            version = 2
+        else:
             raise InventoryError("invalid manifest inputs")
         generation = staged.generation
         parts = _parts(identity, generation, _uuid(staged.staging_id))
@@ -199,6 +207,8 @@ def build_staged_manifest(identity: StorageIdentity, staged: StagedReport, *,
             raise InventoryError("scanner provenance mismatch")
         versions = {} if intelligence is None else intelligence
         version_fields = {"analyzer_version", "rule_version", "database_version"}
+        if version == 2:
+            version_fields.add("intelligence_sha256")
         if (type(versions) is not dict or not set(versions) <= set(expected)
                 or any(type(value) is not dict or not set(value) <= version_fields
                        for value in versions.values())):
@@ -223,7 +233,7 @@ def build_staged_manifest(identity: StorageIdentity, staged: StagedReport, *,
                 artifacts.append(dict(item, path=_path(item["path"][len(prefix):], absolute=False)))
         analyzers = [dict(coverage[name], **{field: versions.get(name, {}).get(field)
                                             for field in version_fields}) for name in expected]
-        value = dict(provenance, schema_version=1, deployment_id=generation.deployment_id,
+        value = dict(provenance, schema_version=version, deployment_id=generation.deployment_id,
                      run_id=generation.run_id, project_id=generation.project_id,
                      scanner_instance_id=generation.scanner_instance_id,
                      generation_id=generation.generation_id, execution=execution,

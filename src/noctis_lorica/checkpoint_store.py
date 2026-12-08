@@ -445,9 +445,20 @@ class CheckpointStore:
                     if (manifest.identity != generation or digest != prepared or not canonical):
                         raise CheckpointStoreError("published scan identity mismatch")
                     manifest = parse_manifest(manifest.record, known_credentials=known_credentials)
-                    plugin = manifest.document()["plugin"]
+                    document = manifest.document()
+                    plugin = document["plugin"]
                     if any(plugin[field] != original_plugin[field] for field in plugin):
                         raise CheckpointStoreError("published scan plugin differs from original header")
+                    configured = next(row for row in
+                        header.document()["configuration"]["snapshot"]["deployment"]["instances"]
+                        if row["id"] == key.instance_id)
+                    configured_identity = configured["configuration"].get("execution_identity")
+                    if (configured_identity is not None
+                            and (document["schema_version"] != 2
+                                 or document["execution_identity"] != configured_identity)):
+                        raise CheckpointStoreError(
+                            "published scanner execution identity differs from original intent"
+                        )
                     evidence = published_evidence(manifest)
                     if evidence["expected_analyzers"] != intent["expected_analyzers"]:
                         raise CheckpointStoreError("published scan analyzer scope mismatch")

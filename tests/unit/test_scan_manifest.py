@@ -107,6 +107,32 @@ class ScanManifestTests(unittest.TestCase):
         with self.assertRaises(ManifestValidationError):
             build_manifest(self.value)
 
+    def test_version_two_execution_identity_and_intelligence_digest(self) -> None:
+        """Bind numeric execution identity while retaining exact version-one parsing."""
+        legacy = build_manifest(self.value)
+        candidate = copy.deepcopy(self.value)
+        candidate["schema_version"] = 2
+        candidate["execution_identity"] = {"uid": 1000, "gid": 1001}
+        candidate["analyzers"][0]["intelligence_sha256"] = "c" * 64
+        current = build_manifest(candidate)
+        self.assertEqual(parse_manifest(current.record), current)
+        self.assertEqual(current.document()["execution_identity"], {"uid": 1000, "gid": 1001})
+        self.assertEqual(current.document()["analyzers"][0]["intelligence_sha256"], "c" * 64)
+        self.assertEqual(parse_manifest(legacy.record), legacy)
+        for identity in ({"uid": 0, "gid": 1001}, {"uid": 1000, "gid": "1001"}):
+            changed = copy.deepcopy(candidate)
+            changed["execution_identity"] = identity
+            with self.subTest(identity=identity), self.assertRaises(ManifestValidationError):
+                build_manifest(changed)
+        changed = copy.deepcopy(candidate)
+        changed["analyzers"][0]["intelligence_sha256"] = "not-a-digest"
+        with self.assertRaises(ManifestValidationError):
+            build_manifest(changed)
+        changed = copy.deepcopy(self.value)
+        changed["execution_identity"] = {"uid": 1000, "gid": 1001}
+        with self.assertRaises(ManifestValidationError):
+            build_manifest(changed)
+
     def test_credential_guard(self) -> None:
         """Suppress known credentials and recognized credential metadata."""
         secret = "synthetic-credential-secret"

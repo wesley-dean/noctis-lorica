@@ -112,11 +112,21 @@ than supplementary groups. The candidate vector adds only explicit
 The exact configured Docker user can be compared separately. None of
 these checks proves daemon UID mapping or effective container credentials.
 
-The existing closed launch request and legacy invocation remain unchanged
-and unqualified; the corrected-profile builder is not dispatched by them.
-Do not use the candidate in operational scanning before #462 binds
-independent authority, actual mapping and durable intent. No implicit
-fallback is provided by the corrected-profile builder. The original
-adapter's POC E compatibility failure remains unresolved operationally.
-Actual image path/cgroup qualification and offline intelligence integration
-remain #462 and #459 work. No historical evidence schema is changed.
+Task #462 activates the corrected profile only when the trusted scanner
+policy carries the exact numeric execution identity selected by independent
+scan authority. The adapter creates the report child, rechecks local
+ownership/readability, dispatches the fixed `--user UID:GID` vector, and
+requires the exact created container `Config.User` before start. It records
+the selected numeric identity in transient raw execution evidence. Failure
+at any identity check is terminal for that attempt; there is no fallback to
+the legacy root-based vector.
+
+Docker configuration metadata and local ownership remain corroborating
+observations, not proof of actual daemon user-namespace mapping or effective
+container credentials. The managed runtime separately requires a current,
+independently issued `execution_identity` supervision observation bound to
+the exact authority, generation, attempt, workspace, and selected UID/GID
+before launch. Actual image path/cgroup qualification and offline
+intelligence integration remain #459 work. Historical requests without the
+new operator-owned identity remain parseable as configuration history but
+are not executable through the corrected adapter profile.

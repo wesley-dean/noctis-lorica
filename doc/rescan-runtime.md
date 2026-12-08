@@ -15,7 +15,9 @@ initialization is permitted. No retry selection is accepted.
 Before preparing the header, compute rescan_selection_sha256 from the
 complete PhaseScope mapping and substantive phase authority selection.
 The canonical projection is schema_version 1, mode rescan, scope
-excluding header_sha256, and selection without further omissions.
+excluding header_sha256, and selection without further omissions. The
+complete scan selection therefore includes execution_identity; changing
+either numeric ID changes the prepared derived-run digest.
 The independently authorized controller pins this digest in the
 version-two header, then issues existing protected phase authority and
 issuer evidence for that exact header. The helper does not issue authority.
