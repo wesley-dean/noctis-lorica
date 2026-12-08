@@ -4,7 +4,7 @@
 boundary, not the common plugin envelope or the scheduler. The
 [prepared intelligence selection](intelligence-selection.md) remains
 part of the exact original configuration and separately issued phase
-authority. This contract is not active in managed execution until #468.
+authority. [ADR-174](adr/ADR-174-activate-managed-prepared-intelligence-and-verify-original-provenance.md) connects this contract to managed execution.
 
 ## Exact reference request
 
@@ -102,7 +102,32 @@ continues to require attributable evidence and individual SARIF.
 Original report bytes are not modified by the adapter.
 
 The caller must independently correlate these records against original
-intent and actual current protected execution and publication. Task
-#468 implements that durable verification and managed activation.
+intent and actual current protected execution and publication. [ADR-174](adr/ADR-174-activate-managed-prepared-intelligence-and-verify-original-provenance.md) establishes that durable verification and managed activation.
 No actual native or independent supervisor qualification is established
 by synthetic runtime fixtures; #459 remains the live qualification gate.
+
+## Managed publication verification
+
+The managed caller derives the handoff from the actual started
+checkpoint and independently selected protected directories. The exact
+request guard reconstructs the same complete handoff. The parent
+reverifies the actual selected trees during admission and publication;
+it independently corroborates the raw record and native classifier
+result before accepting structured coverage.
+
+Retain the exact last preparation and launch records at their
+query-keyed paths until publication verification. They are historical
+stage evidence and may expire after the observed stage. The quiescence
+record must still be current; administrative authority must remain
+current throughout. Continuous independent protection, enforcement and
+withdrawal remain mandatory. The application does not issue affirmative
+records. Missing or contradictory structured evidence leaves the
+attempt unresolved rather than authorizing publication.
+
+Every selected digest is associated with its required analyzer in the
+existing manifest v2 intelligence_sha256 member, including published
+failed/unknown results. This is selected intent, not a measured
+version or evidence of successful use. Original headers and retained
+canonical records preserve intent even when no manifest is published.
+Historical checkpoint verification compares original pins without
+requiring current intelligence or transient supervision records.

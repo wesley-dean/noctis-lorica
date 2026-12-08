@@ -89,10 +89,7 @@ actual canonical metadata and the independently maintained UTC clock.
 The historical configuration parser is pure, and retained metadata
 audit does not apply current freshness.
 
-The new profile cannot launch through the existing raw executable or
-managed runtime. Task #472 must connect the exact references to actual
-current independent supervision, tree verification and the dormant
-offline adapter. Task #468 must bind trusted actual evidence to
-manifest/checkpoint verification and activate the managed path.
+The new profile requires the [independent executable handoff](offline-scan-handoff.md).
+[ADR-174](adr/ADR-174-activate-managed-prepared-intelligence-and-verify-original-provenance.md) activates the fully bound managed path and verifies exact manifest/checkpoint provenance.
 Live native qualification remains #459. Do not use synthetic fixture
 metadata as actual Semgrep or Trivy intelligence.

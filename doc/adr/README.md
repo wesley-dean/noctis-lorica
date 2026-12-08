@@ -1056,3 +1056,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-171: Establish Offline Scanner Execution and Prepared Intelligence](ADR-171-establish-offline-scanner-execution-and-prepared-intelligence.md)
 - [ADR-172: Bind Prepared Intelligence References to Independent Scan Intent](ADR-172-bind-prepared-intelligence-references-to-independent-scan-intent.md)
 - [ADR-173: Establish Independent Offline Scanner Executable Handoff](ADR-173-establish-independent-offline-scanner-executable-handoff.md)
+- [ADR-174: Activate Managed Prepared Intelligence and Verify Original Provenance](ADR-174-activate-managed-prepared-intelligence-and-verify-original-provenance.md)

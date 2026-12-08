@@ -20,6 +20,7 @@ from noctis_lorica.checkpoint import Checkpoint, CheckpointKey
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.forge_configuration import ForgeConfiguration
 from noctis_lorica.generation_inspection import inspect_generation
+from noctis_lorica.intelligence_provenance import verify_manifest_intelligence
 from noctis_lorica.generation_order import lookup_scan_reservation
 from noctis_lorica.generation_publication import GenerationPublisher
 from noctis_lorica.observation_protocol import _digest
@@ -150,6 +151,7 @@ class ConsumerPhase:
             raise ConsumerPhaseError("original scan reservation mismatch")
         fingerprint = next(row for row in header.document()["plugins"]["snapshot"]["instances"]
                            if row["instance_id"] == scan.key.instance_id)
+        verify_manifest_intelligence(header, manifest)
         plugin = manifest.document()["plugin"]
         if any(fingerprint[field] != value for field, value in plugin.items()):
             raise ConsumerPhaseError("original scanner fingerprint mismatch")

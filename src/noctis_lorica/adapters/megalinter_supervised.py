@@ -119,7 +119,7 @@ def execute_supervised_raw(plan, request, document, runtime, *, clock):
             prepared, name, image_volumes=volumes, now=clock,
             protected=prepare_protected, deadline=deadline)
         retained()
-        handoff.observe("offline_prepare")
+        observations["prepare"] = handoff.observe("offline_prepare")
         stage, cleanup = "create", "uncertain"
         identifier = runtime.command(arguments, deadline).decode("ascii").strip()
         if re.fullmatch(_CONTAINER_ID, identifier) is None or not identifier.strip("0"):
@@ -187,7 +187,8 @@ def execute_supervised_raw(plan, request, document, runtime, *, clock):
                 prepared, now=clock, protected=quiescent, quiescent=quiescent, deadline=deadline)
             _verify_yaml(plan, params["configuration_digest"])
             retained()
-            quiescent()
+            observations["quiescent"] = handoff.observe(
+                "offline_quiescent", container_id=container_id, mounts_sha256=mounts_sha256)
             unchanged = True
             reports = _report_state(plan.reports)
         except (ApplicationError, OSError, ValueError, TypeError, RuntimeError):

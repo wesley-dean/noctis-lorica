@@ -20,6 +20,9 @@ from noctis_lorica.adapters.megalinter_scanner import (
     RAW_EVIDENCE_NAME, REPORT_NAME, execute_request,
 )
 from noctis_lorica.offline_scan_handoff import OfflineHandoffError, OfflineScanHandoff
+from noctis_lorica.intelligence_provenance import (
+    IntelligenceProvenanceError, verify_offline_execution,
+)
 from noctis_lorica.observation_protocol import parse_observation_response
 from noctis_lorica.phase_authority import PhaseScope, _CLAIMS, _projection
 from noctis_lorica.plugin_runner import InvocationTimeout
@@ -337,3 +340,59 @@ class SupervisedScannerTests(unittest.TestCase):
         self.assertFalse(handoff.current())
         with self.assertRaises(OfflineHandoffError):
             handoff.observe("offline_prepare")
+
+    def verify_publication(self, response):
+        """Independently reobserve raw stage records and actual report coverage."""
+        return verify_offline_execution(_canonical(self.profile), _canonical(self.request),
+            _canonical(response), output=self.f.output, clock=lambda: self.now,
+            protected=lambda: True)
+
+    def test_parent_rechecks_actual_raw_evidence_and_native_reports(self):
+        """The parent independently compares actual bytes and selected digest pins."""
+        response, status = self.invoke()
+        self.assertEqual((response["outcome"], status), ("success", 0))
+        metadata = self.verify_publication(response)
+        self.assertEqual(metadata, {
+            analyzer: {"intelligence_sha256": self.profile["analyzers"][analyzer]["sha256"],
+                       "analyzer_version": version}
+            for analyzer, version in (("REPOSITORY_SEMGREP", "1.182.1"),
+                                      ("REPOSITORY_TRIVY", "0.76.1"))})
+        forged = copy.deepcopy(response)
+        forged["result"]["analyzers"][1]["findings_count"] += 1
+        with self.assertRaises(IntelligenceProvenanceError):
+            self.verify_publication(forged)
+        self.proofs["offline_launch"].unlink()
+        with self.assertRaises(IntelligenceProvenanceError):
+            self.verify_publication(response)
+
+    def test_parent_accepts_historical_stage_expiry_not_current_quiescence_expiry(self):
+        """Preparation/launch are historical records; quiescence remains current."""
+        for claim in ("offline_prepare", "offline_launch"):
+            path = self.proofs[claim]
+            proof = json.loads(path.read_bytes())
+            proof["expires_at"] = "2026-12-07T12:01:00Z"
+            self.write(path, proof)
+        response, status = self.invoke()
+        self.assertEqual(status, 0)
+        self.now = datetime(2026, 12, 7, 12, 2, tzinfo=timezone.utc)
+        self.assertEqual(set(self.verify_publication(response)), set(self.f.analyzers))
+        self.now = datetime(2026, 12, 7, 12, 4, tzinfo=timezone.utc)
+        with self.assertRaises(IntelligenceProvenanceError):
+            self.verify_publication(response)
+
+    def test_parent_rejects_changed_original_after_child_observation(self):
+        """Do not publish a successful response after trusted input divergence."""
+        response, status = self.invoke()
+        self.assertEqual(status, 0)
+        (self.f.rules / "rules/fixture.yml").write_bytes(b"changed after child observation")
+        with self.assertRaises(IntelligenceProvenanceError):
+            self.verify_publication(response)
+
+    def test_parent_failure_keeps_selected_pins_not_measured_versions(self):
+        """Failure/null with independently protected output retains only selected intent."""
+        self.proofs["offline_prepare"].unlink()
+        response, status = self.invoke()
+        self.assertEqual((response["outcome"], status), ("failure", 1))
+        self.assertEqual(self.verify_publication(response),
+            {name: {"intelligence_sha256": row["sha256"]}
+             for name, row in self.profile["analyzers"].items()})

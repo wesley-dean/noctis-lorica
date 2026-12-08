@@ -203,14 +203,7 @@ class OfflineScanHandoff:
                         or not container_id.strip("0")):
                     _reject()
                 _digest(mounts_sha256)
-            value = json.loads(self._value)
-            query = {"authority_sha256": self._pin, "scope": asdict(self._scope),
-                     "supervisor_id": value["supervisor_id"], "claim": claim,
-                     "generation": asdict(self._generation), "attempt_id": self._attempt,
-                     "workspace": str(self._workspace), "request_sha256": _hash(self._document),
-                     "execution_identity": asdict(self._identity),
-                     "intelligence_selection_sha256": _hash(self._pins),
-                     "container_id": container_id, "mounts_sha256": mounts_sha256}
+            query = self._query(claim, container_id, mounts_sha256)
             proof = self._observer(json.loads(_canonical(query)))
             guard_nonsecret_json(proof)
             if (type(proof) is not dict or set(proof) != {"schema_version", "query", "record_id",
@@ -221,10 +214,70 @@ class OfflineScanHandoff:
                 _reject()
             _identifier(proof["record_id"])
             start, end = _interval(proof["observed_at"], proof["expires_at"], self._clock())
-            if (end > self._valid_until or end > _time(value["expires_at"])
+            if (end > self._valid_until or end > _time(json.loads(self._value)["expires_at"])
                     or end - start > timedelta(minutes=5)
                     or not self.current()):
                 _reject()
             return proof
         except (ApplicationError, OSError, RuntimeError, TypeError, ValueError, KeyError):
             raise OfflineHandoffError("current offline scanner observation unavailable") from None
+
+    def _query(self, claim, container_id, mounts_sha256):
+        """Derive the exact protected lookup key without producing evidence."""
+        value = json.loads(self._value)
+        return {"authority_sha256": self._pin, "scope": asdict(self._scope),
+                 "supervisor_id": value["supervisor_id"], "claim": claim,
+                 "generation": asdict(self._generation), "attempt_id": self._attempt,
+                 "workspace": str(self._workspace), "request_sha256": _hash(self._document),
+                 "execution_identity": asdict(self._identity),
+                 "intelligence_selection_sha256": _hash(self._pins),
+                 "container_id": container_id, "mounts_sha256": mounts_sha256}
+
+    def corroborate(self, claim, proof, *, container_id=None, mounts_sha256=None):
+        """Corroborate a retained stage record independently of the child.
+
+        Preparation and launch are historical observations. Their exact
+        externally issued records must be retained through publication;
+        expiry after the observed stage does not invalidate past evidence.
+        Quiescence must additionally be current. Current administrative
+        authority remains mandatory for all publication verification.
+
+        :param claim: Expected exact stage.
+        :param proof: Child's raw copy of an independently issued record.
+        :param container_id: Full actual created ID for non-prepare claims.
+        :param mounts_sha256: Actual mount projection digest for non-prepare claims.
+        :raises OfflineHandoffError: Missing or contradictory independent evidence.
+        """
+        try:
+            if not self.current() or claim not in _CLAIMS:
+                _reject()
+            if claim == "offline_prepare":
+                if container_id is not None or mounts_sha256 is not None:
+                    _reject()
+            else:
+                if (type(container_id) is not str
+                        or re.fullmatch(r"[0-9a-f]{64}", container_id) is None
+                        or not container_id.strip("0")):
+                    _reject()
+                _digest(mounts_sha256)
+            query = self._query(claim, container_id, mounts_sha256)
+            actual = self._observer(json.loads(_canonical(query)))
+            guard_nonsecret_json(actual)
+            if (type(actual) is not dict or set(actual) != {"schema_version", "query", "record_id",
+                    "observed_at", "expires_at", "established"}
+                    or type(actual["schema_version"]) is not int or actual["schema_version"] != 2
+                    or actual["established"] is not True
+                    or _canonical(actual["query"]) != _canonical(query)
+                    or _canonical(actual) != _canonical(proof)):
+                _reject()
+            _identifier(actual["record_id"])
+            now = self._clock()
+            start, end = _interval(actual["observed_at"], actual["expires_at"],
+                                   now if claim == "offline_quiescent" else _time(actual["observed_at"]))
+            authority = json.loads(self._value)
+            if (start > now or start < _time(authority["issued_at"])
+                    or end > self._valid_until or end - start > timedelta(minutes=5)
+                    or not self.current()):
+                _reject()
+        except (ApplicationError, OSError, RuntimeError, TypeError, ValueError, KeyError):
+            raise OfflineHandoffError("retained offline scanner observation rejected") from None

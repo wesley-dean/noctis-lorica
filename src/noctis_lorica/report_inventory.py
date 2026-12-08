@@ -213,6 +213,14 @@ def build_staged_manifest(identity: StorageIdentity, staged: StagedReport, *,
                 or any(type(value) is not dict or not set(value) <= version_fields
                        for value in versions.values())):
             raise InventoryError("invalid intelligence metadata")
+        policy = req["configuration"].get("policy", {})
+        if "prepared_intelligence" in policy:
+            from noctis_lorica.intelligence_selection import parse_intelligence_selection
+            from noctis_lorica.intelligence_provenance import selected_pins
+            pins = selected_pins(parse_intelligence_selection(policy["prepared_intelligence"]))
+            if (version != 2 or set(pins) != set(expected) or set(versions) != set(expected)
+                    or any(versions[name].get("intelligence_sha256") != pins[name] for name in expected)):
+                raise InventoryError("prepared intelligence manifest pins differ from exact request")
         result = None if res is None else res["result"]
         outcome = "failure" if res is None else res["outcome"]
         artifacts = []
