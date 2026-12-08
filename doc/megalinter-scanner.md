@@ -137,3 +137,12 @@ Task #467 adds the dormant [offline intelligence preparation and observation
 helpers](megalinter-intelligence.md). The existing active request and execution
 paths are unchanged. Independent managed integration remains task #468;
 actual Semgrep and Trivy qualification remains task #459.
+
+## Prepared offline executable profile
+
+[ADR-173](adr/ADR-173-establish-independent-offline-scanner-executable-handoff.md) adds a separately supervised reference executable
+path using compact intelligence references from ADR-172. See the
+[handoff and raw evidence contract](offline-scan-handoff.md).
+A prepared request without the explicit independent handoff still
+fails closed. The managed runtime remains disabled pending #468;
+native operational qualification remains #459.

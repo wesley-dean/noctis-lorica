@@ -1133,3 +1133,7 @@ See the [complete ADR inventory](adr/README.md).
 ### ADR-172: Bind Prepared Intelligence References to Independent Scan Intent
 
 [ADR-172](adr/ADR-172-bind-prepared-intelligence-references-to-independent-scan-intent.md) establishes a closed compact operator-owned intelligence profile and version-two scan authority with independently pinned digest-named retained metadata. The existing original header and complete derived selection retain exact reference intent without inlining up to 4 MiB records into the bounded plugin request. Independently corroborate metadata, compatibility, freshness, required analyzer membership and image identity; keep historical configuration validation pure. The corrected managed path remains disabled until supervised execution and durable publication are integrated.
+
+### ADR-173: Establish Independent Offline Scanner Executable Handoff
+
+[ADR-173](adr/ADR-173-establish-independent-offline-scanner-executable-handoff.md) carries independently selected authority and protected local observation references across the existing scanner executable boundary. Exact current v2 observations bind the raw request, actual attempt, selected intelligence and created container/mount identity before launch and after independently established former-writer quiescence. Reuse fixed offline staging and execution with bounded validity and transient raw v2 evidence; do not generate authority or infer coverage from removal. Managed activation and durable verification remain #468, and live qualification remains #459.
