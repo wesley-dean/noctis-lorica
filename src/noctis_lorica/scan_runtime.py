@@ -1,7 +1,6 @@
 """Compose independently authorized original-inventory scanning under ADR-154."""
 
 import os
-import stat
 from dataclasses import asdict, dataclass
 from datetime import timedelta, timezone
 from pathlib import Path
@@ -16,7 +15,7 @@ from noctis_lorica.checkout_selection import CheckoutAccess
 from noctis_lorica.configuration_resolution import EffectiveConfiguration
 from noctis_lorica.consumer_evidence import _interval, _now, _time
 from noctis_lorica.continuation import ProcessingOutcome
-from noctis_lorica.deployment_loader import _decode, _read_file
+from noctis_lorica.deployment_loader import _decode
 from noctis_lorica.discovery_consolidation import ConsolidatedSource
 from noctis_lorica.disclosure_guard import guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError
@@ -47,50 +46,11 @@ from noctis_lorica.scan_portfolio import (
 )
 from noctis_lorica.scan_workers import ScanJob
 from noctis_lorica.source_reconciliation import SourceObservation
-from noctis_lorica.storage_preflight import _root_path
+from noctis_lorica.scan_supervision import ProtectedScanSupervisor
 
 
 class ScanRuntimeError(ApplicationError):
     """Indicate unavailable or unresolved independently selected scan work."""
-
-
-class ProtectedScanSupervisor:
-    """Read independently published, short-lived exact supervision observations.
-
-    The caller separately authenticates the external supervisor and selects
-    its protected directory. Noctis must not have producer authority there.
-    This port observes assertions, not actual fencing or container state.
-    """
-
-    def __init__(self, directory: Path):
-        """Select one canonical externally protected observation directory."""
-        self.directory = _root_path(directory)
-        self._identity = self._check()
-
-    def _check(self):
-        """Reject unsafe or changed directory selection."""
-        info = self.directory.lstat()
-        if (self.directory.resolve(strict=True) != self.directory
-                or not stat.S_ISDIR(info.st_mode) or info.st_mode & 0o022
-                or info.st_uid not in (0, os.geteuid())):
-            raise ScanRuntimeError("invalid supervisor observation directory")
-        return info.st_dev, info.st_ino
-
-    def __call__(self, query):
-        """Read only the exact query-keyed externally issued record.
-
-        :param query: Canonical exact scope, claim and attempt selection.
-        :returns: Current candidate observation for independent runtime validation.
-        """
-        if self._check() != self._identity:
-            raise ScanRuntimeError("supervisor observation directory changed")
-        path = self.directory / (_hash(_canonical(query)) + ".json")
-        resolved, raw = _read_file(path, protected=True)
-        if resolved != path:
-            raise ScanRuntimeError("linked supervisor observation")
-        if self._check() != self._identity:
-            raise ScanRuntimeError("supervisor observation directory changed")
-        return _decode(raw)
 
 
 @dataclass(frozen=True, slots=True, repr=False)

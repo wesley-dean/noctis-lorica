@@ -136,6 +136,72 @@ def _projection(value, claim):
     raise PhaseAuthorityError("unknown phase claim")
 
 
+def read_phase_authority(*, scope, path, pin, directory, clock, known=()):
+    """Read the exact independently pinned phase and all current issuer records.
+
+    This shared read-only boundary is used by PhaseAuthority and the
+    reference scanner handoff. It does not establish current installed
+    configuration, actual workspace ownership, or operational supervision.
+    Those separate parent and supervisor checks remain required.
+
+    :param scope: Independently selected exact PhaseScope.
+    :param path: Explicit protected authority file.
+    :param pin: Independently selected exact authority digest.
+    :param directory: Protected digest-named issuer evidence directory.
+    :param clock: Trusted current UTC clock collaborator.
+    :param known: Explicit known values for disclosure checking.
+    :returns: Fresh decoded, corroborated administrative authority.
+    :raises ApplicationError: Unavailable or inconsistent evidence.
+    """
+    value = _protected(path, pin, known)
+    _object(value, ("schema_version", "scope", "issued_at", "expires_at", "supervisor_id",
+                    "selection", "evidence"))
+    if (type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)
+            or (value["schema_version"] == 2 and scope.phase != "scan")
+            or _canonical(value["scope"]) != _canonical(asdict(scope))):
+        raise PhaseAuthorityError("independent phase scope mismatch")
+    _, end = _interval(value["issued_at"], value["expires_at"], clock())
+    _identifier(value["supervisor_id"])
+    selection = _object(value["selection"], ("configuration_sha256", "plugin_identity_sha256",
+                        "control_directory", "nonsecret", "forge_scopes", "discovery", "scan"))
+    for key in ("configuration_sha256", "plugin_identity_sha256"):
+        _digest(selection[key])
+    for claim, reference in _object(value["evidence"], _CLAIMS).items():
+        _object(reference, ("issuer", "sha256"))
+        _identifier(reference["issuer"])
+        _digest(reference["sha256"])
+        proof = _protected(directory / (reference["sha256"] + ".json"), reference["sha256"], known)
+        _object(proof, ("schema_version", "scope", "claim", "issuer", "observed_at", "expires_at",
+                        "basis", "observation"))
+        if (type(proof["schema_version"]) is not int or proof["schema_version"] != value["schema_version"]
+                or _canonical(proof["scope"]) != _canonical(value["scope"])
+                or proof["claim"] != claim or proof["issuer"] != reference["issuer"]
+                or _canonical(proof["observation"]) != _canonical(_projection(value, claim))):
+            raise PhaseAuthorityError("independent phase evidence mismatch")
+        _, expires = _interval(proof["observed_at"], proof["expires_at"], clock())
+        if expires > end:
+            raise PhaseAuthorityError("phase evidence outlives authority")
+        fields = {"system_id", "record_id"}
+        if claim == "protection":
+            fields |= {"supervisor_id", "ownership_control_id", "retention_control_id",
+                       "egress_control_id", "deadline_control_id", "installation_control_id",
+                       "containment_policy_id", "former_writer_control_id"}
+        if claim == "phase_policy":
+            fields |= {"supervisor_id", "initialization_audit_id", "source_authority_record_id"}
+            if scope.phase == "discovery":
+                fields |= {"allocation_visibility_record_id", "bootstrap_coverage_record_id"}
+            else:
+                fields |= {"inventory_authority_record_id", "resource_budget_record_id", "daemon_control_id"}
+                if value["schema_version"] == 2:
+                    fields.add("intelligence_control_id")
+        basis = _object(proof["basis"], fields)
+        for item in basis.values():
+            _identifier(item)
+        if "supervisor_id" in basis and basis["supervisor_id"] != value["supervisor_id"]:
+            raise PhaseAuthorityError("phase supervisor mismatch")
+    return value
+
+
 class PhaseAuthority:
     """Retain one independently selected phase and issue exact one-use forge grants.
 
@@ -196,54 +262,10 @@ class PhaseAuthority:
             raise PhaseAuthorityError("independent phase authority selection rejected") from None
 
     def _authority(self):
-        """Read exact current independent authority and all mandatory issuer observations."""
-        value = _protected(self._path, self._pin, self._known)
-        _object(value, ("schema_version", "scope", "issued_at", "expires_at", "supervisor_id",
-                        "selection", "evidence"))
-        if (type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)
-                or (value["schema_version"] == 2 and self.scope.phase != "scan")
-                or _canonical(value["scope"]) != _canonical(asdict(self.scope))):
-            raise PhaseAuthorityError("independent phase scope mismatch")
-        _, end = _interval(value["issued_at"], value["expires_at"], self._clock())
-        _identifier(value["supervisor_id"])
-        selection = _object(value["selection"], ("configuration_sha256", "plugin_identity_sha256",
-                            "control_directory", "nonsecret", "forge_scopes", "discovery", "scan"))
-        for key in ("configuration_sha256", "plugin_identity_sha256"):
-            _digest(selection[key])
-        for claim, reference in _object(value["evidence"], _CLAIMS).items():
-            _object(reference, ("issuer", "sha256"))
-            _identifier(reference["issuer"])
-            _digest(reference["sha256"])
-            proof = _protected(self._directory / (reference["sha256"] + ".json"), reference["sha256"], self._known)
-            _object(proof, ("schema_version", "scope", "claim", "issuer", "observed_at", "expires_at",
-                            "basis", "observation"))
-            if (type(proof["schema_version"]) is not int or proof["schema_version"] != value["schema_version"]
-                    or _canonical(proof["scope"]) != _canonical(value["scope"])
-                    or proof["claim"] != claim or proof["issuer"] != reference["issuer"]
-                    or _canonical(proof["observation"]) != _canonical(_projection(value, claim))):
-                raise PhaseAuthorityError("independent phase evidence mismatch")
-            _, expires = _interval(proof["observed_at"], proof["expires_at"], self._clock())
-            if expires > end:
-                raise PhaseAuthorityError("phase evidence outlives authority")
-            fields = {"system_id", "record_id"}
-            if claim == "protection":
-                fields |= {"supervisor_id", "ownership_control_id", "retention_control_id",
-                           "egress_control_id", "deadline_control_id", "installation_control_id",
-                           "containment_policy_id", "former_writer_control_id"}
-            if claim == "phase_policy":
-                fields |= {"supervisor_id", "initialization_audit_id", "source_authority_record_id"}
-                if self.scope.phase == "discovery":
-                    fields |= {"allocation_visibility_record_id", "bootstrap_coverage_record_id"}
-                else:
-                    fields |= {"inventory_authority_record_id", "resource_budget_record_id", "daemon_control_id"}
-                    if value["schema_version"] == 2:
-                        fields.add("intelligence_control_id")
-            basis = _object(proof["basis"], fields)
-            for item in basis.values():
-                _identifier(item)
-            if "supervisor_id" in basis and basis["supervisor_id"] != value["supervisor_id"]:
-                raise PhaseAuthorityError("phase supervisor mismatch")
-        return value
+        """Read current independently pinned authority and issuer observations."""
+        return read_phase_authority(scope=self.scope, path=self._path, pin=self._pin,
+                                    directory=self._directory, clock=self._clock,
+                                    known=self._known)
 
     def _current(self):
         """Reobserve local storage, exact configuration and installed plugin content."""
