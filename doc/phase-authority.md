@@ -124,3 +124,22 @@ cache. No source or scanner execution, daemon inspection, remote
 mutation, initialization or durable write occurs in authority selection.
 
 [ADR-153](adr/ADR-153-compose-independently-authorized-managed-discovery-runtime.md) composes the actual [independent discovery runtime](discovery-runtime.md), with distinct started and prepared-intent guards. [ADR-154](adr/ADR-154-compose-independently-authorized-original-inventory-scan-runtime.md) composes the [independent scan runtime](scan-runtime.md) with separate current supervision observations.
+
+## Scan authority version two: prepared intelligence
+
+[ADR-172](adr/ADR-172-bind-prepared-intelligence-references-to-independent-scan-intent.md) adds a closed scan-only version two.
+The outer authority and all five issuer observations use integer version 2.
+The scan selection has one additional required member, prepared_intelligence,
+equal in canonical representation to the original configuration's complete
+[reference profile](intelligence-selection.md). The phase_policy observation
+includes it, and its basis additionally requires intelligence_control_id.
+Version one retains its exact original member sets and cannot select the
+new profile. Discovery continues to use version one. The original header
+and exact current configuration/installation checks remain mandatory.
+
+The selected executable project must have exactly the configured native
+analyzers and corresponding local image identity. Observe protected
+retained record bytes and independently selected current freshness policy
+when corroborating scanner identity. This is metadata verification, not
+actual tree, daemon, upstream authenticity or supervision qualification.
+The new managed profile is disabled until #472 and #468.

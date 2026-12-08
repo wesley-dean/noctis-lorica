@@ -79,3 +79,13 @@ the corrected profile can execute. Local ownership checks and Docker
 `Config.User` corroboration do not prove daemon user-namespace mapping or
 effective container credentials; current independent supervision remains
 required for that claim.
+
+## Prepared intelligence selection
+
+[ADR-172](adr/ADR-172-bind-prepared-intelligence-references-to-independent-scan-intent.md) adds an optional closed
+`prepared_intelligence` reference profile. See the
+[selection contract](intelligence-selection.md). It is retained in
+the original header and exact executable policy, but does not enable
+the dormant adapter. Historical settings without the new field remain
+readable. The corrected profile requires explicit independent authority
+and separate current supervision before it can execute.
