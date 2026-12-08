@@ -113,6 +113,7 @@ class OfflineScanHandoff:
                 _reject()
             self._scope, self._path, self._pin = scope, path, handoff["authority_sha256"]
             self._directory, self._clock = evidence, clock
+            self._protected_paths = protected_paths
             self._observer = ProtectedScanSupervisor(supervision)
             self._document = document
             self._request = _canonical(request)
@@ -134,6 +135,11 @@ class OfflineScanHandoff:
         request = json.loads(self._request)
         config, params = request["configuration"], request["parameters"]
         scan = value["selection"]["scan"]
+        control = _path(value["selection"]["control_directory"])
+        if any(_overlap(control, path) for path in self._protected_paths):
+            _reject()
+        check_intelligence_scope(self._pins, expected_analyzers=params["expected_analyzers"],
+            local_image_id=config["local_image_id"], excluded_roots=(control,))
         if (value["schema_version"] != 2 or value["selection"]["discovery"] is not None
                 or scan["scanner_instance_id"] != request["instance_id"]
                 or _canonical(scan["runtime"]) != _canonical(config["runtime"])

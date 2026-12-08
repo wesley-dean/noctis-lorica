@@ -87,6 +87,12 @@ def execute_supervised_raw(plan, request, document, runtime, *, clock):
                 Path(row["root"]), record.record, row["sha256"], _canonical(row["expected"])))
         deadline = _record_deadline(records, handoff, clock, deadline)
 
+        def retained():
+            """Corroborate the independently retained record files at each stage."""
+            for analyzer, original in zip(analyzers, records, strict=True):
+                if read_pinned_record(profile["analyzers"][analyzer]) != original:
+                    raise ScannerExecutionError("retained intelligence metadata changed")
+
         def prepare_protected():
             """Reobserve current independent attempt preparation protection."""
             handoff.observe("offline_prepare")
@@ -112,6 +118,7 @@ def execute_supervised_raw(plan, request, document, runtime, *, clock):
         arguments = offline.offline_create_arguments(
             prepared, name, image_volumes=volumes, now=clock,
             protected=prepare_protected, deadline=deadline)
+        retained()
         handoff.observe("offline_prepare")
         stage, cleanup = "create", "uncertain"
         identifier = runtime.command(arguments, deadline).decode("ascii").strip()
@@ -142,6 +149,7 @@ def execute_supervised_raw(plan, request, document, runtime, *, clock):
             prepared, raw_mounts, now=clock, protected=launch_protected, deadline=deadline)
         observations["mounts_sha256"] = mounts_sha256
         _verify_yaml(plan, params["configuration_digest"])
+        retained()
         observations["launch"] = handoff.observe("offline_launch", container_id=container_id,
                                                 mounts_sha256=mounts_sha256)
         stage = "start"
@@ -178,6 +186,7 @@ def execute_supervised_raw(plan, request, document, runtime, *, clock):
             observations["final"] = offline.observe_offline_after_quiescence(
                 prepared, now=clock, protected=quiescent, quiescent=quiescent, deadline=deadline)
             _verify_yaml(plan, params["configuration_digest"])
+            retained()
             quiescent()
             unchanged = True
             reports = _report_state(plan.reports)

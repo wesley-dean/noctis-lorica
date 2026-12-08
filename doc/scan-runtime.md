@@ -80,3 +80,11 @@ fixtures. The eventual CLI boundary is separate.
 
 [ADR-163](adr/ADR-163-compose-independently-authorized-cross-run-rescan.md) adds a separate [cross-run rescan runtime](rescan-runtime.md).
 Ordinary scan execution continues to require version-one same-run discovery.
+
+## Supervised offline executable handoff
+
+[ADR-173](adr/ADR-173-establish-independent-offline-scanner-executable-handoff.md) establishes the separate
+[prepared executable handoff](offline-scan-handoff.md). The child
+independently rereads current authority and issuer records and requires
+exact request-bound current observations at preparation, launch and
+quiescence. Managed activation remains disabled pending #468.
