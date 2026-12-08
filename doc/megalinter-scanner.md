@@ -130,3 +130,10 @@ before launch. Actual image path/cgroup qualification and offline
 intelligence integration remain #459 work. Historical requests without the
 new operator-owned identity remain parseable as configuration history but
 are not executable through the corrected adapter profile.
+
+## Prepared offline intelligence candidate
+
+Task #467 adds the dormant [offline intelligence preparation and observation
+helpers](megalinter-intelligence.md). The existing active request and execution
+paths are unchanged. Independent managed integration remains task #468;
+actual Semgrep and Trivy qualification remains task #459.
