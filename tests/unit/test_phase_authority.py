@@ -333,6 +333,10 @@ class PhaseAuthorityTests(unittest.TestCase):
 
     def scan_selection(self):
         """Create actual managed original discovery evidence before read-only scan selection."""
+        scanner_settings = next(
+            item for item in self.f.settings["instances"] if item["id"] == "scanner-one"
+        )
+        scanner_settings["configuration"]["execution_identity"] = {"uid": 1000, "gid": 1000}
         header = self.m.header()
         result = self.m.execute(self.m.manager(header), header)
         self.scope = PhaseScope("deployment", self.identity.storage_id, self.m.registry_id,
@@ -373,6 +377,7 @@ class PhaseAuthorityTests(unittest.TestCase):
         selection["scan"] = {"scanner_instance_id": "scanner-one", "plugin_id": "example-scanner",
             "workspace_root": self.current()["storage"]["workspace_root"], "workers": 1,
             "runtime": {"executable": str(executable), "socket": str(socket_path), "config_directory": str(config)},
+            "execution_identity": {"uid": 1000, "gid": 1000},
             "discovery_checkpoint_sha256": result.checkpoint_sha256, "inventory_attempt_id": result.attempt_id,
             "inventory_sha256": result.inventory_sha256, "projects": [row]}
         self.value = {"schema_version": 1, "scope": asdict(self.scope), "issued_at": _START, "expires_at": _END,
@@ -388,6 +393,8 @@ class PhaseAuthorityTests(unittest.TestCase):
             self.assertEqual(authority.header, header)
             self.assertEqual(authority.scanner_identity(record.project_id).configuration_sha256,
                              row["image"]["configuration_sha256"])
+            self.assertEqual(authority.document()["selection"]["scan"]["execution_identity"],
+                             {"uid": 1000, "gid": 1000})
             context, request = self.discovery_request()
             self.assertIsNone(authority.authorize_discovery(context, request, "first-one-personal"))
             self.assertEqual(self.environment.reads, [])

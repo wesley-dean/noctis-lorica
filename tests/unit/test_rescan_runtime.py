@@ -104,6 +104,13 @@ class RescanRuntimeTests(unittest.TestCase):
         with self.assertRaises(ScanRuntimeError):
             self.runtime()
 
+    def test_execution_identity_is_part_of_derived_selection_digest(self):
+        """Changing only the selected numeric execution identity changes derived intent."""
+        original = rescan_selection_sha256(self.f.value["scope"], self.f.value["selection"])
+        changed = copy.deepcopy(self.f.value["selection"])
+        changed["scan"]["execution_identity"] = {"uid": 1001, "gid": 1000}
+        self.assertNotEqual(original, rescan_selection_sha256(self.f.value["scope"], changed))
+
     def test_selection_withdrawal_and_unavailable_revision(self):
         """Reject wrong selection and lost protection, then fail an actual unavailable checkout."""
         old = self.row["expected_analyzers"]

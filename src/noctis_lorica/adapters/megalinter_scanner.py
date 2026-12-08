@@ -32,6 +32,9 @@ from noctis_lorica.observation_protocol import (
 )
 from noctis_lorica.plugin_protocol import MAX_REQUEST_BYTES
 from noctis_lorica.plugin_runner import InvocationTimeout, _cleanup, _exchange, _remaining
+from noctis_lorica.scanner_execution_identity import (
+    ScannerExecutionIdentity, parse_execution_identity as _parse_execution_identity,
+)
 
 RAW_EVIDENCE_NAME = "raw-execution.json"
 REPORT_NAME = "megalinter-reports"
@@ -46,58 +49,17 @@ class ScannerExecutionError(ApplicationError):
     """Indicate invalid scanner preparation or unavailable runtime evidence."""
 
 
-@dataclass(frozen=True, slots=True, repr=False)
-class ScannerExecutionIdentity:
-    """Represent an explicit non-root numeric scanner identity under ADR-171.
-
-    This candidate is not independent authority or evidence of Docker user
-    namespace mapping. Trusted composition must pin both numbers and
-    independently qualify the actual daemon mapping before execution.
-    """
-
-    uid: int
-    gid: int
-
-    def __post_init__(self) -> None:
-        """Reject root, coercion, negative values and the reserved all-ones ID.
-
-        :raises ScannerExecutionError: Unsupported numeric identity.
-        """
-        for value in (self.uid, self.gid):
-            if type(value) is not int or not 1 <= value <= 4294967294:
-                raise ScannerExecutionError("invalid numeric scanner identity")
-
-    @property
-    def docker_user(self) -> str:
-        """Return the canonical numeric Docker user selector, including group."""
-        return f"{self.uid}:{self.gid}"
-
-
 def parse_execution_identity(value: object) -> ScannerExecutionIdentity:
-    """Validate only the closed explicit UID/GID selection; never infer defaults.
+    """Validate the closed numeric identity using the adapter error contract.
 
     :param value: Independently selected decoded candidate object.
     :returns: Immutable candidate identity, not an authorization grant.
     :raises ScannerExecutionError: Missing, extra or invalid fields.
     """
-    if type(value) is not dict or set(value) != {"uid", "gid"}:
-        raise ScannerExecutionError("invalid scanner identity fields")
-    return ScannerExecutionIdentity(value["uid"], value["gid"])
-
-
-def verify_configured_user(identity: ScannerExecutionIdentity, observed: object) -> None:
-    """Compare the created container's configured user to the exact selection.
-
-    This checks Docker configuration metadata only. It does not establish
-    effective kernel credentials, supplementary groups or host ID mapping.
-
-    :param identity: Independently selected numeric identity.
-    :param observed: Decoded Config.User string from the exact created container.
-    :raises ScannerExecutionError: Missing or mismatched configured identity.
-    """
-    if (type(identity) is not ScannerExecutionIdentity or type(observed) is not str
-            or observed != identity.docker_user):
-        raise ScannerExecutionError("created scanner user mismatch")
+    try:
+        return _parse_execution_identity(value)
+    except ApplicationError:
+        raise ScannerExecutionError("invalid scanner execution identity") from None
 
 
 class DockerScanRuntime:
@@ -262,8 +224,12 @@ def prepare_scan(request: dict) -> ScanPlan:
             raise ScannerExecutionError("runtime selection overlaps scanner workspace or storage")
         plan = ScanPlan(policy, digest, local_id, version, source, output, storage, workspace,
                         excluded, executable, socket, directory, timeout)
-        # Check mount syntax and the central bytes before any runtime operation.
-        create_arguments(plan, "noctis-scan-" + params["generation_id"])
+        identity = policy.execution_identity
+        if identity is None:
+            raise ScannerExecutionError("scanner execution identity unavailable")
+        # Check fixed syntax before the report child exists; local ownership is
+        # reverified immediately before the actual corrected-profile create.
+        _create_arguments(plan, "noctis-scan-" + params["generation_id"], identity)
         _verify_yaml(plan, params["configuration_digest"])
         return plan
     except (ApplicationError, OSError, RuntimeError, ValueError, TypeError, KeyError):
@@ -441,15 +407,23 @@ def execute_raw(plan: ScanPlan, request: dict, runtime: DockerScanRuntime) -> Ra
             raise ScannerExecutionError("scanner image metadata changed")
         _verify_yaml(plan, params["configuration_digest"])
         stage, cleanup = "create", "uncertain"
-        identifier = runtime.command(create_arguments(plan, name), deadline).decode("ascii").strip()
+        identity = plan.policy.execution_identity
+        if identity is None:
+            raise ScannerExecutionError("scanner execution identity unavailable")
+        identifier = runtime.command(
+            create_offline_arguments(plan, name, identity), deadline
+        ).decode("ascii").strip()
         if re.fullmatch(_CONTAINER_ID, identifier) is None or not identifier.strip("0"):
             raise ScannerExecutionError("invalid created container identity")
         container_id = identifier
         stage = "verify_container"
-        actual = runtime.command(("container", "inspect", "--format", "{{.Image}}", "--", container_id),
-                                 deadline).decode("ascii").strip()
-        if actual != plan.local_image_id:
+        observed = runtime.command((
+            "container", "inspect", "--format", "{{.Image}}\t{{.Config.User}}",
+            "--", container_id,
+        ), deadline).decode("ascii").strip().split("\t")
+        if len(observed) != 2 or observed[0] != plan.local_image_id:
             raise ScannerExecutionError("created container image mismatch")
+        verify_configured_user(identity, observed[1])
         _verify_yaml(plan, params["configuration_digest"])
         stage = "start"
         runtime.command(("container", "start", "--", container_id), deadline)
@@ -494,7 +468,9 @@ def _write_evidence(plan: ScanPlan, request: dict, evidence: RawScanEvidence) ->
               "identity": {key: request["parameters"][key] for key in
                            ("project_id", "generation_id", "revision", "configuration_digest")},
               "repository_digest": plan.repository_digest, "local_image_id": plan.local_image_id,
-              "declared_version": plan.declared_version, "report_path": REPORT_NAME,
+              "declared_version": plan.declared_version,
+              "execution_identity": asdict(plan.policy.execution_identity),
+              "report_path": REPORT_NAME,
               "process": asdict(evidence)}
     guard_nonsecret_json(record)
     data = json.dumps(record, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("ascii")

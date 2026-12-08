@@ -22,6 +22,8 @@ The observer accepts a query mapping with these exact keys:
   the applicable project UUID, generation identity mapping, attempt
   UUID, absolute workspace path and related generation identity mapping;
   null when not applicable.
+- execution_identity: the exact selected numeric uid/gid mapping only for
+  the execution_identity claim; null for every other claim.
 
 A record contains exactly schema_version (integer 1), query (the
 complete query), record_id, observed_at, expires_at and established
@@ -39,11 +41,15 @@ observation available when requested. There is no implicit wait,
 retry, or automatic affirmative observation.
 
 Claim names distinguish run_protection, discovery_contained,
-discovery_independence, candidate, admission, active, quiescent,
-contained, no_effect, historical and independent. In particular, active
-binds actual running intent and workspace before execution; quiescent
-requires actual independent former-writer verification before report
-handling. The independent claim relates subsequent work to earlier
+discovery_independence, candidate, admission, active, execution_identity,
+quiescent, contained, no_effect, historical and independent. In
+particular, active binds actual running intent and workspace before
+execution; execution_identity binds the same running attempt and workspace
+to the exact independently selected numeric UID/GID and requires the
+producer to establish the actual daemon/effective-credential mapping;
+Docker Config.User alone is insufficient. Quiescent requires actual
+independent former-writer verification before report handling. The
+independent claim relates subsequent work to earlier
 contained failure. Neither a process exit nor static protected
 authority proves these conditions.
 

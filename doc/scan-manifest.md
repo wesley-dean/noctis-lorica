@@ -1,8 +1,12 @@
-# Scan generation manifest, version 1
+# Scan generation manifest, versions 1 and 2
 
 [ADR-090](adr/ADR-090-establish-version-one-scan-generation-manifest.md) defines a separate immutable provenance declaration
-for each scan attempt. See the [structural JSON Schema](scan-manifest-v1.schema.json)
-and [synthetic example](scan-manifest-v1.example.json). Example values
+for each scan attempt. Historical version-one records retain their exact
+contract; see the [version-one structural JSON Schema](scan-manifest-v1.schema.json)
+and [synthetic example](scan-manifest-v1.example.json).
+[ADR-171](adr/ADR-171-establish-offline-scanner-execution-and-prepared-intelligence.md)
+introduces version two for corrected offline execution; see the
+[version-two structural JSON Schema](scan-manifest-v2.schema.json). Example values
 and hashes are fictional, not observations of files or a real scan.
 
 The application-owned identity is deployment, run UUID, project UUID,
@@ -17,6 +21,7 @@ timestamps do not establish stream ordering.
 | plugin | Implementation ID/version, contract version and content digests |
 | tool | Actual tool name/version and actual image SHA-256 |
 | configuration | Effective configuration identity and SHA-256 |
+| execution_identity | Version-two exact numeric scanner uid/gid |
 | scope | Include/exclude declarations and expected native analyzer IDs |
 | started_at, finished_at | UTC timestamps with six fractional digits |
 | execution, outcome | Execution and structured observation status |
@@ -26,7 +31,12 @@ timestamps do not establish stream ordering.
 
 The containerized MVP requires actual image and configuration digests.
 Unknown analyzer, rule or database versions are explicit null values,
-not missing members. A failed attempt may also record null tool version
+not missing members. Version two also requires an
+`intelligence_sha256` member on each analyzer row; null means no exact
+prepared-intelligence snapshot is bound by that row, while a digest names
+the independently selected snapshot record governed by ADR-171. This
+field is reserved now so #459 can add prepared Semgrep/Trivy intelligence
+without another manifest schema migration. A failed attempt may also record null tool version
 and unknown SARIF support for failed/unknown analyzers. Required
 provenance must otherwise exist; absent provenance cannot become a
 successful or consumable generation. Success and partial follow the
@@ -52,6 +62,15 @@ canonical_bytes = manifest.record
 digest = manifest.sha256
 observed = parse_manifest(canonical_bytes)
 ```
+
+Version-two execution_identity is durable provenance, not proof that the
+container actually ran with that mapping. The original run header and
+scan authority bind the same numeric selection before execution; the
+runtime separately requires current independent mapping supervision.
+The existing version-two scan checkpoint schema is unchanged. Its
+prepared manifest digest anchors these version-two provenance bytes, and
+terminal checkpoint verification compares execution_identity to the
+original run-header scanner configuration.
 
 The pure validator checks decoded consistency and the bounded disclosure
 guard, not actual file bytes or trustworthy tool provenance. Optional

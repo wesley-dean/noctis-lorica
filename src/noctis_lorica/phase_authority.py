@@ -42,6 +42,7 @@ from noctis_lorica.registry_reader import JsonRegistryReader, _child, _root
 from noctis_lorica.repository_policy import RepositoryPolicyDecision, evaluate_repository_scope
 from noctis_lorica.run_header import _canonical, _hash
 from noctis_lorica.run_store import RunStore
+from noctis_lorica.scanner_execution_identity import parse_execution_identity
 from noctis_lorica.source_reconciliation import SourceObservation
 from noctis_lorica.storage_preflight import StorageIdentity, _root_path
 
@@ -391,17 +392,23 @@ class PhaseAuthority:
             if selection["discovery"] is not None:
                 raise PhaseAuthorityError("cross-phase discovery selection")
             scan = _object(selection["scan"], ("scanner_instance_id", "plugin_id", "workspace_root", "workers",
-                "runtime", "discovery_checkpoint_sha256", "inventory_attempt_id", "inventory_sha256", "projects"))
+                "runtime", "execution_identity", "discovery_checkpoint_sha256", "inventory_attempt_id",
+                "inventory_sha256", "projects"))
             for key in ("scanner_instance_id", "plugin_id"):
                 _identifier(scan[key])
             _uuid(scan["inventory_attempt_id"])
             for key in ("discovery_checkpoint_sha256", "inventory_sha256"):
                 _digest(scan[key])
             instance = next(i for i in current["instances"] if i["id"] == scan["scanner_instance_id"])
+            execution_identity = parse_execution_identity(scan["execution_identity"])
+            resolved = resolve_megalinter_settings(
+                EffectiveConfiguration(current, None, None),
+                instance_id=scan["scanner_instance_id"], plugin_id=scan["plugin_id"])
             if (not configuration.permits_instance(instance["id"], kind="scanner")
                     or instance["plugin"] != scan["plugin_id"] or "scan" not in instance["required_capabilities"]
-                    or type(scan["workers"]) is not int or not 1 <= scan["workers"] <= instance["workers"]):
-                raise PhaseAuthorityError("invalid selected scanner or resource budget")
+                    or type(scan["workers"]) is not int or not 1 <= scan["workers"] <= instance["workers"]
+                    or resolved.settings.execution_identity != execution_identity):
+                raise PhaseAuthorityError("invalid selected scanner, execution identity or resource budget")
             workspace = _root_path(scan["workspace_root"])
             private_directory(workspace)
             if (workspace != Path(current["storage"]["workspace_root"])

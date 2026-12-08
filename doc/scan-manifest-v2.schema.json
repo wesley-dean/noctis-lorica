@@ -1,0 +1,498 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Noctis Lorica scan generation manifest version 2",
+  "description": "Structural schema; version 2 adds explicit scanner execution identity and per-analyzer prepared-intelligence identity while the Python validator additionally enforces identity, ordering, coverage, path relationships and disclosure constraints.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "deployment_id",
+    "run_id",
+    "project_id",
+    "scanner_instance_id",
+    "generation_id",
+    "execution_identity",
+    "source",
+    "plugin",
+    "tool",
+    "configuration",
+    "scope",
+    "started_at",
+    "finished_at",
+    "execution",
+    "outcome",
+    "analyzers",
+    "artifacts",
+    "inventory"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "deployment_id": {
+      "$ref": "#/$defs/id"
+    },
+    "run_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "project_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "scanner_instance_id": {
+      "$ref": "#/$defs/id"
+    },
+    "generation_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "forge_instance_id",
+        "native_id",
+        "namespace",
+        "name",
+        "branch",
+        "revision"
+      ],
+      "properties": {
+        "forge_instance_id": {
+          "$ref": "#/$defs/id"
+        },
+        "native_id": {
+          "$ref": "#/$defs/text"
+        },
+        "namespace": {
+          "$ref": "#/$defs/text"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "branch": {
+          "$ref": "#/$defs/text"
+        },
+        "revision": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "algorithm",
+                "oid"
+              ],
+              "properties": {
+                "algorithm": {
+                  "const": "sha1"
+                },
+                "oid": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{40}$",
+                  "not": {
+                    "const": "0000000000000000000000000000000000000000"
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "algorithm",
+                "oid"
+              ],
+              "properties": {
+                "algorithm": {
+                  "const": "sha256"
+                },
+                "oid": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$",
+                  "not": {
+                    "const": "0000000000000000000000000000000000000000000000000000000000000000"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "plugin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plugin_id",
+        "version",
+        "contract_version",
+        "manifest_sha256",
+        "executable_sha256"
+      ],
+      "properties": {
+        "plugin_id": {
+          "$ref": "#/$defs/id"
+        },
+        "version": {
+          "$ref": "#/$defs/text"
+        },
+        "contract_version": {
+          "const": 1
+        },
+        "manifest_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "executable_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "image_digest"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "image_digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "configuration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "sha256"
+      ],
+      "properties": {
+        "identity": {
+          "$ref": "#/$defs/text"
+        },
+        "sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "include",
+        "exclude",
+        "expected_analyzers"
+      ],
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "maxItems": 10000,
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "maxItems": 10000,
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "expected_analyzers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "maxItems": 10000,
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "started_at": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "finished_at": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "execution": {
+      "enum": [
+        "completed",
+        "failed",
+        "unknown"
+      ]
+    },
+    "outcome": {
+      "enum": [
+        "success",
+        "partial",
+        "failure"
+      ]
+    },
+    "analyzers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "analyzer_id",
+          "status",
+          "reason",
+          "findings_count",
+          "sarif_supported",
+          "analyzer_version",
+          "rule_version",
+          "database_version",
+          "intelligence_sha256"
+        ],
+        "properties": {
+          "analyzer_id": {
+            "$ref": "#/$defs/text"
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "excluded",
+              "inapplicable",
+              "partial",
+              "failed",
+              "unknown"
+            ]
+          },
+          "reason": {
+            "enum": [
+              null,
+              "policy_exclusion",
+              "not_applicable",
+              "incomplete",
+              "execution_failed",
+              "missing_evidence"
+            ]
+          },
+          "findings_count": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sarif_supported": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "analyzer_version": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/text"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_version": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/text"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "database_version": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/text"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intelligence_sha256": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "maxItems": 10000,
+      "minItems": 0
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "role",
+          "analyzer_id"
+        ],
+        "properties": {
+          "path": {
+            "$ref": "#/$defs/path"
+          },
+          "role": {
+            "enum": [
+              "individual_sarif",
+              "aggregate_sarif",
+              "auxiliary",
+              "diagnostic"
+            ]
+          },
+          "analyzer_id": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/text"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "maxItems": 100000,
+      "minItems": 0
+    },
+    "inventory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "kind",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "path": {
+            "$ref": "#/$defs/path"
+          },
+          "kind": {
+            "enum": [
+              "file",
+              "directory"
+            ]
+          },
+          "size": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "maxItems": 100000,
+      "minItems": 0
+    },
+    "execution_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "uid",
+        "gid"
+      ],
+      "properties": {
+        "uid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967294
+        },
+        "gid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967294
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9]+(?:[-._][a-z0-9]+)*$"
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "not": {
+        "const": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/]+(?:/[^/]+)*$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+      "format": "date-time"
+    },
+    "integer": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  }
+}

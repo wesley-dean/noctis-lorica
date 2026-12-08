@@ -81,7 +81,9 @@ separate governed operations.
 ## Scan policy
 
 scanner_instance_id, plugin_id, workspace_root, workers, runtime
-(executable, socket, config_directory), discovery_checkpoint_sha256,
+(executable, socket, config_directory), execution_identity (closed numeric
+uid/gid matching the operator-owned scanner configuration),
+discovery_checkpoint_sha256,
 inventory_attempt_id, inventory_sha256 and projects. Runtime paths
 are absolute and observed without invoking Docker. Select every original
 eligible candidate exactly once. Each project has project_id,
@@ -100,6 +102,11 @@ Nonexecuting projects have null access, generation, image, retry audit,
 empty analyzers and all initialization audits null. Complete requires
 actual successful checkpoint. The runtime must substantively confirm
 the independently selected disposition and account for all obligations.
+
+The complete phase_policy evidence projection includes execution_identity,
+so changing either numeric ID revokes the selected scan authority. The
+original run header independently retains the same operator-owned scanner
+configuration as durable pre-execution intent.
 
 Use scanner_identity to obtain the selected policy and locally
 corroborated YAML/image declaration; the runtime must independently

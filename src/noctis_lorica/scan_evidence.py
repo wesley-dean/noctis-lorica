@@ -61,7 +61,11 @@ def published_evidence(manifest: ScanManifest) -> dict:
         if row["status"] == "complete" and row["sarif_supported"] is True:
             path = individual[row["analyzer_id"]]
             artifact = {"path": path, "sha256": inventory[path]["sha256"]}
-        rows.append(dict(row, artifact=artifact))
+        retained = {key: row[key] for key in (
+            "analyzer_id", "status", "reason", "findings_count", "sarif_supported",
+            "analyzer_version", "rule_version", "database_version",
+        )}
+        rows.append(dict(retained, artifact=artifact))
     return {"expected_analyzers": document["scope"]["expected_analyzers"],
             "prepared_manifest_sha256": manifest.sha256, "publication": "published",
             "execution": document["execution"], "outcome": document["outcome"],

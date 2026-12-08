@@ -165,6 +165,10 @@ sys.exit(1 if partial else 0)
         if not partial_discovery:
             self.f.f.settings["instances"][0]["accounts"] = self.f.f.settings["instances"][0]["accounts"][:1]
         self.install(multiple=multiple, partial=partial_scan, severe=severe)
+        scanner = next(
+            item for item in self.f.f.settings["instances"] if item["id"] == "scanner-one"
+        )
+        scanner["configuration"]["execution_identity"] = {"uid": 1000, "gid": 1000}
         self.header = self.f.m.header()
         original = self.f.m.execute(self.f.m.manager(self.header), self.header)
         self.select_original(original, multiple=multiple, partial_scan=partial_scan,
@@ -211,6 +215,7 @@ sys.exit(1 if partial else 0)
         selection["scan"] = {"scanner_instance_id": "scanner-one", "plugin_id": "example-scanner",
             "workspace_root": self.f.current()["storage"]["workspace_root"], "workers": 1,
             "runtime": {"executable": str(self.docker), "socket": str(socket_path), "config_directory": str(config)},
+            "execution_identity": {"uid": 1000, "gid": 1000},
             "discovery_checkpoint_sha256": original.checkpoint_sha256, "inventory_attempt_id": original.attempt_id,
             "inventory_sha256": original.inventory_sha256, "projects": rows}
         self.f.value = {"schema_version": 1, "scope": asdict(self.f.scope), "issued_at": _START, "expires_at": _END,
@@ -245,14 +250,16 @@ sys.exit(1 if partial else 0)
             self.assertEqual(query["generation"]["run_id"], self.header.run_id)
             if row["disposition"] == "scan":
                 self.assertEqual(query["generation"]["generation_id"], row["generation_id"])
-            if claim in ("active", "quiescent", "contained", "no_effect") and query["attempt_id"] is not None:
+            if claim in ("active", "execution_identity", "quiescent", "contained", "no_effect") and query["attempt_id"] is not None:
                 actual = self.f.store._read_locked(self.key(project), self.header, known_credentials=())
                 self.assertEqual(actual.current["attempt_id"], query["attempt_id"])
                 self.assertEqual(actual.current["generation"]["generation_id"], query["generation"]["generation_id"])
                 self.assertEqual(Path(query["workspace"]).parent,
                                  Path(self.f.value["selection"]["scan"]["workspace_root"]))
-                if claim == "active":
+                if claim in ("active", "execution_identity"):
                     self.assertEqual((actual.state, actual.current["reason"]), ("running", "started"))
+                if claim == "execution_identity":
+                    self.assertEqual(query["execution_identity"], {"uid": 1000, "gid": 1000})
         proof = {"schema_version": 1, "query": query, "record_id": "fixture-control-observation",
                  "observed_at": "2026-12-05T21:00:00Z", "expires_at": "2026-12-05T21:04:00Z",
                  "established": True}
@@ -312,10 +319,13 @@ sys.exit(1 if partial else 0)
         self.assertEqual(digest, checkpoint.current["generation"]["manifest_sha256"])
         self.assertEqual(manifest.document()["source"]["revision"]["oid"], self.origins["42"][1])
         self.assertEqual(manifest.document()["tool"]["version"], "observed-fixture")
+        self.assertEqual(manifest.document()["schema_version"], 2)
+        self.assertEqual(manifest.document()["execution_identity"], {"uid": 1000, "gid": 1000})
         self.assertEqual(self.f.environment.reads, ["NOCTIS_SECRET_PERSONAL"])
         self.assertTrue(observed.workspace.source.is_dir())
         self.assertFalse((observed.workspace.directory / "git").exists())
         self.assertTrue(any(item["claim"] == "quiescent" for item in self.claims))
+        self.assertTrue(any(item["claim"] == "execution_identity" for item in self.claims))
         with self.assertRaises(ScanRuntimeError):
             runtime.execute()
         row.update(disposition="complete", access=None, generation_id=None, checkpoint_sha256=checkpoint.sha256,

@@ -9,6 +9,10 @@ actual container isolation or MegaLinter compatibility.
   "image": "example/scanner",
   "tag": "reviewed-tag",
   "config_path": "/etc/noctis/megalinter.yml",
+  "execution_identity": {
+    "uid": 1000,
+    "gid": 1000
+  },
   "network": "none",
   "mounts": {
     "source": "read-only",
@@ -58,3 +62,20 @@ observation. It does not authorize execution or resolve credentials.
 [ADR-096](adr/ADR-096-establish-megalinter-runtime-image-and-yaml-identity.md) defines the separate
 [runtime identity and checksum boundary](megalinter-identity.md), including
 pinned image revalidation before execution.
+
+## Offline execution identity
+
+[ADR-171](adr/ADR-171-establish-offline-scanner-execution-and-prepared-intelligence.md)
+adds the optional closed `execution_identity` object so historical deployment
+snapshots that predate the corrected profile remain readable. New independently
+authorized offline MegaLinter execution requires the field and accepts only
+explicit non-root numeric `uid` and `gid` values from 1 through 4294967294.
+No name lookup, root identity, omitted group, Boolean coercion, or implicit
+default is accepted.
+
+The original run header snapshots these operator-owned settings. Scan phase
+authority repeats and independently pins the same exact numeric identity before
+the corrected profile can execute. Local ownership checks and Docker
+`Config.User` corroboration do not prove daemon user-namespace mapping or
+effective container credentials; current independent supervision remains
+required for that claim.

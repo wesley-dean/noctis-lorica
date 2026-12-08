@@ -19,6 +19,7 @@ from noctis_lorica.adapters.megalinter_scanner import (
 from noctis_lorica.observation_protocol import parse_observation_response
 from noctis_lorica.plugin_manifest import parse_manifest
 from noctis_lorica.plugin_runner import InvocationTimeout
+from noctis_lorica.scanner_execution_identity import ScannerExecutionIdentityError
 
 IMAGE = "example/scanner"
 DIGEST = "sha256:" + "a" * 64
@@ -58,7 +59,8 @@ class ScannerAdapterTests(unittest.TestCase):
             "contract_version": 1, "request_id": "request-one", "instance_id": "scanner-one",
             "operation": "scan",
             "configuration": {
-                "policy": {"image": IMAGE, "tag": "reviewed-tag", "config_path": str(self.yaml)},
+                "policy": {"image": IMAGE, "tag": "reviewed-tag", "config_path": str(self.yaml),
+                           "execution_identity": {"uid": 1000, "gid": 1000}},
                 "repository_digest": DIGEST, "local_image_id": LOCAL, "declared_version": "fixture-version",
                 "runtime": {"executable": str(self.executable), "socket": str(self.socket),
                             "config_directory": str(self.runtime_config)},
@@ -81,6 +83,7 @@ class ScannerAdapterTests(unittest.TestCase):
         self.wait_timeout = False
         self.cleanup_failure = False
         self.image_mismatch = False
+        self.user_mismatch = False
         self.produce_reports = True
 
     def command(self, args, deadline):
@@ -94,7 +97,9 @@ class ScannerAdapterTests(unittest.TestCase):
                 raise InvocationTimeout("private diagnostic")
             return (CONTAINER + "\n").encode()
         if args[:2] == ("container", "inspect"):
-            return (("sha256:" + "e" * 64 if self.image_mismatch else LOCAL) + "\n").encode()
+            image = "sha256:" + "e" * 64 if self.image_mismatch else LOCAL
+            user = "1000:1001" if self.user_mismatch else "1000:1000"
+            return (image + "\t" + user + "\n").encode()
         if args[:2] == ("container", "start"):
             if self.produce_reports:
                 (self.output / REPORT_NAME / "fixture.sarif").write_bytes(b"fictional")
@@ -112,8 +117,9 @@ class ScannerAdapterTests(unittest.TestCase):
     def invoke(self, environment=None):
         """Call the actual wire adapter and validate its correlated failure response."""
         raw = json.dumps(self.request).encode()
-        data, status = execute_request(raw, {} if environment is None else environment,
-                                       runtime_factory=self.factory)
+        with patch("noctis_lorica.adapters.megalinter_scanner.verify_local_execution_identity"):
+            data, status = execute_request(raw, {} if environment is None else environment,
+                                           runtime_factory=self.factory)
         self.assertEqual(status, 1)
         result = parse_observation_response(data, request=raw)
         self.assertEqual(result["outcome"], "failure")
@@ -138,7 +144,7 @@ class ScannerAdapterTests(unittest.TestCase):
                       {"uid": 4294967296, "gid": 1000}):
             with self.subTest(value=value), self.assertRaises(ScannerExecutionError):
                 parse_execution_identity(value)
-        with self.assertRaises(ScannerExecutionError):
+        with self.assertRaises(ScannerExecutionIdentityError):
             ScannerExecutionIdentity(0, 1000)
         self.assertEqual(ScannerExecutionIdentity(4294967294, 1).docker_user, "4294967294:1")
 
@@ -154,6 +160,9 @@ class ScannerAdapterTests(unittest.TestCase):
         """Allocate the actual report child for a non-root local fixture."""
         if os.geteuid() == 0 or os.getegid() == 0:
             self.skipTest("candidate requires non-root local UID and GID")
+        self.request["configuration"]["policy"]["execution_identity"] = {
+            "uid": os.geteuid(), "gid": os.getegid(),
+        }
         plan = prepare_scan(self.request)
         plan.reports.mkdir(mode=0o700)
         return plan, ScannerExecutionIdentity(os.geteuid(), os.getegid())
@@ -217,7 +226,7 @@ class ScannerAdapterTests(unittest.TestCase):
         mount_prefix = ",bind-recursive=disabled,bind-propagation=rprivate"
         self.assertEqual(create, (
             "container", "create", "--name", "noctis-scan-" + GENERATION,
-            "--pull=never", "--restart=no", "--network=none", "--ipc=private",
+            "--user", "1000:1000", "--pull=never", "--restart=no", "--network=none", "--ipc=private",
             "--cap-drop=ALL", "--security-opt=no-new-privileges", "--log-driver=none",
             "--cpus", "2", "--memory", "4096m", "--memory-swap", "4096m",
             "--pids-limit", "256",
@@ -225,6 +234,7 @@ class ScannerAdapterTests(unittest.TestCase):
             "--mount", "type=bind,src=" + str(self.yaml) + ",dst=/etc/noctis/central.yml" + mount_prefix + ",readonly",
             "--mount", "type=bind,src=" + str(self.output / REPORT_NAME) + ",dst=/tmp/noctis-reports" + mount_prefix,
             "--workdir", "/tmp/lint",
+            "--env", "HOME=/tmp", "--env", "XDG_CACHE_HOME=/tmp/noctis-cache",
             "--env", "DEFAULT_WORKSPACE=/tmp/lint",
             "--env", "MEGALINTER_CONFIG=/etc/noctis/central.yml",
             "--env", "REPORT_OUTPUT_FOLDER=/tmp/noctis-reports",
@@ -255,6 +265,7 @@ class ScannerAdapterTests(unittest.TestCase):
         self.assertEqual(record["process"]["cleanup"], "confirmed")
         self.assertEqual(record["process"]["report_state"], "present")
         self.assertEqual(record["report_path"], REPORT_NAME)
+        self.assertEqual(record["execution_identity"], {"uid": 1000, "gid": 1000})
         self.assertEqual((self.output / REPORT_NAME / "fixture.sarif").read_bytes(), b"fictional")
 
     def test_exit_zero_without_report_not_success(self):
@@ -300,6 +311,15 @@ class ScannerAdapterTests(unittest.TestCase):
     def test_created_image_mismatch_never_starts(self):
         """Check actual created image before executing and remove only the returned ID."""
         self.image_mismatch = True
+        self.invoke()
+        commands = [call.args[0][:2] for call in self.runtime.command.call_args_list]
+        self.assertNotIn(("container", "start"), commands)
+        self.assertEqual(commands[-1], ("container", "rm"))
+        self.assertEqual(self.evidence()["process"]["stage"], "verify_container")
+
+    def test_created_user_mismatch_never_starts(self):
+        """Reject a created container whose configured numeric user differs."""
+        self.user_mismatch = True
         self.invoke()
         commands = [call.args[0][:2] for call in self.runtime.command.call_args_list]
         self.assertNotIn(("container", "start"), commands)
