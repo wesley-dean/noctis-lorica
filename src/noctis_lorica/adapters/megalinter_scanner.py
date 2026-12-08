@@ -27,6 +27,7 @@ from noctis_lorica.central_yaml import checksum_central_yaml, observe_central_ya
 from noctis_lorica.disclosure_guard import guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.git_checkout import private_directory
+from noctis_lorica.intelligence_selection import check_intelligence_scope
 from noctis_lorica.observation_protocol import (
     _path, parse_observation_request, parse_observation_response,
 )
@@ -239,6 +240,11 @@ def prepare_scan(request: dict) -> ScanPlan:
             raise ScannerExecutionError("runtime selection overlaps scanner workspace or storage")
         plan = ScanPlan(policy, digest, local_id, version, source, output, storage, workspace,
                         excluded, executable, socket, directory, timeout)
+        if policy.prepared_intelligence is not None:
+            check_intelligence_scope(
+                policy.prepared_intelligence, expected_analyzers=params["expected_analyzers"],
+                local_image_id=local_id, excluded_roots=(storage, workspace, policy.config_path,
+                                                        executable, socket, directory, *excluded))
         identity = policy.execution_identity
         if identity is None:
             raise ScannerExecutionError("scanner execution identity unavailable")
@@ -405,6 +411,8 @@ def execute_raw(plan: ScanPlan, request: dict, runtime: DockerScanRuntime) -> Ra
     :param runtime: Trusted direct-command runtime collaborator.
     :returns: Raw process evidence including explicit cleanup uncertainty.
     """
+    if plan.policy.prepared_intelligence is not None:
+        raise ScannerExecutionError("prepared intelligence execution is not enabled")
     params = request["parameters"]
     name = "noctis-scan-" + params["generation_id"]
     deadline = time.monotonic() + plan.timeout_seconds

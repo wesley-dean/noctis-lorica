@@ -30,6 +30,9 @@ from noctis_lorica.forge_protocol import parse_forge_request, validate_repositor
 from noctis_lorica.page_coverage import PAGE_EVIDENCE_CAPABILITY, PAGE_EVIDENCE_VERSION
 from noctis_lorica.generation_order import _ledger, _name, _read_record, _scope
 from noctis_lorica.git_checkout import private_directory
+from noctis_lorica.intelligence_selection import (
+    parse_intelligence_selection, verify_intelligence_selection,
+)
 from noctis_lorica.observation_protocol import _digest
 from noctis_lorica.plugin_discovery import discover_plugins
 from noctis_lorica.plugin_identity import capture_run_identity
@@ -197,7 +200,8 @@ class PhaseAuthority:
         value = _protected(self._path, self._pin, self._known)
         _object(value, ("schema_version", "scope", "issued_at", "expires_at", "supervisor_id",
                         "selection", "evidence"))
-        if (type(value["schema_version"]) is not int or value["schema_version"] != 1
+        if (type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)
+                or (value["schema_version"] == 2 and self.scope.phase != "scan")
                 or _canonical(value["scope"]) != _canonical(asdict(self.scope))):
             raise PhaseAuthorityError("independent phase scope mismatch")
         _, end = _interval(value["issued_at"], value["expires_at"], self._clock())
@@ -213,7 +217,7 @@ class PhaseAuthority:
             proof = _protected(self._directory / (reference["sha256"] + ".json"), reference["sha256"], self._known)
             _object(proof, ("schema_version", "scope", "claim", "issuer", "observed_at", "expires_at",
                             "basis", "observation"))
-            if (type(proof["schema_version"]) is not int or proof["schema_version"] != 1
+            if (type(proof["schema_version"]) is not int or proof["schema_version"] != value["schema_version"]
                     or _canonical(proof["scope"]) != _canonical(value["scope"])
                     or proof["claim"] != claim or proof["issuer"] != reference["issuer"]
                     or _canonical(proof["observation"]) != _canonical(_projection(value, claim))):
@@ -232,6 +236,8 @@ class PhaseAuthority:
                     fields |= {"allocation_visibility_record_id", "bootstrap_coverage_record_id"}
                 else:
                     fields |= {"inventory_authority_record_id", "resource_budget_record_id", "daemon_control_id"}
+                    if value["schema_version"] == 2:
+                        fields.add("intelligence_control_id")
             basis = _object(proof["basis"], fields)
             for item in basis.values():
                 _identifier(item)
@@ -391,9 +397,13 @@ class PhaseAuthority:
         else:
             if selection["discovery"] is not None:
                 raise PhaseAuthorityError("cross-phase discovery selection")
-            scan = _object(selection["scan"], ("scanner_instance_id", "plugin_id", "workspace_root", "workers",
+            scan_fields = ("scanner_instance_id", "plugin_id", "workspace_root", "workers",
                 "runtime", "execution_identity", "discovery_checkpoint_sha256", "inventory_attempt_id",
-                "inventory_sha256", "projects"))
+                "inventory_sha256", "projects")
+            corrected = self._value["schema_version"] == 2
+            if corrected:
+                scan_fields += ("prepared_intelligence",)
+            scan = _object(selection["scan"], scan_fields)
             for key in ("scanner_instance_id", "plugin_id"):
                 _identifier(scan[key])
             _uuid(scan["inventory_attempt_id"])
@@ -409,6 +419,10 @@ class PhaseAuthority:
                     or type(scan["workers"]) is not int or not 1 <= scan["workers"] <= instance["workers"]
                     or resolved.settings.execution_identity != execution_identity):
                 raise PhaseAuthorityError("invalid selected scanner, execution identity or resource budget")
+            intelligence = (parse_intelligence_selection(scan["prepared_intelligence"])
+                            if corrected else None)
+            if intelligence != resolved.settings.prepared_intelligence:
+                raise PhaseAuthorityError("independent prepared intelligence differs from configured intent")
             workspace = _root_path(scan["workspace_root"])
             private_directory(workspace)
             if (workspace != Path(current["storage"]["workspace_root"])
@@ -618,6 +632,19 @@ class PhaseAuthority:
                 or selected.settings.digest is not None and selected.settings.digest != image["repository_digest"]
                 or checksum_central_yaml(selected.central_yaml, effective.settings)[1] != image["configuration_sha256"]):
             raise PhaseAuthorityError("selected scanner provenance differs")
+        intelligence = selected.settings.prepared_intelligence
+        if intelligence is not None:
+            if intelligence != parse_intelligence_selection(scan["prepared_intelligence"]):
+                raise PhaseAuthorityError("effective intelligence differs from original selection")
+            verify_intelligence_selection(
+                intelligence, expected_analyzers=row["expected_analyzers"],
+                local_image_id=image["local_image_id"], now=self._clock(),
+                excluded_roots=(self.identity.root, scan["workspace_root"], selected.central_yaml,
+                                self._selection["control_directory"], *scan["runtime"].values(),
+                                *effective.settings["plugins"]["excluded_roots"]),
+                known_credentials=self._known)
+        elif "prepared_intelligence" in scan:
+            raise PhaseAuthorityError("effective intelligence selection unavailable")
         return ScannerIdentity(selected, image["repository_digest"], image["local_image_id"],
                                version, image["configuration_sha256"])
 

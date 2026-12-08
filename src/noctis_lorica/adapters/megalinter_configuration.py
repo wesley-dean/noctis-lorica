@@ -12,12 +12,13 @@ from noctis_lorica.central_yaml import observe_central_yaml, validate_yaml_path
 from noctis_lorica.configuration_resolution import EffectiveConfiguration
 from noctis_lorica.disclosure_guard import guard_nonsecret_json
 from noctis_lorica.errors import ApplicationError, ConfigurationError
+from noctis_lorica.intelligence_selection import REFERENCE_IMAGE, parse_intelligence_selection
 from noctis_lorica.scanner_execution_identity import (
     ScannerExecutionIdentity, parse_execution_identity,
 )
 
 _REQUIRED = {"image", "config_path"}
-_OPTIONAL = {"tag", "digest", "network", "mounts", "resources", "execution_identity"}
+_OPTIONAL = {"tag", "digest", "network", "mounts", "resources", "execution_identity", "prepared_intelligence"}
 _COMPONENT = r"[a-z0-9]+(?:[._-][a-z0-9]+)*"
 _TAG = r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}"
 _MOUNTS = {"source": "read-only", "configuration": "read-only", "reports": "read-write"}
@@ -53,6 +54,7 @@ class MegaLinterSettings:
     mounts: tuple[tuple[str, str], ...]
     resources: ScannerResources
     execution_identity: ScannerExecutionIdentity | None
+    prepared_intelligence: bytes | None = None
 
     @property
     def image_reference(self) -> str:
@@ -145,11 +147,15 @@ def parse_megalinter_settings(value: object) -> MegaLinterSettings:
     try:
         identity = (None if "execution_identity" not in value
                     else parse_execution_identity(value["execution_identity"]))
+        intelligence = (None if "prepared_intelligence" not in value
+                        else parse_intelligence_selection(value["prepared_intelligence"]))
+        if intelligence is not None and (image != REFERENCE_IMAGE or identity is None):
+            raise MegaLinterSettingsError("unsupported prepared intelligence profile")
         path = validate_yaml_path(value["config_path"])
         guard_nonsecret_json(value)
     except ApplicationError:
         raise MegaLinterSettingsError("invalid scanner configuration metadata") from None
-    return MegaLinterSettings(image, tag, digest, path, network, tuple(_MOUNTS.items()), limits, identity)
+    return MegaLinterSettings(image, tag, digest, path, network, tuple(_MOUNTS.items()), limits, identity, intelligence)
 
 
 def validate_megalinter_settings(value: object) -> None:
