@@ -62,6 +62,21 @@ def parse_execution_identity(value: object) -> ScannerExecutionIdentity:
         raise ScannerExecutionError("invalid scanner execution identity") from None
 
 
+def verify_configured_user(identity: ScannerExecutionIdentity, observed: object) -> None:
+    """Compare the created container's configured user to the exact selection.
+
+    This checks Docker configuration metadata only. It does not establish
+    effective kernel credentials, supplementary groups or host ID mapping.
+
+    :param identity: Independently selected numeric identity.
+    :param observed: Decoded Config.User string from the exact created container.
+    :raises ScannerExecutionError: Missing or mismatched configured identity.
+    """
+    if (type(identity) is not ScannerExecutionIdentity or type(observed) is not str
+            or observed != identity.docker_user):
+        raise ScannerExecutionError("created scanner user mismatch")
+
+
 class DockerScanRuntime:
     """Execute fixed Docker CLI operations against the explicitly selected daemon.
 
