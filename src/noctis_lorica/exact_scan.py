@@ -88,6 +88,7 @@ def scan_exact_revision(
     working_directory: Path, checkout_environment: Mapping[str, str],
     scanner_environment: Mapping[str, str],
     authorize_launch: Callable[..., bool] | None = None,
+    offline_handoff: dict | None = None,
 ) -> ScanAttempt:
     """Attempt one exact revision using fresh checkout and scanner eligibility.
 
@@ -136,6 +137,7 @@ def scan_exact_revision(
     :param checkout_environment: Explicit checkout child environment.
     :param scanner_environment: Separate explicit scanner child environment.
     :param authorize_launch: Optional final full-request current authority after daemon inspection.
+    :param offline_handoff: Exact independently selected actual attempt handoff for prepared policy.
     :returns: Denied/excluded scan or attempted process evidence; not publication.
     :raises ApplicationError: Invalid scope, checkout or prelaunch failure.
     :raises Exception: Unexpected execution or coordination failure.
@@ -147,6 +149,8 @@ def scan_exact_revision(
             or type(access) is not CheckoutAccess or type(expected_analyzers) is not tuple
             or not expected_analyzers):
         raise ExactScanError("invalid exact scan attempt")
+    if (job.selected.settings.prepared_intelligence is None) != (offline_handoff is None):
+        raise ExactScanError("prepared scanner handoff differs from selected profile")
     generation = job.generation
     if (run_identity.deployment_id != generation.deployment_id or run_identity.run_id != generation.run_id
             or checkout_work.operation != "checkout" or scan_work.operation != "scan"
@@ -225,10 +229,10 @@ def scan_exact_revision(
                 "expected_analyzers": list(expected_analyzers),
             },
         }
-        # The complete operator-owned policy includes the compact intelligence
-        # references, when configured; original selection and the independent
-        # last-mile request guard both compare that exact request. The active
-        # raw adapter refuses the prepared profile until supervised integration.
+        # Preserve the complete compact original policy and independently
+        # selected actual attempt handoff in the exact authorized wire bytes.
+        if offline_handoff is not None:
+            request["configuration"]["offline_handoff"] = deepcopy(offline_handoff)
         raw = _encode(request)
         parse_observation_request(raw)
         guard_nonsecret_json(request)

@@ -22,6 +22,7 @@ from noctis_lorica.generation_order import reserve_scan_locked
 from noctis_lorica.generation_inspection import inspect_generation
 from noctis_lorica.generation_publication import GenerationPublisher, _directory_at
 from noctis_lorica.scan_evidence import no_effect_evidence, published_evidence
+from noctis_lorica.intelligence_provenance import verify_manifest_intelligence
 from noctis_lorica.scan_manifest import GenerationIdentity, _uuid, parse_manifest
 from noctis_lorica.record_publication import (
     IndeterminatePublicationError, RecordPublicationError, _directory_identity,
@@ -459,6 +460,7 @@ class CheckpointStore:
                         raise CheckpointStoreError(
                             "published scanner execution identity differs from original intent"
                         )
+                    verify_manifest_intelligence(header, manifest)
                     evidence = published_evidence(manifest)
                     if evidence["expected_analyzers"] != intent["expected_analyzers"]:
                         raise CheckpointStoreError("published scan analyzer scope mismatch")

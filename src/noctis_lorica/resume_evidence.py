@@ -21,6 +21,7 @@ from noctis_lorica.observation_protocol import _digest
 from noctis_lorica.run_header import RunHeader
 from noctis_lorica.run_store import RunStore
 from noctis_lorica.scan_evidence import published_evidence
+from noctis_lorica.intelligence_provenance import verify_manifest_intelligence
 from noctis_lorica.scan_manifest import GenerationIdentity, ScanManifest, _uuid, parse_manifest
 from noctis_lorica.storage_preflight import StorageIdentity
 
@@ -247,6 +248,7 @@ class _Observation:
             self.account(manifest.record)
             self.manifests[generation] = manifest
         manifest = self.manifests[generation]
+        verify_manifest_intelligence(header, manifest)
         plugin = manifest.document()["plugin"]
         original = next(row for row in header.document()["plugins"]["snapshot"]["instances"]
                         if row["instance_id"] == key.instance_id)

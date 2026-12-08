@@ -10,11 +10,15 @@ from dataclasses import dataclass, field
 
 from noctis_lorica.checkpoint import Checkpoint, CheckpointKey, new_attempt_id
 from noctis_lorica.checkpoint_store import CheckpointStore
+from noctis_lorica.consumer_evidence import _now
 from noctis_lorica.continuation import ContinuationDecision, ProcessingOutcome, WorkScope, decide_continuation
 from noctis_lorica.diagnostic_preservation import PreservationState, _presence, preserve_incomplete_scan
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.exact_scan import ScanAttempt
 from noctis_lorica.generation_publication import GenerationPublisher
+from noctis_lorica.intelligence_provenance import (
+    original_intelligence, selected_pins, verify_manifest_intelligence, verify_offline_execution,
+)
 from noctis_lorica.observation_protocol import parse_observation_request, parse_observation_response
 from noctis_lorica.project_eligibility import EligibilityStatus
 from noctis_lorica.report_inventory import build_staged_manifest
@@ -55,7 +59,7 @@ def execute_managed_scan(
     authorized: Callable[[], bool], integrity_verified: Callable[[], bool],
     quiescent: Callable[[], bool], contained: Callable[[], bool],
     no_effect: Callable[[], bool], retry_authorized: Callable[[], bool] | None = None,
-    intelligence: dict | None = None, known_credentials: tuple[str, ...] = (),
+    intelligence: dict | None = None, known_credentials: tuple[str, ...] = (), clock=_now,
     validate_plugin_settings: Callable[[str, str, dict], None] | None = None,
 ) -> ManagedScanOutcome:
     """Execute exactly one admitted, independently authorized scan attempt.
@@ -90,7 +94,8 @@ def execute_managed_scan(
     :param contained: Independent local failure containment verifier.
     :param no_effect: Independent no-publication/no-retirement verifier.
     :param retry_authorized: Independent explicit fresh retry authorization.
-    :param intelligence: Optional independently observed analyzer metadata.
+    :param intelligence: Optional legacy independently observed analyzer metadata.
+    :param clock: Trusted UTC clock for independently verified prepared intelligence.
     :param known_credentials: Explicit known disclosure values.
     :param validate_plugin_settings: Trusted original-header schema validator.
     :returns: Last positively observed checkpoint and conditional disposition.
@@ -129,6 +134,7 @@ def execute_managed_scan(
         """Durably anchor exact prepared bytes after report-run lock release."""
         nonlocal current
         document = manifest.document()
+        verify_manifest_intelligence(header, manifest)
         if (not protected() or manifest.identity != generation
                 or document["scope"]["expected_analyzers"] != list(expected_analyzers)
                 or any(document["plugin"][name] != original_plugin[name] for name in document["plugin"])):
@@ -167,6 +173,11 @@ def execute_managed_scan(
         if ("scan" not in header.document()["phases"] or original_plugin["kind"] != "scanner"
                 or original_plugin["plugin_id"] != job.selected.plugin_id):
             raise ManagedScanError("managed scan outside original intent")
+        profile = original_intelligence(header, generation.scanner_instance_id)
+        if (profile != job.selected.settings.prepared_intelligence
+                or (profile is not None and (intelligence is not None
+                    or set(selected_pins(profile)) != set(expected_analyzers)))):
+            raise ManagedScanError("prepared intelligence differs from original intent")
         key = CheckpointKey(generation.deployment_id, generation.run_id, "scan", "scan",
                             project_id=generation.project_id, instance_id=generation.scanner_instance_id)
         store = CheckpointStore(identity, validate_plugin_settings=validate_plugin_settings)
@@ -230,6 +241,15 @@ def execute_managed_scan(
             if attempt.failure is not None:
                 raise ManagedScanError("conflicting scan attempt evidence")
             outcome = parse_observation_response(attempt.response, request=attempt.request)["outcome"]
+        if profile is not None:
+            handoff = request["configuration"]["offline_handoff"]
+            expected_scope = {"deployment_id": generation.deployment_id, "storage_id": identity.storage_id,
+                "registry_id": handoff["scope"]["registry_id"], "run_id": generation.run_id,
+                "phase": "scan", "header_sha256": header.sha256}
+            if handoff["scope"] != expected_scope or handoff["attempt_id"] != attempt_id:
+                raise ManagedScanError("prepared scanner handoff differs from started intent")
+            intelligence = verify_offline_execution(profile, attempt.request, attempt.response,
+                output=workspace.output, clock=clock, protected=protected, known_credentials=known_credentials)
         if outcome != "success" and contained() is not True:
             return result(ProcessingOutcome.UNKNOWN_INTEGRITY, "containment_unverified")
         if outcome == "success":

@@ -25,6 +25,9 @@ from noctis_lorica.generation_inspection import inspect_generation, _namespace
 from noctis_lorica.generation_order import initialize_generation_order, lookup_scan_reservation, _ledger, _scope
 from noctis_lorica.generation_publication import GenerationPublisher
 from noctis_lorica.git_checkout import private_directory
+from noctis_lorica.intelligence_provenance import (
+    verify_admitted_intelligence, verify_manifest_intelligence,
+)
 from noctis_lorica.managed_discovery import DiscoveryResult, DiscoveryScanPlan, ManagedDiscovery
 from noctis_lorica.observation_protocol import parse_observation_request, parse_observation_response
 from noctis_lorica.outcome_aggregation import AggregationResult, WorkHistory, aggregate_outcomes
@@ -103,8 +106,10 @@ class ScanRuntime:
             self._document = self._authority.document()
             self._selection = self._document["selection"]
             self._policy = self._selection["scan"]
-            if "prepared_intelligence" in self._policy:
-                raise ScanRuntimeError("managed prepared intelligence execution is not enabled")
+            if ("prepared_intelligence" in self._policy
+                    and type(supervision) is not ProtectedScanSupervisor):
+                raise ScanRuntimeError("prepared scanner requires protected local supervision transport")
+            self._authority_path, self._evidence_directory = authority_path, evidence_directory
             self._execution_identity = parse_execution_identity(self._policy["execution_identity"])
             self._header, self._inventory = self._authority.header, self._authority.inventory
             self._rows = {row["project_id"]: row for row in self._policy["projects"]}
@@ -340,6 +345,7 @@ class ScanRuntime:
                     self._identity, project, self._scope.run_id, generation.generation_id,
                     expected_sha256=digest, quiescent=protected)
                 manifest = parse_manifest(manifest.record, known_credentials=self._known)
+                verify_manifest_intelligence(self._header, manifest)
                 if (manifest.identity != generation or observed != digest or not canonical
                         or manifest.document()["source"] != self._source_document(project)
                         or manifest.document()["plugin"] != self._plugin_document()
@@ -569,6 +575,23 @@ class ScanRuntime:
         value = self._authority.resolve(credential_id, context=context)
         return value if self._attempt_protection("active", job, workspace, running=True) else None
 
+    def _offline_handoff(self, job, workspace):
+        """Bind the exact independently selected actual started checkpoint attempt."""
+        if "prepared_intelligence" not in self._policy:
+            return None
+        checkpoint = self._checkpoint_for_job(job)
+        if (type(self._supervision) is not ProtectedScanSupervisor
+                or self._workspaces.get(job.generation.project_id) != workspace
+                or checkpoint is None or checkpoint.state != "running"
+                or checkpoint.current["reason"] != "started"
+                or checkpoint.current["generation"]["generation_id"] != job.generation.generation_id):
+            raise ScanRuntimeError("prepared scanner requires exact started attempt")
+        return {"schema_version": 1, "scope": asdict(self._scope),
+                "authority_path": str(self._authority_path), "authority_sha256": self._pin,
+                "evidence_directory": str(self._evidence_directory),
+                "supervision_directory": str(self._supervision.directory),
+                "attempt_id": checkpoint.current["attempt_id"]}
+
     def _scan_request(self, job, workspace, owner, work, context, request):
         """Verify complete actual credential-free scanner envelope and current intent."""
         try:
@@ -603,6 +626,9 @@ class ScanRuntime:
                             "source_workspace": str(workspace.source), "output_root": str(workspace.output),
                             "configuration_digest": selected.configuration_sha256,
                             "expected_analyzers": self._rows[project]["expected_analyzers"]}}
+            handoff = self._offline_handoff(job, workspace)
+            if handoff is not None:
+                expected["configuration"]["offline_handoff"] = handoff
             guard_nonsecret_json(request, known_credentials=self._known)
             return _canonical(request) == _canonical(expected)
         except Exception:
@@ -641,7 +667,8 @@ class ScanRuntime:
             expected_analyzers=tuple(row["expected_analyzers"]),
             working_directory=Path(self._selection["control_directory"]),
             checkout_environment=dict(self._selection["nonsecret"]),
-            scanner_environment=dict(self._selection["nonsecret"]))
+            scanner_environment=dict(self._selection["nonsecret"]),
+            offline_handoff=self._offline_handoff(job, workspace))
         self._times[project] = (self._times[project][0], self._timestamp())
         if not self._attempt_protection("quiescent", job, workspace):
             raise ScanRuntimeError("former scan writers not independently quiescent")
@@ -680,8 +707,20 @@ class ScanRuntime:
             if project in self._workspaces:
                 raise ScanRuntimeError("scan workspace already selected")
             self._workspaces[project] = workspace
+        selected = self._identities[project]
+        profile = selected.selected.settings.prepared_intelligence
+        if profile is not None:
+            effective = self._effective(self._reader.read().by_id(project))
+            verify_admitted_intelligence(profile, expected_analyzers=self._rows[project]["expected_analyzers"],
+                local_image_id=selected.local_image_id,
+                excluded_roots=(self._identity.root, self._root, selected.selected.central_yaml,
+                    self._selection["control_directory"], self._authority_path, self._evidence_directory,
+                    self._supervision.directory, *self._policy["runtime"].values(),
+                    *effective.settings["plugins"]["excluded_roots"]),
+                clock=self._clock, protected=lambda: self._job_guard(job), known_credentials=self._known)
         self._initialize(job)
         return {"timestamp": self._timestamp, "execute": self._execute, "provenance": self._provenance,
+                "clock": self._clock,
                 "contained": lambda: self._attempt_protection("contained", job, workspace),
                 "no_effect": lambda: self._attempt_protection("no_effect", job, workspace),
                 "retry_authorized": lambda: self._rows[project]["retry_audit_id"] is not None

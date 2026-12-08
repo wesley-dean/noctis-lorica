@@ -22,7 +22,7 @@ from noctis_lorica.intelligence_selection import (
     NATIVE_VERSIONS, parse_intelligence_selection, verify_intelligence_selection,
 )
 from noctis_lorica.observation_protocol import parse_observation_request, parse_observation_response
-from noctis_lorica.offline_scan_handoff import OfflineScanHandoff
+from noctis_lorica.prepared_intelligence import verify_prepared_intelligence
 from noctis_lorica.run_header import _canonical, _hash
 
 
@@ -119,6 +119,7 @@ def verify_offline_execution(profile, request, response, *, output, clock, prote
         if (parse_intelligence_selection(config["policy"]["prepared_intelligence"]) != profile
                 or params["output_root"] != str(output)):
             raise IntelligenceProvenanceError("raw scanner request differs from original selection")
+        from noctis_lorica.offline_scan_handoff import OfflineScanHandoff
         handoff = OfflineScanHandoff(request, clock=clock)
         pins = selected_pins(profile)
         verify_intelligence_selection(profile, expected_analyzers=params["expected_analyzers"],
@@ -200,3 +201,39 @@ def verify_offline_execution(profile, request, response, *, output, clock, prote
         return metadata
     except (ApplicationError, OSError, RuntimeError, TypeError, ValueError, KeyError, StopIteration):
         raise IntelligenceProvenanceError("prepared intelligence publication evidence rejected") from None
+
+def verify_admitted_intelligence(profile, *, expected_analyzers, local_image_id,
+                                 excluded_roots, clock, protected, known_credentials=()):
+    """Corroborate the actual selected protected trees before managed admission.
+
+    Reuse the bounded canonical tree verifier rather than introduce an
+    unqualified cache. The external supervisor establishes current
+    protection, actual local storage semantics and an independent deadline.
+    The child repeats verification against the actual started attempt.
+
+    :param profile: Exact canonical independently selected profile.
+    :param expected_analyzers: Complete independently required analyzer IDs.
+    :param local_image_id: Exact selected local image identity.
+    :param excluded_roots: Independently protected disjoint runtime paths.
+    :param clock: Trusted UTC clock.
+    :param protected: Current independent admission/protection guard.
+    :param known_credentials: Explicit known disclosure values.
+    :raises ApplicationError: Missing, stale, incompatible or changed inputs.
+    """
+    if protected() is not True:
+        raise IntelligenceProvenanceError("prepared intelligence admission denied")
+    records = verify_intelligence_selection(
+        profile, expected_analyzers=expected_analyzers, local_image_id=local_image_id,
+        excluded_roots=excluded_roots, now=clock(), known_credentials=known_credentials)
+    value = json.loads(profile)
+    for analyzer, record in zip(expected_analyzers, records, strict=True):
+        row = value["analyzers"][analyzer]
+        verify_prepared_intelligence(record.record, expected_sha256=row["sha256"],
+            expected=row["expected"], root=row["root"], excluded_roots=tuple(excluded_roots),
+            now=clock(), minimum_free_bytes=value["minimum_free_bytes"],
+            protected=protected, known_credentials=known_credentials)
+    verify_intelligence_selection(profile, expected_analyzers=expected_analyzers,
+        local_image_id=local_image_id, excluded_roots=excluded_roots, now=clock(),
+        known_credentials=known_credentials)
+    if protected() is not True:
+        raise IntelligenceProvenanceError("prepared intelligence admission protection changed")
