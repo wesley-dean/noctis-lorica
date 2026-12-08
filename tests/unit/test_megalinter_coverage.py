@@ -165,7 +165,9 @@ class CoverageWireTests(unittest.TestCase):
 
         fixture.runtime.command.side_effect = command
         raw = json.dumps(fixture.request).encode()
-        response, status = execute_request(raw, {}, runtime_factory=fixture.factory)
+        # The Docker process is synthetic; local ownership is exercised separately.
+        with patch("noctis_lorica.adapters.megalinter_scanner.verify_local_execution_identity"):
+            response, status = execute_request(raw, {}, runtime_factory=fixture.factory)
         return parse_observation_response(response, request=raw), status
 
     def test_wire_outcomes(self):
