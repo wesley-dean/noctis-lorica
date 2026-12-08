@@ -1137,3 +1137,7 @@ See the [complete ADR inventory](adr/README.md).
 ### ADR-173: Establish Independent Offline Scanner Executable Handoff
 
 [ADR-173](adr/ADR-173-establish-independent-offline-scanner-executable-handoff.md) carries independently selected authority and protected local observation references across the existing scanner executable boundary. Exact current v2 observations bind the raw request, actual attempt, selected intelligence and created container/mount identity before launch and after independently established former-writer quiescence. Reuse fixed offline staging and execution with bounded validity and transient raw v2 evidence; do not generate authority or infer coverage from removal. Managed activation and durable verification remain #468, and live qualification remains #459.
+
+### ADR-174: Activate Managed Prepared Intelligence and Verify Original Provenance
+
+[ADR-174](adr/ADR-174-activate-managed-prepared-intelligence-and-verify-original-provenance.md) composes independently selected prepared intelligence with the actual managed scan handoff, protected raw observation corroboration, native report classification and manifest v2 selected digest pins. The trusted composition compares exact original intent at preparation and terminal checkpoint verification; historical reads compare immutable pins without current intelligence. Retain original report bytes and selected metadata including failures, and reject unverified structured coverage. Actual native and independent supervisor qualification remains #459.

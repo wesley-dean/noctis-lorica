@@ -122,11 +122,12 @@ def verify_offline_execution(profile, request, response, *, output, clock, prote
         from noctis_lorica.offline_scan_handoff import OfflineScanHandoff
         handoff = OfflineScanHandoff(request, clock=clock)
         pins = selected_pins(profile)
-        verify_intelligence_selection(profile, expected_analyzers=params["expected_analyzers"],
+        verify_admitted_intelligence(profile, expected_analyzers=params["expected_analyzers"],
             local_image_id=config["local_image_id"],
             excluded_roots=(config["storage_root"], config["workspace_root"],
                 config["policy"]["config_path"], *config["runtime"].values(),
-                *config["excluded_roots"]), now=clock(), known_credentials=known_credentials)
+                *config["excluded_roots"]), clock=clock, protected=protected,
+            known_credentials=known_credentials)
         result = None if response is None else parse_observation_response(response, request=request)["result"]
         metadata = {name: {"intelligence_sha256": pin} for name, pin in pins.items()}
         path = Path(output) / RAW_EVIDENCE_NAME

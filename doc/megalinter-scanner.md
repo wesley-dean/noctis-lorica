@@ -144,5 +144,4 @@ actual Semgrep and Trivy qualification remains task #459.
 path using compact intelligence references from ADR-172. See the
 [handoff and raw evidence contract](offline-scan-handoff.md).
 A prepared request without the explicit independent handoff still
-fails closed. The managed runtime remains disabled pending #468;
-native operational qualification remains #459.
+fails closed. [ADR-174](adr/ADR-174-activate-managed-prepared-intelligence-and-verify-original-provenance.md) activates the fully bound managed profile; native operational qualification remains #459.

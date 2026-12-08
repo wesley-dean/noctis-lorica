@@ -50,3 +50,16 @@ A checkpoint publication error may require inspecting actual persisted
 state. Never blindly retry, erase history or reuse generation UUIDs.
 
 [ADR-122](adr/ADR-122-establish-single-generation-managed-scan-composition.md) supplies the [single-generation managed scan composition](managed-scan.md), including the mandatory prepared-digest transition before incomplete or successful publication.
+
+## Prepared intelligence provenance
+
+[ADR-174](adr/ADR-174-activate-managed-prepared-intelligence-and-verify-original-provenance.md) retains checkpoint v2 and its exact
+prepared/published manifest digest. For original configuration with the
+ADR-172 prepared profile, the manifest must be v2 and each required
+analyzer's intelligence_sha256 must equal the independently selected
+canonical record digest, including incomplete coverage. The managed
+preparation and terminal verification independently compare those pins
+with immutable original intent. Historical inspection and consume-only
+recovery compare the same original pins without requiring current
+intelligence or freshness. No-effect attempts retain original selected
+intent in the immutable run header without synthesizing a manifest.

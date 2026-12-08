@@ -87,4 +87,4 @@ Ordinary scan execution continues to require version-one same-run discovery.
 [prepared executable handoff](offline-scan-handoff.md). The child
 independently rereads current authority and issuer records and requires
 exact request-bound current observations at preparation, launch and
-quiescence. Managed activation remains disabled pending #468.
+quiescence. [ADR-174](adr/ADR-174-activate-managed-prepared-intelligence-and-verify-original-provenance.md) enables the fully bound managed profile with independent raw, native and durable provenance verification. Actual deployment qualification remains #459.
