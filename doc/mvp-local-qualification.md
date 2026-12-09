@@ -25,8 +25,11 @@ The earlier POCs do not authorize new live operations.
 
 Prefer reuse of the previous Linux POC runner and disposable services
 if the operator explicitly selects them and verifies the controls below.
-The intended commissioning deployment has not yet been selected or
-inspected. For the initial test, prefer dedicated local persistent
+The operator has selected yaoguai as the candidate host and supplied
+read-only diagnostics. [ADR-175](adr/ADR-175-select-bounded-local-independent-supervision.md)
+records the observed facilities and selects the minimum local independent
+supervision architecture. The actual protected deployment has not yet
+been installed or qualified. For the initial test, prefer dedicated local persistent
 storage rather than introduce cross-host coordination. A network mount
 is permissible only after the applicable actual filesystem controls
 are qualified. Keep the test root separate from production and source
@@ -207,8 +210,8 @@ denial or withdrawal. The query is not evidence.
 ## Readiness and stop criteria
 
 The current baseline provides offline verification and earlier limited
-POC B/C observations. No live Noctis invocation, current runner
-selection, actual storage qualification, independent issuer identity,
+POC B/C observations. No live Noctis invocation, actual storage qualification,
+independent issuer identity,
 supervisor implementation or actual scanner isolation is established
 by this plan. Dynamic supervision timing and enforcement are unresolved.
 Do not generate operational affirmative records from examples or tests.
@@ -216,8 +219,9 @@ Do not generate operational affirmative records from examples or tests.
 Stop if any required actual control or independently selected current
 evidence is unavailable. Do not broaden the test scope to production,
 weaken HTTPS, bypass authorization, or reclassify a failure as success.
-The next operator action is to select the actual disposable runner and
-test environment and identify existing independent enforcement
-facilities. Record that selection before choosing any additional
-implementation. Subsequent handoffs must preserve the bounded MVP and
+The candidate runner is selected. Review ADR-175 and approve the
+bounded follow-on implementation tasks before commissioning. Obtain
+separate authorization for an isolated privileged integration test
+and the actual protected POC arrangement; no host modifications or
+live scanner operations follow from this plan alone. Subsequent handoffs must preserve the bounded MVP and
 explicit next action required by ADR-169.
