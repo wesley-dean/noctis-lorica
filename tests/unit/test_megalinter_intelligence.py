@@ -185,6 +185,19 @@ class OfflineIntelligenceTests(unittest.TestCase):
         with self.assertRaises(ScannerExecutionError):
             offline.observe_offline_after_quiescence(prepared, quiescent=lambda: True, **self.options())
 
+    def test_image_volume_projection_contract(self):
+        """Accept only absent/null or empty volumes, not missing configuration."""
+        self.assertEqual(offline.IMAGE_VOLUMES_FORMAT,
+            '{{if .Config}}{{json (index .Config "Volumes")}}{{else}}invalid{{end}}')
+        for allowed in (b"null", b"{}", b"null\n"):
+            with self.subTest(allowed=allowed):
+                offline.verify_image_volumes(allowed)
+        for invalid in (b"", b"invalid", b"[]", b"false", b'"null"', b'{"x":{}}',
+                        b'{"x":{},"x":{}}', b"null null", b"\xff", b" " * 65537):
+            with self.subTest(invalid=invalid[:32]):
+                with self.assertRaises(ScannerExecutionError):
+                    offline.verify_image_volumes(invalid)
+
     def test_mount_and_volume_refusals(self):
         """Reject extra volume, writable rules, aliased source and unexpected destination."""
         prepared = self.prepare()
