@@ -1149,3 +1149,7 @@ See the [complete ADR inventory](adr/README.md).
 ### ADR-176: Define Bounded Local Supervision Wire Contract
 
 [ADR-176](adr/ADR-176-define-bounded-local-supervision-wire-contract.md) defines an independently pinned root-controlled local session, Linux peer authentication, bounded one-request framing and exact typed operations. A correlated successful observation acknowledgement selects a separately published protected record by digest; the client rereads the record and retains existing claim-specific validation and historical semantics. No arbitrary Docker forwarding, privileged producer, managed activation or operational qualification is introduced. The remaining mediator, composition and empirical tasks are separate.
+
+### ADR-177: Bind Restricted Scanner Attempt and Effect State
+
+[ADR-177](adr/ADR-177-bind-restricted-scanner-attempt-and-effect-state.md) selects one independently pinned root-owned exact request and reconstructs fixed scanner operations from the bounded typed attempt. Reuse the existing pure offline launch vector and mount roles, enforce exact identity and ordered effects, retain unresolved state on uncertainty, and permit only independently authorized exact-ID cleanup. Actual durable intent, stable sources, independent current controls, deadline stop and record issuance remain mandatory supervisor obligations; the core is not privileged deployment or operational qualification. No generalized admission infrastructure or new wire schema is introduced.
