@@ -7,6 +7,7 @@ and enforce a deadline even when this synchronous dispatcher is blocked.
 """
 
 import math
+import stat
 import threading
 import time
 from dataclasses import asdict, dataclass
@@ -15,12 +16,12 @@ from pathlib import Path
 from noctis_lorica.adapters import megalinter_intelligence as offline
 from noctis_lorica.adapters.megalinter_configuration import parse_megalinter_settings
 from noctis_lorica.adapters.megalinter_identity import _FORMAT, parse_image_observation
-from noctis_lorica.adapters.megalinter_scanner import ScanPlan, _SETTINGS
+from noctis_lorica.adapters.megalinter_scanner import CLEANUP_SECONDS, ScanPlan, _SETTINGS
 from noctis_lorica.consumer_evidence import _now, _time
 from noctis_lorica.deployment_loader import _decode
 from noctis_lorica.errors import ApplicationError
 from noctis_lorica.local_supervision import (
-    _command, _document, _hex, _remaining, _result, _root_read, parse_request, parse_session,
+    _command, _document, _hex, _remaining, _result, _root_identity, _root_read, parse_request, parse_session,
 )
 from noctis_lorica.observation_protocol import parse_observation_request
 from noctis_lorica.offline_scan_handoff import OfflineScanHandoff
@@ -28,8 +29,6 @@ from noctis_lorica.run_header import _canonical, _hash
 from noctis_lorica.scan_manifest import GenerationIdentity
 from noctis_lorica.scanner_execution_identity import parse_execution_identity
 from noctis_lorica.storage_preflight import _root_path
-
-CLEANUP_SECONDS = 30
 
 
 class MediatedScanError(ApplicationError):
@@ -166,8 +165,12 @@ def load_mediated_attempt(session, request_path, request_sha256, *, clock=_now):
                         exclusions, *endpoints, timeout)
         # The root-selected file is the trusted source of all authority paths.
         # The existing child validator checks exact administrative inputs.
+        _root_identity(_path(handoff["authority_path"]), stat.S_ISREG)
+        _root_identity(_path(handoff["evidence_directory"]), stat.S_ISDIR)
+        _root_identity(_path(handoff["supervision_directory"]), stat.S_ISDIR)
         authority = OfflineScanHandoff(document, clock=clock)
-        if authority.current() is not True:
+        if (authority.current() is not True
+                or authority._query("offline_prepare", None, None)["supervisor_id"] != selected["supervisor_id"]):
             _reject()
         # Reject invalid mount-option syntax before any effect.
         offline._fixed_offline_vector(plan, "noctis-scan-" + generation.generation_id, analyzers, stage)
@@ -453,7 +456,7 @@ class RestrictedScan:
                 result = self._execute(operation, bounded)
                 selection = parse_session(self.attempt.session, clock=self._clock)
                 _result(operation, result, parameters, selection)
-                self._establish(operation, bounded)
+                self._establish("after_" + operation, bounded)
                 return result
             except (ApplicationError, OSError, ValueError, TypeError, RuntimeError, KeyError):
                 self._failed = True

@@ -119,3 +119,35 @@ and #483 qualifies the actual environment. #459 remains the actual
 native scanner qualification gate. The managed prepared profile
 continues to require existing file-mode observations until a
 separately reviewed explicit local composition is available.
+
+## Restricted attempt core
+
+[ADR-177](adr/ADR-177-bind-restricted-scanner-attempt-and-effect-state.md) defines one protected
+root-owned exact request file, independently retained raw digest and
+current phase/session selection for a single admitted attempt.
+Obtain the actual complete request by controlled handoff; the
+supervisor independently reconstructs and compares authorized
+intent before pinning. The 64 KiB protected reader bounds the
+initial supported request. Never select the file from wire data.
+The fixed vector and mount role projection are shared with the
+existing direct scanner; parsing does not establish protection.
+
+The dispatcher verifies typed operations, exact binding, serial
+state, request replay, actual metadata and mandatory independent
+control callbacks. It issues no affirmative records. The control
+port receives the exact immutable attempt, claim, actual container
+ID, mount digest and finite absolute deadline. Normal command
+claims use the operation name before invocation and after_ plus
+that name afterward; create and start are checked again after
+metadata reinspection. The three child stage claims use their
+existing names. Cleanup has a separate exact-ID control and budget.
+
+The future supervisor must establish actual durable intent and
+current authority, selected input integrity/freshness, stable
+sources, actual enforcement and current former-writer absence.
+It must own independent stop even if the dispatcher is blocked,
+handle parent claims and pre-attempt image inspection, and publish
+exact current records only after independently establishing them.
+The dispatcher lock, fake controls and successful Docker output
+are not proof of those obligations. No privileged host operation
+is authorized or performed by this task.
