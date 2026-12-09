@@ -1058,3 +1058,4 @@ identity is not individual human authentication or shared-storage proof.
 - [ADR-173: Establish Independent Offline Scanner Executable Handoff](ADR-173-establish-independent-offline-scanner-executable-handoff.md)
 - [ADR-174: Activate Managed Prepared Intelligence and Verify Original Provenance](ADR-174-activate-managed-prepared-intelligence-and-verify-original-provenance.md)
 - [ADR-175: Select Bounded Local Independent Supervision](ADR-175-select-bounded-local-independent-supervision.md)
+- [ADR-176: Define Bounded Local Supervision Wire Contract](ADR-176-define-bounded-local-supervision-wire-contract.md)

@@ -129,6 +129,11 @@ reconciliation; do not repeat a mutation because a response was lost.
 
 ## Dynamic scan supervision: the immediate integration gap
 
+[ADR-176](adr/ADR-176-define-bounded-local-supervision-wire-contract.md) specifies the initial
+[local supervision wire contract](local-supervision.md) and
+unprivileged client. It does not implement the producer or activate
+local managed execution; actual enforcement remains unqualified.
+
 [ADR-154's scan runtime](scan-runtime.md) invokes a trusted observer
 with the exact authority pin, scope, supervisor, claim and applicable
 project, generation, attempt, workspace and related-generation identity.
