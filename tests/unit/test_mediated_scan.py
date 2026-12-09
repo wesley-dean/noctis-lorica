@@ -55,11 +55,11 @@ class RestrictedAttemptTests(unittest.TestCase):
         self.control = Mock(return_value=True)
         self.daemon = Mock(side_effect=self.command)
         self.scan = mediator.RestrictedScan(self.attempt, daemon=self.daemon, control=self.control,
-                                           deadline=time.monotonic() + 60, clock=fixture.now)
+                                           deadline=time.monotonic() + 60, clock=lambda: fixture.now)
 
     def load(self):
         """Load the fixture request from independently selected exact bytes."""
-        return mediator.load_mediated_attempt(self.session, self.path, _hash(self.raw), clock=self.fixture.now)
+        return mediator.load_mediated_attempt(self.session, self.path, _hash(self.raw), clock=lambda: self.fixture.now)
 
     def command(self, arguments, deadline):
         """Return inert daemon observations only for expected fixed operations."""
@@ -143,7 +143,7 @@ class RestrictedAttemptTests(unittest.TestCase):
     def test_wrong_request_digest_and_binding(self):
         """Reject substituted independently selected bytes and client binding."""
         with self.assertRaises(ApplicationError):
-            mediator.load_mediated_attempt(self.session, self.path, "1" * 64, clock=self.fixture.now)
+            mediator.load_mediated_attempt(self.session, self.path, "1" * 64, clock=lambda: self.fixture.now)
         bound = dict(_document(self.attempt.binding), request_sha256="1" * 64)
         with self.assertRaises(ApplicationError):
             self.scan.dispatch(self.raw_request("image_identity", {"attempt": bound, "container_id": None}),
