@@ -75,7 +75,14 @@ descriptor; the embedded checks fallback and actual native behavior
 remain subject to qualification.
 
 Require an actual pinned-image Config.Volumes inspection with no declared
-volumes. Before start, inspect the exact created container's Mounts and
+volumes. Docker 29.1.3 on the selected Ubuntu 26.04.1 runner omits the
+unset Volumes member; direct field selection failed, while indexing the
+Config map returned null for the same locally installed v10.2.0 image
+(#476). Use a guarded map-index projection: absent, null or empty Volumes
+is acceptable only within an available nonempty Config; reject malformed
+projection, declared volumes or unsuccessful inspection. This is a
+read-only compatibility observation, not scanner qualification.
+Before start, inspect the exact created container's Mounts and
 compare every source, destination, write role, type and propagation.
 No additional mount or substituted source is accepted. Docker metadata
 is corroboration, not independent proof of effective kernel mounts.

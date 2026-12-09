@@ -17,7 +17,7 @@ from unittest.mock import Mock
 
 from noctis_lorica.adapters import megalinter_intelligence as offline
 from noctis_lorica.adapters.megalinter_scanner import (
-    RAW_EVIDENCE_NAME, REPORT_NAME, execute_request,
+    RAW_EVIDENCE_NAME, REPORT_NAME, ScannerExecutionError, execute_request,
 )
 from noctis_lorica.offline_scan_handoff import OfflineHandoffError, OfflineScanHandoff
 from noctis_lorica.intelligence_provenance import (
@@ -125,6 +125,8 @@ class SupervisedScannerTests(unittest.TestCase):
         self.runtime = Mock()
         self.runtime.command.side_effect = self.command
         self.cleanup_fails = False
+        self.volume_projection = b"null"
+        self.volume_inspect_fails = False
         self.user_mismatch = False
         self.mount_mismatch = False
         self.change_original = False
@@ -194,8 +196,10 @@ class SupervisedScannerTests(unittest.TestCase):
         self.commands.append(arguments)
         plan = self.f.plan
         if arguments[:2] == ("image", "inspect"):
-            if arguments[3] == offline.IMAGE_VOLUMES_FORMAT:
-                return b"null"
+            if arguments[3] == '{{if .Config}}{{json (index .Config "Volumes")}}{{else}}invalid{{end}}':
+                if self.volume_inspect_fails:
+                    raise ScannerExecutionError("fixture image inspection failed")
+                return self.volume_projection
             return _canonical({"Id": plan.local_image_id, "RepoTags": [],
                 "RepoDigests": [plan.policy.image + "@" + plan.repository_digest],
                 "Version": plan.declared_version})
@@ -255,6 +259,34 @@ class SupervisedScannerTests(unittest.TestCase):
         self.assertIn(("container", "start", "--", CONTAINER), self.commands)
         self.assertIn(("container", "rm", "--force", "--volumes", "--", CONTAINER), self.commands)
         self.assertEqual((self.f.rules / "rules/fixture.yml").read_bytes(), b"fixture, not native rules")
+
+    def test_empty_image_volumes_permit_supervised_execution(self):
+        """An explicit empty volume declaration is equivalent to no declaration."""
+        self.volume_projection = b"{}"
+        result, status = self.invoke()
+        self.assertEqual((result["outcome"], status), ("success", 0))
+
+    def test_declared_image_volumes_prevent_create(self):
+        """Never create a container with declared image volumes."""
+        self.volume_projection = b'{"/unexpected":{}}'
+        result, status = self.invoke()
+        self.assertEqual((result["outcome"], status), ("failure", 1))
+        self.assertFalse(any(args[:2] == ("container", "create") for args in self.commands))
+        self.assertEqual(self.raw()["process"]["stage"], "inspect_image")
+
+    def test_missing_image_config_prevents_create(self):
+        """A missing or empty image configuration cannot imply no volumes."""
+        self.volume_projection = b"invalid"
+        result, status = self.invoke()
+        self.assertEqual((result["outcome"], status), ("failure", 1))
+        self.assertFalse(any(args[:2] == ("container", "create") for args in self.commands))
+
+    def test_volume_inspection_failure_prevents_create(self):
+        """A failed Docker inspection is not a successful null projection."""
+        self.volume_inspect_fails = True
+        result, status = self.invoke()
+        self.assertEqual((result["outcome"], status), ("failure", 1))
+        self.assertFalse(any(args[:2] == ("container", "create") for args in self.commands))
 
     def test_missing_preparation_does_not_invoke_daemon(self):
         """Missing current protection cannot even inspect the daemon."""

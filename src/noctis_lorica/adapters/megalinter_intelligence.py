@@ -49,7 +49,9 @@ _TRIVY_ARGS = (
     " --skip-check-update --skip-version-check --disable-telemetry"
     " --skip-vex-repo-update"
 )
-IMAGE_VOLUMES_FORMAT = "{{json .Config.Volumes}}"
+# Docker 29.1.3 omits an unset Volumes map member. Index returns null for
+# that member; missing, null or empty Config must not imply no volumes.
+IMAGE_VOLUMES_FORMAT = '{{if .Config}}{{json (index .Config "Volumes")}}{{else}}invalid{{end}}'
 CONTAINER_MOUNTS_FORMAT = "{{json .Mounts}}"
 
 
