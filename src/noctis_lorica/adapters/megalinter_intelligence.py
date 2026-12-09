@@ -452,17 +452,25 @@ def prepare_offline_intelligence(
         raise ScannerExecutionError("offline intelligence preparation rejected") from None
 
 
-def _mounts(prepared):
-    """Return only exact fixed host source, container destination and write roles."""
-    plan = prepared.plan
+def _mount_roles(plan, analyzers, stage):
+    """Derive the fixed mount roles without reading or modifying host paths.
+
+    This pure projection is shared with the independently selected mediator
+    plan. It does not establish stable mount sources or authorize launch.
+    """
     result = [(plan.source, "/tmp/lint", False),
               (Path(plan.policy.config_path), "/etc/noctis/central.yml", False),
               (plan.reports, "/tmp/noctis-reports", True)]
-    if _SEMGREP in prepared.analyzers:
-        result.append((prepared.location(_SEMGREP) / "rules", _RULES, False))
-    if _TRIVY in prepared.analyzers:
-        result.append((prepared.location(_TRIVY), _CACHE, True))
+    if _SEMGREP in analyzers:
+        result.append((stage / "semgrep" / "rules", _RULES, False))
+    if _TRIVY in analyzers:
+        result.append((stage / "trivy", _CACHE, True))
     return result
+
+
+def _mounts(prepared):
+    """Return only exact fixed host source, container destination and write roles."""
+    return _mount_roles(prepared.plan, prepared.analyzers, prepared.stage)
 
 
 def _reverify(prepared, now, protected, deadline, *, after_execution):
@@ -538,27 +546,67 @@ def offline_create_arguments(
         plan = prepared.plan
         identity = plan.policy.execution_identity
         verify_local_execution_identity(plan, identity)
-        base = _create_arguments(plan, name, identity)
-        extra = []
-        for path, destination, writable in _mounts(prepared)[3:]:
-            extra.extend(("--mount", _mount(path, destination, readonly=not writable)))
-        env = {
-            "ENABLE_LINTERS": ",".join(prepared.analyzers),
-            "REPOSITORY_SEMGREP_RULESETS_TYPE": "",
-            "REPOSITORY_SEMGREP_RULESETS": _RULES,
-            "REPOSITORY_SEMGREP_CONFIG_FILE": "LINTER_DEFAULT",
-            "REPOSITORY_SEMGREP_ARGUMENTS": "--metrics=off --disable-version-check",
-            "REPOSITORY_SEMGREP_COMMAND_REMOVE_ARGUMENTS": "",
-            "REPOSITORY_TRIVY_CONFIG_FILE": "LINTER_DEFAULT",
-            "REPOSITORY_TRIVY_ARGUMENTS": _TRIVY_ARGS,
-            "REPOSITORY_TRIVY_COMMAND_REMOVE_ARGUMENTS": "",
-            "REPOSITORY_TRIVY_FORWARD_EXCLUDED_DIRECTORIES": "false",
-        }
-        for key, value in env.items():
-            extra.extend(("--env", key + "=" + value))
-        return (*base[:-2], *extra, *base[-2:])
+        return _fixed_offline_vector(plan, name, prepared.analyzers, prepared.stage)
     except (ApplicationError, OSError, RuntimeError, ValueError, TypeError, KeyError):
         raise ScannerExecutionError("offline scanner launch preparation rejected") from None
+
+
+def _fixed_offline_vector(plan, name, analyzers, stage):
+    """Derive the same fixed offline vector for separately validated plans.
+
+    No filesystem reads, authority checks or effects occur here. Callers
+    must establish actual identity, current input integrity, stable mounts
+    and independent admission before executing the result.
+    """
+    identity = plan.policy.execution_identity
+    if identity is None:
+        _reject()
+    base = _create_arguments(plan, name, identity)
+    extra = []
+    for path, destination, writable in _mount_roles(plan, analyzers, stage)[3:]:
+        extra.extend(("--mount", _mount(path, destination, readonly=not writable)))
+    env = {
+        "ENABLE_LINTERS": ",".join(analyzers),
+        "REPOSITORY_SEMGREP_RULESETS_TYPE": "",
+        "REPOSITORY_SEMGREP_RULESETS": _RULES,
+        "REPOSITORY_SEMGREP_CONFIG_FILE": "LINTER_DEFAULT",
+        "REPOSITORY_SEMGREP_ARGUMENTS": "--metrics=off --disable-version-check",
+        "REPOSITORY_SEMGREP_COMMAND_REMOVE_ARGUMENTS": "",
+        "REPOSITORY_TRIVY_CONFIG_FILE": "LINTER_DEFAULT",
+        "REPOSITORY_TRIVY_ARGUMENTS": _TRIVY_ARGS,
+        "REPOSITORY_TRIVY_COMMAND_REMOVE_ARGUMENTS": "",
+        "REPOSITORY_TRIVY_FORWARD_EXCLUDED_DIRECTORIES": "false",
+    }
+    for key, value in env.items():
+        extra.extend(("--env", key + "=" + value))
+    return (*base[:-2], *extra, *base[-2:])
+
+
+def _verify_mount_projection(observed, roles):
+    """Compare bounded actual Docker mount metadata to the exact fixed roles.
+
+    This is a pure metadata comparison, not effective mount enforcement.
+    """
+    if type(observed) is not bytes or not 1 <= len(observed) <= 65536:
+        _reject()
+    value = json.loads(observed.decode("utf-8"), object_pairs_hook=snapshot._members)
+    expected = {destination: (str(path), writable)
+                for path, destination, writable in roles}
+    if type(value) is not list or len(value) != len(expected):
+        _reject()
+    actual = {}
+    for row in value:
+        if (type(row) is not dict or not {"Type", "Source", "Destination", "RW", "Propagation"} <= set(row)
+                or not set(row) <= {"Type", "Source", "Destination", "RW", "Propagation",
+                                    "Mode", "Name", "Driver"}
+                or row["Type"] != "bind" or row["Propagation"] != "rprivate"
+                or type(row["RW"]) is not bool or row.get("Name", "") or row.get("Driver", "")
+                or row["Destination"] in actual):
+            _reject()
+        actual[row["Destination"]] = (row["Source"], row["RW"])
+    if actual != expected:
+        _reject()
+    return actual
 
 
 def observe_offline_mounts(
@@ -583,23 +631,7 @@ def observe_offline_mounts(
         if (type(prepared) is not OfflineIntelligence or type(observed) is not bytes
                 or not 1 <= len(observed) <= 65536):
             _reject()
-        value = json.loads(observed.decode("utf-8"), object_pairs_hook=snapshot._members)
-        expected = {destination: (str(path), writable)
-                    for path, destination, writable in _mounts(prepared)}
-        if type(value) is not list or len(value) != len(expected):
-            _reject()
-        actual = {}
-        for row in value:
-            if (type(row) is not dict or not {"Type", "Source", "Destination", "RW", "Propagation"} <= set(row)
-                    or not set(row) <= {"Type", "Source", "Destination", "RW", "Propagation",
-                                        "Mode", "Name", "Driver"}
-                    or row["Type"] != "bind" or row["Propagation"] != "rprivate"
-                    or type(row["RW"]) is not bool or row.get("Name", "") or row.get("Driver", "")
-                    or row["Destination"] in actual):
-                _reject()
-            actual[row["Destination"]] = (row["Source"], row["RW"])
-        if actual != expected:
-            _reject()
+        actual = _verify_mount_projection(observed, _mounts(prepared))
         pins = _reverify(prepared, now, protected, deadline, after_execution=False)
         return {"snapshot_sha256": pins,
                 "mounts": [{"destination": dest, "writable": actual[dest][1]}
