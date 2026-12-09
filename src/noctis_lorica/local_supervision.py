@@ -13,7 +13,6 @@ import socket
 import stat
 import struct
 import time
-from dataclasses import asdict
 from datetime import timedelta
 from pathlib import Path
 from uuid import uuid4
@@ -124,7 +123,8 @@ def parse_session(raw, *, clock=_now):
     _identifier(value["supervisor_id"])
     _identifier(value["scanner_instance_id"])
     _hex(value["authority_sha256"])
-    scope = PhaseScope(**value["scope"])
+    scope = PhaseScope(**_object(value["scope"], {"deployment_id", "storage_id", "registry_id",
+                                                  "run_id", "phase", "header_sha256"}))
     if scope.phase != "scan":
         _reject()
     parse_execution_identity(value["execution_identity"])
@@ -148,7 +148,8 @@ def _generation(value, selection, *, related=False):
     Related original generations may belong to a different run for
     explicit rescan. The selected primary generation may not.
     """
-    generation = GenerationIdentity(**value)
+    generation = GenerationIdentity(**_object(value, {"deployment_id", "run_id", "project_id",
+                                                       "scanner_instance_id", "generation_id"}))
     scope = selection["scope"]
     if (generation.deployment_id != scope["deployment_id"]
             or generation.scanner_instance_id != selection["scanner_instance_id"]
@@ -491,11 +492,13 @@ class LocalSessionClient:
         The existing runtime must additionally validate claim-specific
         administrative authority and record applicability.
         """
-        raw_query = _canonical(query)
-        ack = self._call("observe", _document(raw_query), time.monotonic() + OBSERVATION_SECONDS)
         try:
+            raw_query = _canonical(query)
+            deadline = time.monotonic() + OBSERVATION_SECONDS
+            ack = self._call("observe", _document(raw_query), deadline)
             record = self._record(raw_query, ack["record_sha256"], current=True)
             self._current()
+            _remaining(deadline)
             return record
         except (ApplicationError, OSError, ValueError, TypeError, KeyError, RuntimeError):
             _reject()
